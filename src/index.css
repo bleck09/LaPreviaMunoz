@@ -1,0 +1,53 @@
+:root {
+  --primary: #00E5FF;          /* Cian Neón */
+  --primary-hover: #a4d9df;    
+  --bg-dark: #0A0E17;          /* Fondo muy oscuro */
+  --bg-card: rgba(255, 255, 255, 0.02); 
+  --text-main: #F0F4F8;        
+  --text-dim: #8BA1B7;         
+  --border-glass: rgba(0, 229, 255, 0.15);
+}
+
+html {
+  /* ESTO HACE QUE LOS ENLACES SE DESLICEN SUAVEMENTE EN TODA LA APP */
+  scroll-behavior: smooth; 
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-dark);
+  color: var(--text-main);
+  overflow-x: hidden;
+}
+
+
+/* Reset y consistencia general */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* 📜 Scrollbar Estilo Fuego */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--primary); /* El scroll ahora es naranja como el fuego */
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--primary-hover);
+}
+
+::-webkit-scrollbar-track {
+  background: #1e1e1e; /* Pista oscura para que resalte el naranja */
+}
+
+/* Tipografía dinámica para títulos */
+h1, h2, h3 {
+  letter-spacing: -0.5px;
+}

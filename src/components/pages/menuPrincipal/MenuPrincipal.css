@@ -1,0 +1,101 @@
+/* ============================================================
+   MENU PRINCIPAL - LA CASA DEL RON (Glassmorphism)
+   Consume variables de index.css
+   ============================================================ */
+
+.dashboard-container {
+  display: flex;
+  min-height: 100vh;
+  background-color: var(--bg-dark);
+  font-family: 'Montserrat', sans-serif;
+}
+
+/* ================= SIDEBAR (MENÚ LATERAL) ================= */
+.sidebar {
+  width: 280px;
+  background-color: #05070A; /* Aún más oscuro que el fondo para dar contraste */
+  border-right: 1px solid var(--border-glass);
+  transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+  display: flex;
+  flex-direction: column;
+  z-index: 99;
+}
+
+/* Efectos visuales de scroll para la barra de navegación lateral */
+.sidebar-nav::-webkit-scrollbar {
+  width: 5px;
+}
+.sidebar-nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sidebar-nav::-webkit-scrollbar-thumb {
+  background: rgba(0, 229, 255, 0.2);
+  border-radius: 10px;
+}
+.sidebar-nav::-webkit-scrollbar-thumb:hover {
+  background: var(--primary);
+}
+
+/* ================= MAIN CONTENT ================= */
+.main-content {
+  flex: 1;
+  width: calc(100% - 280px);
+  overflow-y: auto;
+  position: relative;
+  /* Patrón sutil de fondo opcional para el área de trabajo */
+  background-image: radial-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* ================= COMPORTAMIENTO MÓVIL ================= */
+.menu-toggle {
+  display: none;
+  position: fixed;
+  top: 15px;
+  right: 20px;
+  background: var(--bg-card);
+  border-radius: 8px;
+  padding: 8px;
+  border: 1px solid var(--border-glass);
+  box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+}
+
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(3px);
+  z-index: 98;
+}
+
+@media (max-width: 900px) {
+  .menu-toggle {
+    display: block;
+  }
+
+  .sidebar {
+    position: fixed;
+    height: 100vh;
+    left: 0;
+    top: 0;
+    transform: translateX(-100%);
+    box-shadow: 10px 0 30px rgba(0,0,0,0.8);
+  }
+
+  .sidebar.open {
+    transform: translateX(0);
+  }
+
+  .sidebar-overlay {
+    display: block;
+  }
+
+  .main-content {
+    width: 100%;
+    padding-top: 60px !important; /* Espacio para el botón de menú en móvil */
+  }
+}

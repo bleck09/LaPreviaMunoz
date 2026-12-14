@@ -1,0 +1,210 @@
+.caja-container { padding: 20px; background: #0a0a0a; min-height: 100vh; color: white; }
+
+.caja-header {
+  border-bottom: 2px solid #2ecc71;
+  margin-bottom: 30px;
+  padding-bottom: 10px;
+}
+
+.section-title { margin: 20px 0; color: #aaa; font-size: 1.2rem; text-transform: uppercase; letter-spacing: 1px; }
+
+.caja-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: 20px;
+}
+
+.cuenta-card {
+  background: #111;
+  border-radius: 16px;
+  padding: 25px;
+  box-sizing: border-box;
+  border: 1px solid #222;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+  transition: transform 0.2s;
+}
+
+.cuenta-card:hover { transform: translateY(-3px); }
+
+.cuenta-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.mesa-nro { font-size: 1.5rem; font-weight: bold; color: #2ecc71; }
+
+.total-badge {
+  background: #2ecc71;
+  color: black;
+  padding: 5px 15px;
+  border-radius: 8px;
+  font-weight: 900;
+  font-size: 1.2rem;
+}
+
+.cuenta-detalle {
+  flex-grow: 1;
+  margin-bottom: 20px;
+  max-height: 350px;
+  overflow-y: auto;
+  padding-right: 10px;
+}
+
+.cuenta-detalle::-webkit-scrollbar { width: 6px; }
+.cuenta-detalle::-webkit-scrollbar-track { background: #1a1a1a; }
+.cuenta-detalle::-webkit-scrollbar-thumb { background: #333; border-radius: 10px; }
+
+.comanda-bloque {
+  margin-bottom: 20px;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 8px;
+  border: 1px solid #222;
+}
+
+.comanda-bloque-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #333;
+  padding-bottom: 5px;
+}
+
+.nro-pedido {
+  font-weight: bold;
+  color: #ff7e5f;
+  font-size: 0.9rem;
+}
+
+.fecha-comanda { color: #555; font-size: 0.75rem; }
+
+.items-lista {
+  padding: 5px 0;
+}
+
+.item-pago {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.95rem;
+  margin-bottom: 4px;
+  color: #ccc;
+}
+
+.comanda-bloque-footer {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding-top: 5px;
+  border-top: 1px dashed #333;
+  font-size: 0.9rem;
+  color: #aaa;
+}
+
+.subtotal-valor {
+  font-weight: bold;
+  color: #eee;
+}
+
+.total-container {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.total-container small {
+  color: #888;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+.pago-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.select-metodo {
+  background: #222;
+  color: white;
+  border: 1px solid #444;
+  border-radius: 8px;
+  padding: 10px;
+  box-sizing: border-box;
+  flex: 1;
+  cursor: pointer;
+}
+
+.btn-cobrar {
+  flex: 2;
+  padding: 15px;
+  background: #2ecc71;
+  border: none;
+  border-radius: 8px;
+  color: black;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.btn-cobrar:hover { background: #27ae60; transform: scale(1.02); }
+
+.error-text { color: #e74c3c; font-style: italic; text-align: center; }
+
+/* Estilos del Historial */
+.historial-section {
+  margin-top: 50px;
+  background: #111;
+  border-radius: 16px;
+  padding: 25px;
+  box-sizing: border-box;
+  border: 1px solid #222;
+}
+
+.historial-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.filtros-historial { display: flex; gap: 15px; align-items: center; }
+
+.input-fecha {
+  background: #000;
+  color: white;
+  border: 1px solid #444;
+  padding: 8px 15px;
+  border-radius: 8px;
+}
+
+.total-dia-badge {
+  background: #2ecc71;
+  color: black;
+  padding: 8px 15px;
+  border-radius: 8px;
+  font-weight: bold;
+}
+
+.tabla-historial-container { overflow-x: auto; }
+.tabla-historial { width: 100%; border-collapse: collapse; min-width: 600px; }
+.tabla-historial th { text-align: left; color: #555; font-size: 0.8rem; padding: 12px; border-bottom: 2px solid #222; }
+.tabla-historial td { padding: 15px 12px; border-bottom: 1px solid #1a1a1a; font-size: 0.9rem; }
+
+.monto-bold { font-weight: bold; color: #2ecc71; }
+.items-text { color: #888; font-size: 0.8rem; max-width: 250px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.tag-metodo {
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: bold;
+}
+.tag-metodo.efectivo { background: rgba(46, 204, 113, 0.2); color: #2ecc71; }
+.tag-metodo.qr { background: rgba(52, 152, 219, 0.2); color: #3498db; }
