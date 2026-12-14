@@ -1,139 +1,186 @@
-import React, { useState, useEffect } from 'react';
-import './MenuPrincipal.css';
-import { auth, db } from "../../../firebase";
-import { signOut } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
+import React, { useState, useEffect } from "react";
+import { auth, db, crearCuentaAuth } from "../../../firebase";
+import { collection, getDocs, setDoc, updateDoc, doc, Timestamp } from "firebase/firestore";
+import { sendPasswordResetEmail } from "firebase/auth";
+import toast from "react-hot-toast";
+import { FiUserPlus, FiMail, FiPower } from "react-icons/fi";
+import "./GestionUsuarios.css";
 
-import Dashboard from './Dashboard'; 
-import Inventario from './Inventario';
-import ListaMesa from './ListaMesa';
-import Cocina from './Cocina';
-import Caja from './Caja';
-import GestionUsuarios from './GestionUsuarios';
+const ROLES = [
+  { id: "ti", etiqueta: "TI (soporte, ve todo)" },
+  { id: "administrador", etiqueta: "Administrador (dueña)" },
+  { id: "vendedor", etiqueta: "Vendedor (solo vende)" }
+];
 
-const MenuPrincipal = () => {
-  const [seccionActiva, setSeccionActiva] = useState('dashboard');
-  const [menuAbierto, setMenuAbierto] = useState(false);
-  const [currentUser, setCurrentUser] = useState(null);
+const FORM_VACIO = { nombre: "", email: "", password: "", rol: "vendedor" };
+
+const GestionUsuarios = () => {
+  const [usuarios, setUsuarios] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [form, setForm] = useState(FORM_VACIO);
+  const [creando, setCreando] = useState(false);
+  const [mostrarForm, setMostrarForm] = useState(false);
+
+  const cargar = async () => {
+    try {
+      const snap = await getDocs(collection(db, "usuario"));
+      const lista = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      lista.sort((a, b) => (a.nombre || "").localeCompare(b.nombre || ""));
+      setUsuarios(lista);
+    } catch {
+      toast.error("No se pudo cargar la lista de usuarios.");
+    } finally {
+      setCargando(false);
+    }
+  };
 
   useEffect(() => {
-    console.log("=== Iniciando escucha de autenticación en MenuPrincipal ===");
-    
-    const unsubscribe = auth.onAuthStateChanged(async (user) => {
-      if (user) {
-        console.log("1. Usuario detectado en Auth con UID real:", user.uid);
-        
-        try {
-          // Buscamos en la colección 'usuario' en singular
-          const userDocRef = doc(db, 'usuario', user.uid);
-          console.log("2. Buscando documento en Firestore: usuario/" + user.uid);
-          
-          const userDocSnap = await getDoc(userDocRef);
-          
-          if (userDocSnap.exists()) {
-            const datosFirestore = userDocSnap.data();
-            console.log("3. ¡Documento encontrado con éxito! Datos:", datosFirestore);
-            
-            // Guardamos todo en el estado
-            setCurrentUser({ 
-              uid: user.uid, 
-              email: user.email, 
-              ...datosFirestore 
-            });
-          } else {
-            console.warn(`3. [ALERTA] No existe ningún documento en la colección 'usuario' con el ID: ${user.uid}`);
-            setCurrentUser({ uid: user.uid, email: user.email, rol: 'invitado', nombre: 'Invitado' });
-          }
-        } catch (error) {
-          console.error("3. [ERROR CRÍTICO] Falló la lectura en Firestore:", error);
-          setCurrentUser({ uid: user.uid, email: user.email, rol: 'invitado', nombre: 'Error de Red/Permisos' });
-        }
-      } else {
-        console.log("1. No hay ningún usuario autenticado.");
-        setCurrentUser(null);
-      }
-    });
-
-    return () => unsubscribe();
+    cargar();
   }, []);
 
-  const cerrarSesion = () => {
-    console.log("Cerrando sesión...");
-    signOut(auth);
+  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+
+  const crearUsuario = async (e) => {
+    e.preventDefault();
+    const email = form.email.trim().toLowerCase();
+    if (form.password.length < 6) {
+      toast.error("La contraseña debe tener al menos 6 caracteres.");
+      return;
+    }
+    setCreando(true);
+    try {
+      const uid = await crearCuentaAuth(email, form.password);
+      await setDoc(doc(db, "usuario", uid), {
+        nombre: form.nombre.trim(),
+        email,
+        rol: form.rol,
+        estadoActivo: true,
+        creado: Timestamp.now()
+      });
+      toast.success(`Usuario ${form.nombre.trim()} creado.`);
+      setForm(FORM_VACIO);
+      setMostrarForm(false);
+      cargar();
+    } catch (error) {
+      if (error.code === "auth/email-already-in-use") toast.error("Ese correo ya tiene una cuenta.");
+      else if (error.code === "auth/invalid-email") toast.error("El correo no es válido.");
+      else if (error.code === "auth/weak-password") toast.error("La contraseña es muy débil.");
+      else if (error.code === "permission-denied") toast.error("Sin permiso: revisa las reglas de Firestore.");
+      else toast.error("No se pudo crear el usuario.");
+      console.error(error);
+    } finally {
+      setCreando(false);
+    }
   };
 
-  const cambiarSeccion = (seccion) => { 
-    setSeccionActiva(seccion); 
-    setMenuAbierto(false); 
+  const cambiarRol = async (usuario, rol) => {
+    if (usuario.id === auth.currentUser?.uid) {
+      toast.error("No puedes cambiar tu propio rol.");
+      return;
+    }
+    try {
+      await updateDoc(doc(db, "usuario", usuario.id), { rol });
+      toast.success("Rol actualizado.");
+      cargar();
+    } catch {
+      toast.error("No se pudo cambiar el rol.");
+    }
   };
 
-  const renderContent = () => {
-    const sections = {
-      dashboard: <Dashboard currentUser={currentUser} />,
-      inventario: <Inventario currentUser={currentUser} />,
-      listamesa: <ListaMesa currentUser={currentUser} />,
-      cocina: <Cocina currentUser={currentUser} />,
-      caja: <Caja currentUser={currentUser} />,
-      gestionUsuarios: <GestionUsuarios currentUser={currentUser} />,
-    };
-    return sections[seccionActiva] || <Dashboard currentUser={currentUser} />;
+  const alternarActivo = async (usuario) => {
+    if (usuario.id === auth.currentUser?.uid) {
+      toast.error("No puedes desactivarte a ti mismo.");
+      return;
+    }
+    const activar = usuario.estadoActivo === false;
+    if (!window.confirm(activar ? `¿Reactivar a ${usuario.nombre}?` : `¿Desactivar a ${usuario.nombre}? No podrá usar el sistema.`)) return;
+    try {
+      await updateDoc(doc(db, "usuario", usuario.id), { estadoActivo: activar });
+      toast.success(activar ? "Usuario reactivado." : "Usuario desactivado.");
+      cargar();
+    } catch {
+      toast.error("No se pudo cambiar el estado.");
+    }
+  };
+
+  const enviarRestablecer = async (usuario) => {
+    try {
+      await sendPasswordResetEmail(auth, usuario.email);
+      toast.success(`Correo enviado a ${usuario.email}`);
+    } catch {
+      toast.error("No se pudo enviar el correo.");
+    }
   };
 
   return (
-    <div className="dashboard-container">
-      {/* Botón de Hamburguesa - Solo visible en móviles */}
-      <button className="menu-toggle" onClick={() => setMenuAbierto(!menuAbierto)}>
-        {menuAbierto ? '✕' : '☰'}
-      </button>
-
-      {/* Sidebar con clase dinámica para abrir/cerrar en móvil */}
-      <aside className={`sidebar ${menuAbierto ? 'open' : ''}`}>
-        <div className="sidebar-header">
-          <h2 className="logo-text">Fuego<span>Sagrado</span></h2>
+    <div className="usuarios-container">
+      <div className="usuarios-header">
+        <div>
+          <h2>Usuarios</h2>
+          <p>Quién puede entrar al sistema y qué puede hacer.</p>
         </div>
-        
-        <nav className="sidebar-nav">
-          {[
-            { id: 'dashboard', label: '📊 Dashboard', roles: ['ti', 'administrador', 'cajero', 'mesero', 'chef'] },
-            { id: 'inventario', label: '📦 Inventario', roles: ['ti', 'administrador', 'chef'] },
-            { id: 'ventas', label: '🔥 Ventas', roles: ['ti', 'administrador', 'mesero'] },
-            { id: 'catalogo', label: '📖 Catálogo', roles: ['ti', 'administrador', 'chef'] },
-            { id: 'listamesa', label: '🪑 Gestión de Mesas', roles: ['ti', 'administrador', 'mesero'] },
-            { id: 'cocina', label: '👨‍🍳 Cocina', roles: ['ti', 'administrador', 'chef'] },
-            { id: 'caja', label: '💰 Caja', roles: ['ti', 'administrador', 'cajero'] },
-            { id: 'gestionUsuarios', label: '👥 Usuarios', roles: ['ti'] }, // Solo para TI
-          ]
-          .filter(item => currentUser && item.roles.includes(currentUser.rol?.toLowerCase()))
-          .map((item) => (
-            <button
-              key={item.id}
-              className={seccionActiva === item.id ? 'active' : ''}
-              onClick={() => cambiarSeccion(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </nav>
-        
-        <div className="sidebar-footer">
-          <div className="user-info">
-            <span style={{ textTransform: 'capitalize', fontWeight: 'bold' }}>
-              {currentUser?.nombre ? `👋 ¡Hola, ${currentUser.nombre}!` : currentUser?.email || 'Cargando...'}
-            </span>
-            <small>Rol: <strong style={{ color: '#ff6b00', textTransform: 'uppercase' }}>{currentUser?.rol || 'Ninguno'}</strong></small>
+        <button className="btn-cyan-glow" onClick={() => setMostrarForm(!mostrarForm)}>
+          <FiUserPlus size={18} /> {mostrarForm ? "Cerrar" : "Nuevo usuario"}
+        </button>
+      </div>
+
+      {mostrarForm && (
+        <form className="usuarios-form" onSubmit={crearUsuario}>
+          <div className="input-group">
+            <label>Nombre</label>
+            <input name="nombre" value={form.nombre} onChange={handleChange} placeholder="Ej. María Muñoz" required />
           </div>
-          <button onClick={cerrarSesion} className="btn-logout">Cerrar Sesión</button>
-        </div>
-      </aside>
+          <div className="input-group">
+            <label>Correo (será su usuario para entrar)</label>
+            <input type="email" name="email" value={form.email} onChange={handleChange} placeholder="nombre@lapreviamunoz.com" required />
+          </div>
+          <div className="input-group">
+            <label>Contraseña (mínimo 6 caracteres)</label>
+            <input type="text" name="password" value={form.password} onChange={handleChange} placeholder="Contraseña inicial" required />
+          </div>
+          <div className="input-group">
+            <label>Rol</label>
+            <select name="rol" value={form.rol} onChange={handleChange}>
+              {ROLES.map(r => <option key={r.id} value={r.id}>{r.etiqueta}</option>)}
+            </select>
+          </div>
+          <button type="submit" className="btn-cyan-glow" disabled={creando}>
+            {creando ? "Creando..." : "Crear usuario"}
+          </button>
+        </form>
+      )}
 
-      {/* Overlay para cerrar el menú en móviles */}
-      {menuAbierto && <div className="sidebar-overlay" onClick={() => setMenuAbierto(false)}></div>}
-
-      <main className="main-content">
-        {renderContent()}
-      </main>
+      <div className="usuarios-lista">
+        {cargando ? (
+          <p className="usuarios-vacio">Cargando...</p>
+        ) : usuarios.length === 0 ? (
+          <p className="usuarios-vacio">No hay usuarios.</p>
+        ) : (
+          usuarios.map(u => {
+            const inactivo = u.estadoActivo === false;
+            const esYo = u.id === auth.currentUser?.uid;
+            return (
+              <div key={u.id} className={`usuario-card ${inactivo ? "inactivo" : ""}`}>
+                <div className="usuario-datos">
+                  <strong>{u.nombre || "(sin nombre)"}{esYo && " (tú)"}</strong>
+                  <span>{u.email}</span>
+                  {inactivo && <span className="usuario-baja">Desactivado</span>}
+                </div>
+                <select value={u.rol || ""} onChange={(e) => cambiarRol(u, e.target.value)} disabled={esYo}>
+                  {!ROLES.some(r => r.id === (u.rol || "").toLowerCase()) && <option value={u.rol || ""}>{u.rol || "sin rol"}</option>}
+                  {ROLES.map(r => <option key={r.id} value={r.id}>{r.id}</option>)}
+                </select>
+                <div className="usuario-acciones">
+                  <button onClick={() => enviarRestablecer(u)} title="Enviar correo para cambiar contraseña"><FiMail /></button>
+                  <button onClick={() => alternarActivo(u)} title={inactivo ? "Reactivar" : "Desactivar"} disabled={esYo}><FiPower /></button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
     </div>
   );
 };
 
-export default MenuPrincipal;
+export default GestionUsuarios;

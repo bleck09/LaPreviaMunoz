@@ -1,54 +1,70 @@
-.gestion-usuarios-view .input-field small {
-  font-size: 0.75rem;
-  color: #666;
-  margin-top: 5px;
+.usuarios-container { padding: 24px 28px; max-width: 900px; box-sizing: border-box; }
+.usuarios-header { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
+.usuarios-header h2 { margin: 0 0 4px 0; color: var(--text-main); font-size: 1.8rem; }
+.usuarios-header p { margin: 0; color: var(--text-dim); font-size: 0.9rem; }
+
+.usuarios-form {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  margin-bottom: 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-glass);
+  border-radius: 14px;
+}
+.usuarios-form .input-group { display: flex; flex-direction: column; gap: 6px; }
+.usuarios-form label { font-size: 0.85rem; color: var(--text-dim); }
+.usuarios-form input, .usuarios-form select {
+  width: 100%;
+  padding: 12px 14px;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--border-glass);
+  border-radius: 10px;
+  color: var(--text-main);
+  font-size: 16px;
+  box-sizing: border-box;
 }
 
-.rol-badge {
-  padding: 5px 12px;
-  border-radius: 20px;
-  font-size: 0.8rem;
-  font-weight: bold;
-  text-transform: uppercase;
-  color: white;
-}
-
-.rol-badge.rol-ti {
-  background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
-  box-shadow: 0 2px 5px rgba(106, 17, 203, 0.4);
-}
-
-.rol-badge.rol-administrador {
-  background: linear-gradient(135deg, #f85032 0%, #f16f5c 100%);
-  box-shadow: 0 2px 5px rgba(248, 80, 50, 0.4);
-}
-
-.rol-badge.rol-chef {
-  background: linear-gradient(135deg, #f1c40f 0%, #f39c12 100%);
-  color: #333;
-  box-shadow: 0 2px 5px rgba(241, 196, 15, 0.4);
-}
-
-.rol-badge.rol-mesero {
-  background: linear-gradient(135deg, #2980b9 0%, #3498db 100%);
-  box-shadow: 0 2px 5px rgba(41, 128, 185, 0.4);
-}
-
-.rol-badge.rol-cajero {
-  background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
-  box-shadow: 0 2px 5px rgba(39, 174, 96, 0.4);
-}
-
-.acceso-denegado {
+.usuarios-lista { display: grid; gap: 10px; }
+.usuarios-vacio { color: var(--text-dim); text-align: center; padding: 24px 0; }
+.usuario-card {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
   align-items: center;
-  height: 80vh;
-  text-align: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-glass);
+  border-radius: 14px;
 }
+.usuario-card.inactivo { opacity: 0.55; }
+.usuario-datos { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.usuario-datos strong { color: var(--text-main); }
+.usuario-datos span { color: var(--text-dim); font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; }
+.usuario-datos .usuario-baja { color: #ff4b4b; font-weight: bold; }
+.usuario-card select {
+  padding: 9px 10px;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--border-glass);
+  border-radius: 8px;
+  color: var(--primary);
+  font-size: 0.9rem;
+}
+.usuario-acciones { display: flex; gap: 8px; }
+.usuario-acciones button {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--border-glass);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-main);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.usuario-acciones button:disabled { opacity: 0.3; cursor: not-allowed; }
 
-.acceso-denegado h1 {
-  color: #e74c3c;
-  font-size: 2.5rem;
+@media (max-width: 600px) {
+  .usuarios-container { padding: 14px; }
 }

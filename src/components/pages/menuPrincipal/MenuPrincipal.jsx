@@ -9,7 +9,7 @@ import { doc, getDoc, updateDoc } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 
 // Íconos Modernos para Licorería
-import { FiPieChart, FiMonitor, FiUser, FiLogOut, FiMenu, FiX, FiCamera, FiChevronDown, FiChevronRight, FiShoppingCart } from "react-icons/fi";
+import { FiPieChart, FiMonitor, FiLogOut, FiMenu, FiX, FiCamera, FiChevronDown, FiChevronRight, FiShoppingCart, FiUsers } from "react-icons/fi";
 import { MdOutlineInventory, MdAttachMoney } from "react-icons/md";
 import { TbReceiptTax} from "react-icons/tb";
 import { BsBoxSeam } from "react-icons/bs";
@@ -22,7 +22,7 @@ import Caja from './Caja';
 import Cuentas from './Cuentas';
 import ListaCompras from './ListaCompras';
 import GastosYResultados from './GastosYResultados';
-import GestionPersonal from './GestionPersonal';
+import GestionUsuarios from './GestionUsuarios';
 
 import logo from '../../../assets/logo.svg';
 import './MenuPrincipal.css';
@@ -48,7 +48,7 @@ const MenuPrincipal = () => {
   const menuItems = [
     // OPERACIONES
     { id: 'venta', label: 'Vender', icon: <FiMonitor />, category: 'Operaciones', component: <PuntoVenta />, roles: ['ti', 'administrador', 'vendedor'] },
-    { id: 'caja', label: 'Caja', icon: <MdAttachMoney />, category: 'Operaciones', component: <Caja />, roles: ['ti', 'administrador', 'vendedor'] },
+    { id: 'caja', label: 'Caja', icon: <MdAttachMoney />, category: 'Operaciones', component: <Caja />, roles: ['ti', 'administrador'] },
     { id: 'cuentas', label: 'Cierre de Turno', icon: <TbReceiptTax />, category: 'Operaciones', component: <Cuentas />, roles: ['ti', 'administrador'] },
 
     // NEGOCIO (solo dueña y soporte)
@@ -56,7 +56,7 @@ const MenuPrincipal = () => {
     { id: 'inventario', label: 'Productos y Stock', icon: <MdOutlineInventory />, category: 'Negocio', component: <Inventario />, roles: ['ti', 'administrador'] },
     { id: 'listacompras', label: 'Pedidos', icon: <FiShoppingCart />, category: 'Negocio', component: <ListaCompras />, roles: ['ti', 'administrador'] },
     { id: 'gastos', label: 'Gastos', icon: <BsBoxSeam />, category: 'Negocio', component: <GastosYResultados />, roles: ['ti', 'administrador'] },
-    { id: 'gestionpersonal', label: 'Personal', icon: <FiUser />, category: 'Negocio', component: <GestionPersonal />, roles: ['ti', 'administrador'] },
+    { id: 'usuarios', label: 'Usuarios', icon: <FiUsers />, category: 'Negocio', component: <GestionUsuarios />, roles: ['ti'] },
   ];
 
   useEffect(() => {
@@ -68,6 +68,12 @@ const MenuPrincipal = () => {
 
           if (userDocSnap.exists()) {
             const data = userDocSnap.data();
+            if (data.estadoActivo === false) {
+              toast.error("Tu usuario está desactivado. Habla con el administrador.");
+              await signOut(auth);
+              navigate("/login");
+              return;
+            }
             const rolSeguro = data.rol ? data.rol.toLowerCase() : "sin rol";
             
             setRole(rolSeguro);
