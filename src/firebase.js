@@ -3,7 +3,7 @@ import { getFirestore } from "firebase/firestore";
 import { getAuth } from "firebase/auth";
 import { getStorage } from "firebase/storage";
 
-// Proyecto Firebase de La Casa del Ron (plan Spark, sin costo)
+// Proyecto Firebase de La Previa Muñoz (plan Spark, sin costo)
 const firebaseConfig = {
   apiKey: "AIzaSyD8b7HqrZwbkhOwpaBg4Hx1XmtfHjPq0Nw",
   authDomain: "lapreviamunoz.firebaseapp.com",

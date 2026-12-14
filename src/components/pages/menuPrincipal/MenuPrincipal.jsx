@@ -9,8 +9,8 @@ import { doc, getDoc, updateDoc } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 
 // Íconos Modernos para Licorería
-import { FiPieChart, FiMonitor, FiUser, FiLogOut, FiMenu, FiX, FiCamera, FiChevronDown, FiChevronRight, FiUsers, FiShoppingCart } from "react-icons/fi";
-import { MdOutlineInventory, MdAttachMoney, MdLocalShipping } from "react-icons/md";
+import { FiPieChart, FiMonitor, FiUser, FiLogOut, FiMenu, FiX, FiCamera, FiChevronDown, FiChevronRight, FiShoppingCart } from "react-icons/fi";
+import { MdOutlineInventory, MdAttachMoney } from "react-icons/md";
 import { TbReceiptTax} from "react-icons/tb";
 import { BsBoxSeam } from "react-icons/bs";
 
@@ -21,8 +21,6 @@ import PuntoVenta from './PuntoVenta';
 import Caja from './Caja';
 import Cuentas from './Cuentas';
 import ListaCompras from './ListaCompras';
-import Proveedores from './Proveedores'; // Antes era Cocina/Platos
-import Clientes from './Clientes';       // Nuevo módulo sugerido
 import GastosYResultados from './GastosYResultados';
 import GestionPersonal from './GestionPersonal';
 
@@ -41,28 +39,23 @@ const MenuPrincipal = () => {
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [perfilDesplegado, setPerfilDesplegado] = useState(false);
   const [categoriasAbiertas, setCategoriasAbiertas] = useState({
-    'Operaciones': true, 
-    'Gestión de Stock': false,
-    'Administración': false
+    'Operaciones': true,
+    'Negocio': true
   });
 
-  // Estructura del menú adaptada a una Licorería
+  // Menú de La Previa Muñoz. Roles: ti (soporte), administrador (dueña), vendedor (atiende y cobra)
   const menuItems = [
     // OPERACIONES
-    { id: 'dashboard', label: 'Dashboard', icon: <FiPieChart />, category: 'Operaciones', component: <Dashboard />, roles: ['ti', 'administrador', 'gerente'] },
-    { id: 'venta', label: 'Punto de Venta', icon: <FiMonitor />, category: 'Operaciones', component: <PuntoVenta />, roles: ['ti', 'cajero', 'administrador', 'gerente'] },
-    { id: 'caja', label: 'Flujo de Caja', icon: <MdAttachMoney />, category: 'Operaciones', component: <Caja />, roles: ['ti', 'cajero', 'administrador'] },
-    { id: 'cuentas', label: 'Cierre de Turno', icon: <TbReceiptTax />, category: 'Operaciones', component: <Cuentas />, roles: ['ti', 'administrador', 'gerente'] },
-    
-    // GESTIÓN DE STOCK (Inventario)
-    { id: 'inventario', label: 'Catálogo e Inventario', icon: <MdOutlineInventory />, category: 'Gestión de Stock', component: <Inventario />, roles: ['ti', 'administrador', 'almacenero', 'gerente'] },
-    { id: 'listacompras', label: 'Órdenes de Compra', icon: <FiShoppingCart />, category: 'Gestión de Stock', component: <ListaCompras />, roles: ['ti', 'administrador', 'almacenero'] },
-    { id: 'proveedores', label: 'Proveedores', icon: <MdLocalShipping />, category: 'Gestión de Stock', component: <Proveedores />, roles: ['ti', 'administrador', 'gerente'] },
-    
-    // ADMINISTRACIÓN
-    { id: 'clientes', label: 'Clientes VIP', icon: <FiUsers />, category: 'Administración', component: <Clientes />, roles: ['ti', 'administrador', 'cajero'] },
-    { id: 'gastos', label: 'Gastos Operativos', icon: <BsBoxSeam />, category: 'Administración', component: <GastosYResultados />, roles: ['ti', 'administrador', 'gerente'] },
-    { id: 'gestionpersonal', label: 'Personal (RRHH)', icon: <FiUser />, category: 'Administración', component: <GestionPersonal />, roles: ['ti', 'administrador', 'gerente'] },
+    { id: 'venta', label: 'Vender', icon: <FiMonitor />, category: 'Operaciones', component: <PuntoVenta />, roles: ['ti', 'administrador', 'vendedor'] },
+    { id: 'caja', label: 'Caja', icon: <MdAttachMoney />, category: 'Operaciones', component: <Caja />, roles: ['ti', 'administrador', 'vendedor'] },
+    { id: 'cuentas', label: 'Cierre de Turno', icon: <TbReceiptTax />, category: 'Operaciones', component: <Cuentas />, roles: ['ti', 'administrador'] },
+
+    // NEGOCIO (solo dueña y soporte)
+    { id: 'dashboard', label: 'Resumen', icon: <FiPieChart />, category: 'Negocio', component: <Dashboard />, roles: ['ti', 'administrador'] },
+    { id: 'inventario', label: 'Productos y Stock', icon: <MdOutlineInventory />, category: 'Negocio', component: <Inventario />, roles: ['ti', 'administrador'] },
+    { id: 'listacompras', label: 'Pedidos', icon: <FiShoppingCart />, category: 'Negocio', component: <ListaCompras />, roles: ['ti', 'administrador'] },
+    { id: 'gastos', label: 'Gastos', icon: <BsBoxSeam />, category: 'Negocio', component: <GastosYResultados />, roles: ['ti', 'administrador'] },
+    { id: 'gestionpersonal', label: 'Personal', icon: <FiUser />, category: 'Negocio', component: <GestionPersonal />, roles: ['ti', 'administrador'] },
   ];
 
   useEffect(() => {
@@ -162,9 +155,9 @@ const MenuPrincipal = () => {
         {/* LOGO LICORERÍA */}
         <div className="sidebar-header" style={{ padding: '25px 15px', textAlign: 'center' }}>
           <h2 style={{ margin: 0, fontSize: '1.5rem', fontFamily: "'Playfair Display', serif", color: '#fff', letterSpacing: '1px' }}>
-            LA CASA DEL <span style={{color: 'var(--primary)', textShadow: '0 0 10px rgba(0, 229, 255, 0.4)'}}>RON</span>
+            LA PREVIA <span style={{color: 'var(--primary)', textShadow: '0 0 10px rgba(0, 229, 255, 0.4)'}}>MUÑOZ</span>
           </h2>
-          <p style={{ margin: '5px 0 0 0', fontSize: '0.7rem', color: 'var(--text-dim)', letterSpacing: '2px' }}>LICORERÍA PREMIUM</p>
+          <p style={{ margin: '5px 0 0 0', fontSize: '0.7rem', color: 'var(--text-dim)', letterSpacing: '2px' }}>LICORERÍA</p>
         </div>
 
         {/* CONTENEDOR DEL PERFIL */}
@@ -251,7 +244,7 @@ const MenuPrincipal = () => {
 
       {/* CONTENEDOR PRINCIPAL DONDE SE CARGAN LOS MÓDULOS */}
       <main className="main-content" style={{ background: 'var(--bg-dark)', minHeight: '100vh', padding: '20px' }}>
-        {currentViewComponent ? currentViewComponent : <div style={{ color: 'var(--text-dim)', textAlign: 'center', padding: '4rem', fontSize: '1.2rem', background: 'var(--bg-card)', borderRadius: '15px', border: '1px solid var(--border-glass)' }}>Módulo en desarrollo para La Casa del Ron</div>}
+        {currentViewComponent ? currentViewComponent : <div style={{ color: 'var(--text-dim)', textAlign: 'center', padding: '4rem', fontSize: '1.2rem', background: 'var(--bg-card)', borderRadius: '15px', border: '1px solid var(--border-glass)' }}>No tienes módulos disponibles para tu rol</div>}
       </main>
     </div>
   );

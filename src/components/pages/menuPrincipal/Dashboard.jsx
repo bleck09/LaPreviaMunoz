@@ -223,7 +223,7 @@ const Dashboard = () => {
     return { color: "#ffb300", texto: "Bajo" };
   };
 
-  if (cargando) return <div style={{ padding: '2rem', color: '#fff' }}>Analizando métricas de Fuego Sagrado...</div>;
+  if (cargando) return <div style={{ padding: '2rem', color: '#fff' }}>Analizando métricas de La Previa Muñoz...</div>;
 
   const CustomTooltipRanking = ({ active, payload }) => {
     if (active && payload && payload.length) {

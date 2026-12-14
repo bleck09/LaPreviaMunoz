@@ -57,7 +57,7 @@ const Caja = () => {
     ventanaImpresion.document.write(`
       <html>
         <head>
-          <title>Recibo Fuego Sagrado</title>
+          <title>Recibo La Previa Muñoz</title>
           <style>
             @page { margin: 0; }
             body { font-family: 'Courier New', Courier, monospace; font-size: 13px; padding: 10px; width: 260px; color: #000; }

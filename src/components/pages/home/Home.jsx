@@ -34,7 +34,7 @@ const Home = () => {
         {/* Centro - Logo */}
         <div className="nav-center-logo">
           <span className="logo-est">EST. 2024</span>
-          <h1 className="logo-main">LA CASA DEL RON</h1>
+          <h1 className="logo-main">LA PREVIA MUÑOZ</h1>
           <span className="logo-sub">LICORERÍA PREMIUM</span>
         </div>
 
@@ -96,7 +96,7 @@ const Home = () => {
         <div className="nosotros-content">
           <h2>Sobre <span>Nosotros</span></h2>
           <p>
-            En <strong>La Casa del Ron</strong>, entendemos que una buena bebida es más que un simple trago; 
+            En <strong>La Previa Muñoz</strong>, entendemos que una buena bebida es más que un simple trago; 
             es el centro de las mejores conversaciones y momentos inolvidables. 
           </p>
           <p>
@@ -151,7 +151,7 @@ const Home = () => {
 
         </div>
         <div className="footer-bottom">
-          <p>&copy; {new Date().getFullYear()} La Casa del Ron. Todos los derechos reservados.</p>
+          <p>&copy; {new Date().getFullYear()} La Previa Muñoz. Todos los derechos reservados.</p>
         </div>
       </footer>
 

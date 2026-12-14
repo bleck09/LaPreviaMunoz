@@ -18,7 +18,7 @@ const ActivoFijos = () => {
   const [nombre, setNombre] = useState("");
   const [categoria, setCategoria] = useState("Mobiliario");
   const [estadoFisico, setEstadoFisico] = useState("Excelente");
-  const [propietario, setPropietario] = useState("Fuego Sagrado");
+  const [propietario, setPropietario] = useState("La Previa Muñoz");
   
   // ESTADOS DE IMAGEN Y VISTA PREVIA
   const [fotoArchivo, setFotoArchivo] = useState(null);
@@ -122,7 +122,7 @@ const ActivoFijos = () => {
     setNombre(activo.nombre);
     setCategoria(activo.categoria || "Mobiliario");
     setEstadoFisico(activo.estadoFisico || "Excelente");
-    setPropietario(activo.propietario || "Fuego Sagrado");
+    setPropietario(activo.propietario || "La Previa Muñoz");
     
     // Mostramos la foto existente
     setVistaPreviaImagen(activo.fotoUrl);
@@ -138,7 +138,7 @@ const ActivoFijos = () => {
     setNombre("");
     setCategoria("Mobiliario");
     setEstadoFisico("Excelente");
-    setPropietario("Fuego Sagrado");
+    setPropietario("La Previa Muñoz");
     setFotoArchivo(null);
     setVistaPreviaImagen(null);
     setActivoId("");
@@ -223,7 +223,7 @@ const ActivoFijos = () => {
                 </label>
                 <input type="text" value={propietario} onChange={(e) => setPropietario(e.target.value)}
                   style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #444', background: '#222', color: '#fff', fontSize: '1rem', outline: 'none' }}
-                  placeholder="Ej. Fuego Sagrado (Propio) o Alquilado" required />
+                  placeholder="Ej. La Previa Muñoz (Propio) o Alquilado" required />
               </div>
             </div>
 

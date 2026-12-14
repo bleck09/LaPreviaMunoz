@@ -102,7 +102,7 @@ const Login = () => {
           <h1 className="welcome-title">Bienvenido!</h1>
           <div className="title-divider"></div>
           <p className="welcome-text">
-            Ingresa a la plataforma administrativa de La Casa del Ron. 
+            Ingresa a la plataforma administrativa de La Previa Muñoz. 
             Gestiona el inventario, controla las ventas y descubre las métricas de tu catálogo premium.
           </p>
           <button className="btn-outline-glass login-learn-more">
