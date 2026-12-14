@@ -1,41 +1,50 @@
 import React, { useState, useEffect } from "react";
-import { db, storage } from "../../../firebase"; // Importamos storage
+import { db } from "../../../firebase";
 import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, Timestamp } from "firebase/firestore";
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import toast from "react-hot-toast";
 import { FiPlus, FiEdit2, FiTrash2, FiSearch, FiImage, FiUploadCloud } from "react-icons/fi";
+import { MdQrCodeScanner } from "react-icons/md";
+import EscanerCodigo from "../../utils/EscanerCodigo";
+import { comprimirImagen } from "../../utils/imagenes";
 import "./Inventario.css";
+
+const FORM_VACIO = {
+  nombre: "",
+  categoria: "Licores",
+  presentacion: "", // 750ml, 1L, lata 355ml...
+  codigoBarras: "", // código de la unidad
+  codigoCaja: "", // código de la caja/paquete (opcional)
+  costoPaquete: "", // Cuánto costó la caja/docena
+  unidadesPaquete: "1", // Cuántas unidades trae (por defecto 1)
+  costoUnitario: "0.00",
+  margen: "20", // 20% por defecto
+  precioVenta: "0.00", // precio por unidad
+  precioCaja: "", // precio de venta por caja (mayor, opcional)
+  stockUnidades: "", // Stock actual en unidades sueltas
+  stockMinimo: "5", // Aviso de stock bajo
+  fotoUrl: ""
+};
 
 const Inventario = () => {
   const [productos, setProductos] = useState([]);
   const [busqueda, setBusqueda] = useState("");
   const [cargando, setCargando] = useState(true);
-  
-  // Modal y Formularios
+
+  // Modal, escáner y formulario
   const [modalAbierto, setModalAbierto] = useState(false);
   const [editandoId, setEditandoId] = useState(null);
   const [guardando, setGuardando] = useState(false);
   const [fotoArchivo, setFotoArchivo] = useState(null);
   const [fotoPreview, setFotoPreview] = useState(null);
-
-  const [form, setForm] = useState({
-    nombre: "",
-    categoria: "Licores",
-    presentacion: "", // 750ml, Pequeño, Grande
-    costoPaquete: "", // Cuánto costó la caja/docena
-    unidadesPaquete: "1", // Cuántas unidades trae (por defecto 1)
-    costoUnitario: "0.00",
-    margen: "20", // 20% por defecto
-    precioVenta: "0.00",
-    stockUnidades: "", // Stock actual en unidades sueltas
-    fotoUrl: ""
-  });
+  const [escaner, setEscaner] = useState(null); // null | "buscar" | "unidad" | "caja"
+  const [form, setForm] = useState(FORM_VACIO);
 
   const obtenerInventario = async () => {
     try {
       setCargando(true);
       const querySnapshot = await getDocs(collection(db, "inventario"));
-      const lista = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      const lista = querySnapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+      lista.sort((a, b) => (a.nombre || "").localeCompare(b.nombre || ""));
       setProductos(lista);
     } catch {
       toast.error("Error al cargar inventario.");
@@ -52,35 +61,28 @@ const Inventario = () => {
   // MOTOR MATEMÁTICO DE PRECIOS
   // ==========================================
   const calcularPrecios = (campo, valor, estadoActual) => {
-    let nuevoEstado = { ...estadoActual, [campo]: valor };
+    const nuevoEstado = { ...estadoActual, [campo]: valor };
+    if (!["costoPaquete", "unidadesPaquete", "margen", "precioVenta"].includes(campo)) return nuevoEstado;
 
     const costoPaq = parseFloat(nuevoEstado.costoPaquete) || 0;
     const unidPaq = parseFloat(nuevoEstado.unidadesPaquete) || 1;
     const margen = parseFloat(nuevoEstado.margen) || 0;
     const precioManual = parseFloat(nuevoEstado.precioVenta) || 0;
 
-    // 1. Siempre calcular Costo Unitario
-    const costoUni = (costoPaq / unidPaq);
+    const costoUni = costoPaq / unidPaq;
     nuevoEstado.costoUnitario = costoUni.toFixed(2);
 
-    // 2. Si cambiamos costos o margen, recalculamos el Precio de Venta
-    if (campo !== 'precioVenta') {
-      const ganancia = costoUni * (margen / 100);
-      nuevoEstado.precioVenta = Math.ceil(costoUni + ganancia).toFixed(2); // Redondea hacia arriba
-    } 
-    // 3. Si el usuario escribe el Precio de Venta manualmente, recalculamos el Margen
-    else {
-      if (costoUni > 0) {
-        const nuevoMargen = ((precioManual - costoUni) / costoUni) * 100;
-        nuevoEstado.margen = nuevoMargen.toFixed(2);
-      }
+    if (campo !== "precioVenta") {
+      nuevoEstado.precioVenta = Math.ceil(costoUni + costoUni * (margen / 100)).toFixed(2);
+    } else if (costoUni > 0) {
+      nuevoEstado.margen = (((precioManual - costoUni) / costoUni) * 100).toFixed(2);
     }
     return nuevoEstado;
   };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setForm(estadoPrevio => calcularPrecios(name, value, estadoPrevio));
+    setForm(prev => calcularPrecios(name, value, prev));
   };
 
   const handleFileChange = (e) => {
@@ -92,35 +94,122 @@ const Inventario = () => {
   };
 
   // ==========================================
-  // GUARDAR EN BASE DE DATOS Y STORAGE
+  // CÓDIGOS DE BARRAS
+  // ==========================================
+  const buscarPorCodigo = (codigo) =>
+    productos.find(p => p.codigoBarras === codigo || p.codigoCaja === codigo);
+
+  const abrirNuevo = (codigoBarras = "") => {
+    setEditandoId(null);
+    setForm({ ...FORM_VACIO, codigoBarras });
+    setFotoArchivo(null);
+    setFotoPreview(null);
+    setModalAbierto(true);
+  };
+
+  const abrirEditar = (producto) => {
+    setEditandoId(producto.id);
+    setForm({
+      ...FORM_VACIO,
+      nombre: producto.nombre || "",
+      categoria: producto.categoria || "Licores",
+      presentacion: producto.presentacion || "",
+      codigoBarras: producto.codigoBarras || "",
+      codigoCaja: producto.codigoCaja || "",
+      costoPaquete: producto.costoPaquete ?? "",
+      unidadesPaquete: producto.unidadesPaquete || "1",
+      costoUnitario: producto.costoUnitario ?? "0.00",
+      margen: producto.margen ?? "20",
+      precioVenta: producto.precioVenta ?? "0.00",
+      precioCaja: producto.precioCaja ?? "",
+      stockUnidades: producto.stockUnidades ?? "",
+      stockMinimo: producto.stockMinimo ?? "5",
+      fotoUrl: producto.fotoUrl || ""
+    });
+    setFotoArchivo(null);
+    setFotoPreview(producto.fotoUrl || null);
+    setModalAbierto(true);
+  };
+
+  const alEscanear = (codigo) => {
+    const modo = escaner;
+    setEscaner(null);
+    if (modo === "buscar") {
+      const existente = buscarPorCodigo(codigo);
+      if (existente) {
+        toast.success(`Ya existe: ${existente.nombre}`);
+        abrirEditar(existente);
+      } else {
+        toast("Producto nuevo: completa los datos", { icon: "🆕" });
+        abrirNuevo(codigo);
+      }
+    } else if (modo === "unidad") {
+      setForm(prev => ({ ...prev, codigoBarras: codigo }));
+    } else if (modo === "caja") {
+      setForm(prev => ({ ...prev, codigoCaja: codigo }));
+    }
+  };
+
+  // Un lector USB/Bluetooth escribe el código y pulsa Enter: en la búsqueda abre el producto,
+  // y en el formulario evita que Enter guarde sin querer.
+  const teclaBusqueda = (e) => {
+    if (e.key !== "Enter") return;
+    const codigo = busqueda.trim();
+    if (!codigo) return;
+    const existente = buscarPorCodigo(codigo);
+    if (existente) {
+      setBusqueda("");
+      abrirEditar(existente);
+    } else if (/^\d{6,}$/.test(codigo)) {
+      setBusqueda("");
+      abrirNuevo(codigo);
+    }
+  };
+  const bloquearEnter = (e) => {
+    if (e.key === "Enter") e.preventDefault();
+  };
+
+  // ==========================================
+  // GUARDAR
   // ==========================================
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setGuardando(true);
-    
-    try {
-      let urlImagen = form.fotoUrl;
+    const codigoBarras = form.codigoBarras.trim();
+    const codigoCaja = form.codigoCaja.trim();
 
-      // Si hay una foto nueva, la subimos a Firebase Storage
-      if (fotoArchivo) {
-        toast.loading("Subiendo imagen...", { id: "upload" });
-        const storageRef = ref(storage, `inventario/${Date.now()}_${fotoArchivo.name}`);
-        await uploadBytes(storageRef, fotoArchivo);
-        urlImagen = await getDownloadURL(storageRef);
-        toast.dismiss("upload");
-      }
+    if (codigoBarras && codigoBarras === codigoCaja) {
+      toast.error("El código de la unidad y el de la caja deben ser distintos.");
+      return;
+    }
+    const repetido = productos.find(p =>
+      p.id !== editandoId &&
+      [codigoBarras, codigoCaja].filter(Boolean).some(c => p.codigoBarras === c || p.codigoCaja === c)
+    );
+    if (repetido) {
+      toast.error(`Ese código ya está en "${repetido.nombre}".`);
+      return;
+    }
+
+    setGuardando(true);
+    try {
+      let imagen = form.fotoUrl;
+      if (fotoArchivo) imagen = await comprimirImagen(fotoArchivo);
 
       const datosProducto = {
         nombre: form.nombre.trim(),
         categoria: form.categoria.trim(),
         presentacion: form.presentacion.trim(),
+        codigoBarras,
+        codigoCaja,
         costoPaquete: parseFloat(form.costoPaquete) || 0,
         unidadesPaquete: parseInt(form.unidadesPaquete) || 1,
         costoUnitario: parseFloat(form.costoUnitario) || 0,
         margen: parseFloat(form.margen) || 0,
         precioVenta: parseFloat(form.precioVenta) || 0,
+        precioCaja: parseFloat(form.precioCaja) || 0,
         stockUnidades: parseInt(form.stockUnidades) || 0,
-        fotoUrl: urlImagen,
+        stockMinimo: parseInt(form.stockMinimo) || 0,
+        fotoUrl: imagen,
         actualizado: Timestamp.now()
       };
 
@@ -142,24 +231,6 @@ const Inventario = () => {
     }
   };
 
-  const abrirEditar = (producto) => {
-    setEditandoId(producto.id);
-    setForm({
-      nombre: producto.nombre,
-      categoria: producto.categoria || "Licores",
-      presentacion: producto.presentacion || "",
-      costoPaquete: producto.costoPaquete || "",
-      unidadesPaquete: producto.unidadesPaquete || "1",
-      costoUnitario: producto.costoUnitario || "0.00",
-      margen: producto.margen || "20",
-      precioVenta: producto.precioVenta || "0.00",
-      stockUnidades: producto.stockUnidades || "",
-      fotoUrl: producto.fotoUrl || ""
-    });
-    setFotoPreview(producto.fotoUrl || null);
-    setModalAbierto(true);
-  };
-
   const eliminarProducto = async (id) => {
     if (window.confirm("¿Eliminar este producto permanentemente?")) {
       try {
@@ -177,86 +248,90 @@ const Inventario = () => {
     setEditandoId(null);
     setFotoArchivo(null);
     setFotoPreview(null);
-    setForm({
-      nombre: "", categoria: "Licores", presentacion: "", costoPaquete: "", unidadesPaquete: "1",
-      costoUnitario: "0.00", margen: "20", precioVenta: "0.00", stockUnidades: "", fotoUrl: ""
-    });
+    setForm(FORM_VACIO);
   };
 
-  const productosFiltrados = productos.filter(p => 
-    p.nombre.toLowerCase().includes(busqueda.toLowerCase()) || p.categoria.toLowerCase().includes(busqueda.toLowerCase())
+  const q = busqueda.trim().toLowerCase();
+  const productosFiltrados = productos.filter(p =>
+    (p.nombre || "").toLowerCase().includes(q) ||
+    (p.categoria || "").toLowerCase().includes(q) ||
+    (p.codigoBarras || "").includes(q) ||
+    (p.codigoCaja || "").includes(q)
   );
 
   return (
     <div className="inventario-container">
       <div className="inventario-header">
         <div>
-          <h2>Inventario <span>General</span></h2>
-          <p>Gestión de productos, cajas, unidades y márgenes de ganancia.</p>
+          <h2>Productos y <span>Stock</span></h2>
+          <p>{productos.length} productos registrados</p>
         </div>
-        <button className="btn-cyan-glow" onClick={() => setModalAbierto(true)}>
-          <FiPlus size={18} /> Registrar Producto
-        </button>
+        <div className="inv-acciones">
+          <button className="btn-outline-glass" onClick={() => setEscaner("buscar")}>
+            <MdQrCodeScanner size={20} /> Escanear
+          </button>
+          <button className="btn-cyan-glow" onClick={() => abrirNuevo()}>
+            <FiPlus size={18} /> Nuevo
+          </button>
+        </div>
       </div>
 
       <div className="search-box mb-4">
         <FiSearch className="search-icon" />
-        <input type="text" placeholder="Buscar producto o categoría..." value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+        <input
+          type="text"
+          placeholder="Buscar nombre, categoría o escanear código..."
+          value={busqueda}
+          onChange={(e) => setBusqueda(e.target.value)}
+          onKeyDown={teclaBusqueda}
+        />
       </div>
 
-      <div className="table-responsive">
-        <table className="inventario-table">
-          <thead>
-            <tr>
-              <th>Foto</th>
-              <th>Producto</th>
-              <th>Categoría</th>
-              <th>Presentación</th>
-              <th>Stock (Unid)</th>
-              <th>Costo Uni.</th>
-              <th>P. Venta</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {cargando ? (
-              <tr><td colSpan="8" className="text-center">Cargando datos...</td></tr>
-            ) : productosFiltrados.length === 0 ? (
-              <tr><td colSpan="8" className="text-center">No hay productos.</td></tr>
-            ) : (
-              productosFiltrados.map((p) => (
-                <tr key={p.id}>
-                  <td>
-                    {p.fotoUrl ? <img src={p.fotoUrl} alt={p.nombre} className="img-tabla" /> : <div className="img-placeholder-tabla"><FiImage/></div>}
-                  </td>
-                  <td><strong>{p.nombre}</strong></td>
-                  <td><span className="badge-categoria">{p.categoria}</span></td>
-                  <td>{p.presentacion}</td>
-                  <td><span className={`stock-badge ${p.stockUnidades <= 5 ? 'low-stock' : 'normal-stock'}`}>{p.stockUnidades}</span></td>
-                  <td>Bs {Number(p.costoUnitario).toFixed(2)}</td>
-                  <td className="precio-venta-cell">Bs {Number(p.precioVenta).toFixed(2)}</td>
-                  <td>
-                    <div className="action-buttons">
-                      <button className="btn-action edit" onClick={() => abrirEditar(p)}><FiEdit2 /></button>
-                      <button className="btn-action delete" onClick={() => eliminarProducto(p.id)}><FiTrash2 /></button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+      <div className="prod-grid">
+        {cargando ? (
+          <p className="prod-vacio">Cargando datos...</p>
+        ) : productosFiltrados.length === 0 ? (
+          <p className="prod-vacio">No hay productos.</p>
+        ) : (
+          productosFiltrados.map((p) => {
+            const bajo = Number(p.stockUnidades) <= Number(p.stockMinimo ?? 5);
+            return (
+              <div key={p.id} className="prod-card">
+                <div className="prod-foto">
+                  {p.fotoUrl ? <img src={p.fotoUrl} alt={p.nombre} /> : <FiImage />}
+                </div>
+                <div className="prod-info">
+                  <strong className="prod-nombre">{p.nombre}</strong>
+                  <span className="prod-detalle">{p.categoria}{p.presentacion ? ` · ${p.presentacion}` : ""}</span>
+                  {p.codigoBarras && <span className="prod-codigo">{p.codigoBarras}</span>}
+                  <div className="prod-precios">
+                    <span className="precio-venta-cell">Bs {Number(p.precioVenta).toFixed(2)}</span>
+                    {Number(p.precioCaja) > 0 && <span className="prod-caja">Caja Bs {Number(p.precioCaja).toFixed(2)}</span>}
+                  </div>
+                </div>
+                <div className="prod-lado">
+                  <span className={`stock-badge ${bajo ? "low-stock" : "normal-stock"}`}>{p.stockUnidades}</span>
+                  <div className="action-buttons">
+                    <button className="btn-action edit" onClick={() => abrirEditar(p)} aria-label="Editar"><FiEdit2 /></button>
+                    <button className="btn-action delete" onClick={() => eliminarProducto(p.id)} aria-label="Eliminar"><FiTrash2 /></button>
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
       </div>
+
+      {escaner && <EscanerCodigo onDetect={alEscanear} onClose={() => setEscaner(null)} />}
 
       {modalAbierto && (
         <div className="modal-overlay">
           <div className="modal-content glass-card large-modal">
             <h3>{editandoId ? "Editar Producto" : "Registrar Producto"}</h3>
-            
+
             <form onSubmit={handleSubmit} className="modal-form">
-              
               <div className="form-grid-layout">
-                {/* LADO IZQUIERDO: FOTO */}
+                {/* FOTO */}
                 <div className="foto-upload-section">
                   <label htmlFor="fotoInput" className="foto-label-box">
                     {fotoPreview ? (
@@ -264,64 +339,101 @@ const Inventario = () => {
                     ) : (
                       <div className="foto-empty">
                         <FiUploadCloud size={40} />
-                        <span>Subir Foto</span>
+                        <span>Tomar o subir foto</span>
                       </div>
                     )}
                   </label>
-                  <input id="fotoInput" type="file" accept="image/*" onChange={handleFileChange} style={{display:'none'}} />
+                  <input id="fotoInput" type="file" accept="image/*" onChange={handleFileChange} style={{ display: "none" }} />
                 </div>
 
-                {/* LADO DERECHO: DATOS */}
+                {/* DATOS */}
                 <div className="datos-section">
+                  <div className="input-group">
+                    <label>Código de barras (unidad)</label>
+                    <div className="input-con-boton">
+                      <input type="text" inputMode="numeric" name="codigoBarras" placeholder="Escanea o escribe el código"
+                        value={form.codigoBarras} onChange={handleChange} onKeyDown={bloquearEnter} />
+                      <button type="button" className="btn-escanear-campo" onClick={() => setEscaner("unidad")} aria-label="Escanear con la cámara">
+                        <MdQrCodeScanner size={22} />
+                      </button>
+                    </div>
+                  </div>
+
                   <div className="form-row">
                     <div className="input-group">
                       <label>Nombre del Producto</label>
-                      <input type="text" name="nombre" placeholder="Ej. Marlboro / Ron Abuelo" value={form.nombre} onChange={handleChange} required />
+                      <input type="text" name="nombre" placeholder="Ej. Ron Abuelo Añejo" value={form.nombre} onChange={handleChange} required />
                     </div>
                     <div className="input-group">
-                      <label>Categoría (Línea)</label>
-                      <input type="text" name="categoria" placeholder="Licores, Cigarros, Snacks..." value={form.categoria} onChange={handleChange} required />
+                      <label>Categoría</label>
+                      <input type="text" name="categoria" list="lista-categorias" placeholder="Licores, Vinos, Cervezas..." value={form.categoria} onChange={handleChange} required />
+                      <datalist id="lista-categorias">
+                        {["Licores", "Vinos", "Cervezas", "Singani", "Whisky", "Ron", "Vodka", "Snacks", "Cigarros", "Otros"].map(c => <option key={c} value={c} />)}
+                      </datalist>
                     </div>
                   </div>
 
                   <div className="form-row">
                     <div className="input-group">
-                      <label>Detalle / Tamaño (ml, gr, etc)</label>
-                      <input type="text" name="presentacion" placeholder="Ej. 750ml, Pequeño, Cajetilla 20" value={form.presentacion} onChange={handleChange} required />
+                      <label>Tamaño (ml, L...)</label>
+                      <input type="text" name="presentacion" placeholder="Ej. 750ml, 1L, lata 355ml" value={form.presentacion} onChange={handleChange} required />
                     </div>
                     <div className="input-group">
-                      <label>Stock Inicial (Unidades sueltas)</label>
-                      <input type="number" name="stockUnidades" placeholder="0" value={form.stockUnidades} onChange={handleChange} required />
+                      <label>Stock actual (unidades)</label>
+                      <input type="number" inputMode="numeric" name="stockUnidades" placeholder="0" value={form.stockUnidades} onChange={handleChange} required />
                     </div>
                   </div>
 
-                  {/* ZONA DE COMPRA Y COSTOS */}
+                  <div className="input-group">
+                    <label>Avisar cuando queden (o menos)</label>
+                    <input type="number" inputMode="numeric" name="stockMinimo" value={form.stockMinimo} onChange={handleChange} />
+                  </div>
+
                   <div className="box-resaltada">
-                    <h4>Datos de Compra (Mayorista)</h4>
+                    <h4>Compra (mayorista)</h4>
                     <div className="form-row">
                       <div className="input-group">
-                        <label>Costo total del Paquete/Caja (Bs)</label>
-                        <input type="number" step="0.01" name="costoPaquete" value={form.costoPaquete} onChange={handleChange} required />
+                        <label>Costo de la caja (Bs)</label>
+                        <input type="number" inputMode="decimal" step="0.01" name="costoPaquete" value={form.costoPaquete} onChange={handleChange} required />
                       </div>
                       <div className="input-group">
-                        <label>¿Cuántas unidades trae?</label>
-                        <input type="number" name="unidadesPaquete" placeholder="Ej. 12" value={form.unidadesPaquete} onChange={handleChange} required />
+                        <label>Unidades por caja</label>
+                        <input type="number" inputMode="numeric" name="unidadesPaquete" placeholder="Ej. 12" value={form.unidadesPaquete} onChange={handleChange} required />
                       </div>
                     </div>
-                    <p className="texto-ayuda">Costo por unidad calculado: <span className="highlight-text">Bs {form.costoUnitario}</span></p>
+                    <p className="texto-ayuda">Costo por unidad: <span className="highlight-text">Bs {form.costoUnitario}</span></p>
                   </div>
 
-                  {/* ZONA DE GANANCIA Y VENTA */}
                   <div className="box-resaltada ganancia-box">
-                    <h4>Precio Final de Venta al Público</h4>
+                    <h4>Precio de venta</h4>
                     <div className="form-row">
                       <div className="input-group">
-                        <label>Margen Ganancia (%)</label>
-                        <input type="number" step="0.01" name="margen" value={form.margen} onChange={handleChange} required />
+                        <label>Margen (%)</label>
+                        <input type="number" inputMode="decimal" step="0.01" name="margen" value={form.margen} onChange={handleChange} required />
                       </div>
                       <div className="input-group">
-                        <label>Precio de Venta (Bs) <small>(Editable)</small></label>
-                        <input type="number" step="0.01" name="precioVenta" value={form.precioVenta} onChange={handleChange} className="price-input-highlight" required />
+                        <label>Precio por unidad (Bs)</label>
+                        <input type="number" inputMode="decimal" step="0.01" name="precioVenta" value={form.precioVenta} onChange={handleChange} className="price-input-highlight" required />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="box-resaltada">
+                    <h4>Venta por caja <small>(opcional)</small></h4>
+                    <div className="form-row">
+                      <div className="input-group">
+                        <label>Precio por caja (Bs)</label>
+                        <input type="number" inputMode="decimal" step="0.01" name="precioCaja" placeholder="Dejar vacío si no vende por caja" value={form.precioCaja} onChange={handleChange} />
+                      </div>
+                      <div className="input-group">
+                        <label>Código de barras de la caja</label>
+                        <div className="input-con-boton">
+                          <input type="text" inputMode="numeric" name="codigoCaja" placeholder="Opcional"
+                            value={form.codigoCaja} onChange={handleChange} onKeyDown={bloquearEnter} />
+                          <button type="button" className="btn-escanear-campo" onClick={() => setEscaner("caja")} aria-label="Escanear código de caja">
+                            <MdQrCodeScanner size={22} />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>

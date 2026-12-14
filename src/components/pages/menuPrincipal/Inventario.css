@@ -438,3 +438,78 @@
     height: 180px;
   }
 }
+
+/* ============================================================
+   MÓVIL PRIMERO: tarjetas de producto, escáner y modal con scroll
+   ============================================================ */
+.inv-acciones { display: flex; gap: 10px; }
+
+.search-box { max-width: 100%; }
+
+.prod-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 12px;
+}
+.prod-vacio { color: var(--text-dim); text-align: center; grid-column: 1 / -1; padding: 30px 0; }
+
+.prod-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-glass);
+  border-radius: 14px;
+}
+.prod-foto {
+  flex: 0 0 64px;
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(255,255,255,0.05);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-dim);
+  font-size: 1.5rem;
+}
+.prod-foto img { width: 100%; height: 100%; object-fit: cover; }
+.prod-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.prod-nombre { color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prod-detalle { color: var(--text-dim); font-size: 0.8rem; }
+.prod-codigo { color: var(--text-dim); font-size: 0.72rem; letter-spacing: 1px; }
+.prod-precios { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.prod-caja { color: var(--text-dim); font-size: 0.8rem; }
+.prod-lado { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+
+.input-con-boton { display: flex; gap: 8px; }
+.input-con-boton input { flex: 1; min-width: 0; }
+.btn-escanear-campo {
+  flex: 0 0 48px;
+  border: 1px solid var(--border-glass);
+  background: rgba(0, 229, 255, 0.08);
+  color: var(--primary);
+  border-radius: 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* El formulario es largo: el fondo scrollea y el modal queda arriba */
+.modal-overlay { overflow-y: auto; align-items: flex-start; height: 100%; }
+.modal-content { margin: auto; }
+
+@media (max-width: 600px) {
+  .modal-overlay { padding: 0; }
+  .modal-content { border-radius: 0; min-height: 100%; padding: 18px 16px 24px; }
+  .modal-content h3 { font-size: 1.4rem; margin-bottom: 16px; }
+  .inventario-header h2 { font-size: 1.7rem; }
+  .inventario-header { margin-bottom: 16px; gap: 12px; }
+  .prod-grid { grid-template-columns: 1fr; }
+  .modal-actions { position: sticky; bottom: 0; background: #0A0E17; padding: 10px 0; }
+  .modal-actions button { flex: 1; }
+  .input-group input, .input-group select { font-size: 16px; } /* evita el zoom automático en iPhone */
+}
