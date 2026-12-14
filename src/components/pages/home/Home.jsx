@@ -1,160 +1,273 @@
-import React, { useState, useEffect } from "react";
-import "./Home.css";
+import React, { useState, useEffect, useRef } from "react";
+import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
-import CarruselModerno from './CaruselModerno';
-// Iconos de React Icons
-import { FiLogIn, FiShield, FiTruck, FiStar, FiMapPin, FiPhone, FiMail } from "react-icons/fi";
-import { MdOutlineLiquor, MdLocalBar, MdWineBar } from "react-icons/md";
-import { FaFacebookF, FaWhatsapp, FaTiktok, FaInstagram } from "react-icons/fa";
+import { FiMenu, FiX, FiLogIn, FiMapPin, FiClock, FiPhone, FiArrowRight, FiExternalLink } from "react-icons/fi";
+import { FaWhatsapp, FaFacebookF, FaInstagram, FaTiktok } from "react-icons/fa";
+import { MdWineBar, MdOutlineLiquor, MdSportsBar, MdCelebration, MdOutlineInventory2, MdOutlineLocalOffer, MdOutlineSupportAgent } from "react-icons/md";
+import logo from "../../../assets/logo.svg";
+import { NEGOCIO } from "../../../constants/negocio";
+import "./Landing.css";
 
-const Home = () => {
-  const [scrolled, setScrolled] = useState(false);
+const icono = `${import.meta.env.BASE_URL}favicon.svg`;
 
-  // Efecto para cambiar el fondo del Navbar al hacer scroll
+// Aparece suavemente la primera vez que entra en pantalla
+const Reveal = ({ children, className = "", retraso = 0 }) => {
+  const ref = useRef(null);
+  const [visto, setVisto] = useState(false);
+
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 50);
-    };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
+    const el = ref.current;
+    if (!el || !("IntersectionObserver" in window)) {
+      setVisto(true);
+      return;
+    }
+    const obs = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) {
+        setVisto(true);
+        obs.disconnect();
+      }
+    }, { threshold: 0.15 });
+    obs.observe(el);
+    return () => obs.disconnect();
   }, []);
 
   return (
-    <div className="landing-page-cyan">
-      
-      {/* ================= 1. NAVBAR FUNCIONAL Y DIVIDIDO ================= */}
-      <nav className={`navbar-split ${scrolled ? "scrolled" : ""}`}>
-        
-        {/* Enlaces Izquierda */}
-        <div className="nav-side nav-left">
-          <a href="#inicio">INICIO</a>
-          <a href="#catalogo">CATÁLOGO</a>
-        </div>
+    <div ref={ref} className={`reveal ${visto ? "visto" : ""} ${className}`} style={{ transitionDelay: `${retraso}ms` }}>
+      {children}
+    </div>
+  );
+};
+Reveal.propTypes = {
+  children: PropTypes.node,
+  className: PropTypes.string,
+  retraso: PropTypes.number
+};
 
-        {/* Centro - Logo */}
-        <div className="nav-center-logo">
-          <span className="logo-est">EST. 2024</span>
-          <h1 className="logo-main">LA PREVIA MUÑOZ</h1>
-          <span className="logo-sub">LICORERÍA PREMIUM</span>
-        </div>
+const CATEGORIAS = [
+  { icono: <MdWineBar />, titulo: "Vinos", texto: "Tintos, blancos y espumantes para la mesa o para brindar.", color: "#ff4fa3" },
+  { icono: <MdOutlineLiquor />, titulo: "Licores", texto: "Ron, whisky, singani, vodka y más para armar tu previa.", color: "#ffd23f" },
+  { icono: <MdSportsBar />, titulo: "Cervezas", texto: "En lata y botella, por unidad o por caja para compartir.", color: "#39ff88" },
+  { icono: <MdCelebration />, titulo: "Ambiente", texto: "Ponle la buena onda a tu reunión, de principio a fin.", color: "#00e5ff" }
+];
 
-        {/* Enlaces Derecha y Login */}
-        <div className="nav-side nav-right">
-          <a href="#nosotros">NOSOTROS</a>
-          <a href="#contacto">CONTACTO</a>
-          
-          <Link to="/login" className="login-link-cyan">
-            LOGIN <FiLogIn className="login-icon" />
-          </Link>
-        </div>
-      </nav>
+const VENTAJAS = [
+  { icono: <MdOutlineInventory2 />, titulo: "Por unidad o por caja", texto: "Lleva una botella o la caja completa, con precio por mayor." },
+  { icono: <MdOutlineLocalOffer />, titulo: "Para cada ocasión", texto: "Reuniones, regalos y celebraciones: tenemos opciones para todos." },
+  { icono: <MdOutlineSupportAgent />, titulo: "Atención cercana", texto: "Te ayudamos a elegir lo que mejor va con tu plan." }
+];
 
-      {/* ================= 2. SECCIÓN INICIO ================= */}
-      <section id="inicio" className="hero-section">
-        <div className="hero-content">
-          <h2 className="hero-title">El Arte de <span>Degustar</span></h2>
-          <p className="hero-subtitle">
-            Descubre nuestra selección curada de destilados, reservas exclusivas y rones de clase mundial.
-          </p>
-          <div className="hero-actions">
-            <a href="#catalogo" className="btn-cyan-glow">Explorar Colección</a>
-            <a href="#nosotros" className="btn-outline-glass">Saber Más</a>
+const CINTA = ["VINOS", "LICORES", "CERVEZAS", "AMBIENTE"];
+
+const Home = () => {
+  const [scrolled, setScrolled] = useState(false);
+  const [menuAbierto, setMenuAbierto] = useState(false);
+
+  useEffect(() => {
+    const alScroll = () => setScrolled(window.scrollY > 24);
+    alScroll();
+    window.addEventListener("scroll", alScroll, { passive: true });
+    return () => window.removeEventListener("scroll", alScroll);
+  }, []);
+
+  // La app usa rutas con # (HashRouter): un href="#seccion" se tomaría como otra página (404).
+  // Por eso los enlaces internos se desplazan con scrollIntoView.
+  const irA = (e, id) => {
+    e.preventDefault();
+    setMenuAbierto(false);
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const n = NEGOCIO;
+  const whatsappUrl = n.whatsapp
+    ? `https://wa.me/${n.whatsapp}?text=${encodeURIComponent("Hola, quisiera consultar por sus productos.")}`
+    : "";
+  const hayContacto = Boolean(n.direccion || n.horario || n.telefono || n.mapaUrl || whatsappUrl);
+  const redes = [
+    { url: n.facebook, icono: <FaFacebookF />, nombre: "Facebook" },
+    { url: n.instagram, icono: <FaInstagram />, nombre: "Instagram" },
+    { url: n.tiktok, icono: <FaTiktok />, nombre: "TikTok" }
+  ].filter(r => r.url);
+
+  const enlaces = [
+    { href: "#inicio", texto: "Inicio" },
+    { href: "#categorias", texto: "Categorías" },
+    { href: "#por-que", texto: "Por qué elegirnos" },
+    ...(hayContacto ? [{ href: "#visitanos", texto: "Visítanos" }] : [])
+  ];
+
+  return (
+    <div className="lp">
+      {/* ============ ENCABEZADO ============ */}
+      <header className={`lp-header ${scrolled || menuAbierto ? "con-fondo" : ""}`}>
+        <div className="lp-header-in">
+          <a href="#inicio" className="lp-marca" onClick={(e) => irA(e, "inicio")}>
+            <img src={icono} alt="" width="38" height="38" />
+            <span>LA PREVIA <b>MUÑOZ</b></span>
+          </a>
+
+          <nav className="lp-nav" aria-label="Principal">
+            {enlaces.map(e => <a key={e.href} href={e.href} onClick={(ev) => irA(ev, e.href.slice(1))}>{e.texto}</a>)}
+          </nav>
+
+          <div className="lp-header-acciones">
+            <Link to="/login" className="lp-ingresar"><FiLogIn /> Ingresar</Link>
+            <button className="lp-hamburguesa" onClick={() => setMenuAbierto(!menuAbierto)} aria-label="Menú" aria-expanded={menuAbierto}>
+              {menuAbierto ? <FiX size={24} /> : <FiMenu size={24} />}
+            </button>
           </div>
         </div>
-      </section>
 
-      <CarruselModerno/>
+        {menuAbierto && (
+          <nav className="lp-menu-movil" aria-label="Menú móvil">
+            {enlaces.map(e => (
+              <a key={e.href} href={e.href} onClick={(ev) => irA(ev, e.href.slice(1))}>{e.texto}</a>
+            ))}
+          </nav>
+        )}
+      </header>
 
-      {/* ================= 3. SECCIÓN CATÁLOGO ================= */}
-      <section id="catalogo" className="catalogo-section">
-        <div className="section-header">
-          <h2>Nuestro <span>Catálogo</span></h2>
-          <p>Las mejores etiquetas seleccionadas para paladares exigentes.</p>
-        </div>
-        
-        <div className="categories-grid">
-          <div className="category-card">
-            <MdOutlineLiquor className="cat-icon" />
-            <h3>Rones de Reserva</h3>
-            <p>Añejados a la perfección, ediciones limitadas y soleras.</p>
-          </div>
-          <div className="category-card">
-            <MdLocalBar className="cat-icon" />
-            <h3>Destilados Premium</h3>
-            <p>Whiskys de malta, ginebras botánicas y vodkas puros.</p>
-          </div>
-          <div className="category-card">
-            <MdWineBar className="cat-icon" />
-            <h3>Vinos y Espumantes</h3>
-            <p>Acompaña tus celebraciones con las mejores cepas.</p>
-          </div>
-        </div>
-      </section>
+      {/* ============ PORTADA ============ */}
+      <section id="inicio" className="lp-hero">
+        <div className="lp-orbe lp-orbe-1" />
+        <div className="lp-orbe lp-orbe-2" />
+        <div className="lp-orbe lp-orbe-3" />
 
-      {/* ================= 4. SECCIÓN NOSOTROS ================= */}
-      <section id="nosotros" className="nosotros-section">
-        <div className="nosotros-content">
-          <h2>Sobre <span>Nosotros</span></h2>
-          <p>
-            En <strong>La Previa Muñoz</strong>, entendemos que una buena bebida es más que un simple trago; 
-            es el centro de las mejores conversaciones y momentos inolvidables. 
-          </p>
-          <p>
-            Comenzamos con la visión de traer la exclusividad de las mejores cavas internacionales 
-            directamente a tus manos. Nuestro equipo de expertos cata y aprueba rigurosamente cada 
-            botella que ingresa a nuestro inventario, asegurando que solo obtengas calidad superior 
-            y autenticidad garantizada.
-          </p>
-          <div className="nosotros-features">
-            <div className="feature"><FiShield /> 100% Original</div>
-            <div className="feature"><FiTruck /> Envíos Seguros</div>
-            <div className="feature"><FiStar /> Calidad Premium</div>
-          </div>
-        </div>
-        <div className="nosotros-image">
-          <div className="image-placeholder"></div>
-        </div>
-      </section>
-
-      {/* ================= 5. SECCIÓN CONTACTO Y FOOTER ================= */}
-      <footer id="contacto" className="contacto-section">
-        <div className="contacto-container">
-          
-          <div className="contacto-info">
-            <h2>Contacta con <span>Nosotros</span></h2>
-            <p>¿Tienes dudas sobre algún destilado o evento especial? Escríbenos.</p>
-            <ul className="info-list">
-              <li><FiMapPin className="contact-icon" /> Dirección: Av. Principal, Cochabamba, Bolivia</li>
-              <li><FiPhone className="contact-icon" /> Teléfono: +591 70000000</li>
-              <li><FiMail className="contact-icon" /> Email: ventas@lacasadelron.com</li>
-            </ul>
-          </div>
-
-          <div className="contacto-social">
-            <h3>Nuestras Redes Sociales</h3>
-            <p>Síguenos para enterarte de nuevas llegadas y promociones.</p>
-            <div className="social-links-grid">
-              <a href="https://wa.me/59170000000" target="_blank" rel="noreferrer" className="social-btn whatsapp">
-                <FaWhatsapp /> WhatsApp
-              </a>
-              <a href="https://facebook.com" target="_blank" rel="noreferrer" className="social-btn facebook">
-                <FaFacebookF /> Facebook
-              </a>
-              <a href="https://tiktok.com" target="_blank" rel="noreferrer" className="social-btn tiktok">
-                <FaTiktok /> TikTok
-              </a>
-              <a href="https://instagram.com" target="_blank" rel="noreferrer" className="social-btn instagram">
-                <FaInstagram /> Instagram
-              </a>
+        <div className="lp-hero-in">
+          <div className="lp-hero-texto">
+            <span className="lp-etiqueta">Licorería</span>
+            <h1>
+              Tu previa<br />
+              <span className="lp-degradado">empieza aquí.</span>
+            </h1>
+            <p>Vinos, licores y cervezas para cada ocasión. Llévate una botella o la caja completa.</p>
+            <div className="lp-hero-botones">
+              <a href="#categorias" className="lp-boton lp-boton-principal" onClick={(e) => irA(e, "categorias")}>Ver categorías <FiArrowRight /></a>
+              {whatsappUrl ? (
+                <a href={whatsappUrl} target="_blank" rel="noreferrer" className="lp-boton lp-boton-claro"><FaWhatsapp /> Escríbenos</a>
+              ) : (
+                <a href="#por-que" className="lp-boton lp-boton-claro" onClick={(e) => irA(e, "por-que")}>Conócenos</a>
+              )}
             </div>
           </div>
 
+          <div className="lp-hero-visual">
+            <div className="lp-letrero">
+              <img src={logo} alt="Licorería La Previa Muñoz" />
+            </div>
+          </div>
         </div>
-        <div className="footer-bottom">
-          <p>&copy; {new Date().getFullYear()} La Previa Muñoz. Todos los derechos reservados.</p>
-        </div>
-      </footer>
 
+        <a href="#categorias" className="lp-bajar" aria-label="Bajar" onClick={(e) => irA(e, "categorias")}>
+          <span />
+        </a>
+      </section>
+
+      {/* ============ CINTA ============ */}
+      <div className="lp-cinta" aria-hidden="true">
+        <div className="lp-cinta-pista">
+          {[...CINTA, ...CINTA, ...CINTA, ...CINTA].map((t, i) => (
+            <span key={i}>{t} <i>✦</i></span>
+          ))}
+        </div>
+      </div>
+
+      {/* ============ CATEGORÍAS ============ */}
+      <section id="categorias" className="lp-seccion">
+        <Reveal className="lp-titulo">
+          <span className="lp-etiqueta">Qué encuentras</span>
+          <h2>Para <span className="lp-degradado">cada plan</span></h2>
+          <p>Elige tu categoría y arma la previa perfecta.</p>
+        </Reveal>
+
+        <div className="lp-categorias">
+          {CATEGORIAS.map((c, i) => (
+            <Reveal key={c.titulo} retraso={i * 90}>
+              <article className="lp-categoria" style={{ "--c": c.color }}>
+                <div className="lp-categoria-icono">{c.icono}</div>
+                <h3>{c.titulo}</h3>
+                <p>{c.texto}</p>
+              </article>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* ============ POR QUÉ ============ */}
+      <section id="por-que" className="lp-seccion lp-seccion-alt">
+        <Reveal className="lp-titulo">
+          <span className="lp-etiqueta">La Previa Muñoz</span>
+          <h2>Por qué <span className="lp-degradado">elegirnos</span></h2>
+        </Reveal>
+
+        <div className="lp-ventajas">
+          {VENTAJAS.map((v, i) => (
+            <Reveal key={v.titulo} retraso={i * 90}>
+              <div className="lp-ventaja">
+                <div className="lp-ventaja-icono">{v.icono}</div>
+                <div>
+                  <h3>{v.titulo}</h3>
+                  <p>{v.texto}</p>
+                </div>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* ============ VISÍTANOS (solo si hay datos reales) ============ */}
+      {hayContacto && (
+        <section id="visitanos" className="lp-seccion">
+          <Reveal className="lp-titulo">
+            <span className="lp-etiqueta">Estamos cerca</span>
+            <h2>Visít<span className="lp-degradado">anos</span></h2>
+          </Reveal>
+
+          <Reveal>
+            <div className="lp-contacto">
+              {n.direccion && <div className="lp-dato"><FiMapPin /><div><b>Dirección</b><span>{n.direccion}</span></div></div>}
+              {n.horario && <div className="lp-dato"><FiClock /><div><b>Horario</b><span>{n.horario}</span></div></div>}
+              {n.telefono && <div className="lp-dato"><FiPhone /><div><b>Teléfono</b><a href={`tel:${n.telefono.replace(/\s/g, "")}`}>{n.telefono}</a></div></div>}
+              <div className="lp-contacto-botones">
+                {whatsappUrl && <a href={whatsappUrl} target="_blank" rel="noreferrer" className="lp-boton lp-boton-wsp"><FaWhatsapp /> WhatsApp</a>}
+                {n.mapaUrl && <a href={n.mapaUrl} target="_blank" rel="noreferrer" className="lp-boton lp-boton-claro"><FiExternalLink /> Cómo llegar</a>}
+              </div>
+            </div>
+          </Reveal>
+        </section>
+      )}
+
+      {/* ============ LLAMADO FINAL ============ */}
+      <section className="lp-final">
+        <Reveal>
+          <h2>¿Armamos tu <span className="lp-degradado">previa?</span></h2>
+          <p>Vinos, licores, cervezas y ambiente, todo en un solo lugar.</p>
+          {whatsappUrl ? (
+            <a href={whatsappUrl} target="_blank" rel="noreferrer" className="lp-boton lp-boton-principal"><FaWhatsapp /> Escríbenos ahora</a>
+          ) : (
+            <a href="#categorias" className="lp-boton lp-boton-principal" onClick={(e) => irA(e, "categorias")}>Ver categorías <FiArrowRight /></a>
+          )}
+        </Reveal>
+      </section>
+
+      {/* ============ PIE ============ */}
+      <footer className="lp-pie">
+        <div className="lp-pie-in">
+          <div className="lp-pie-marca">
+            <img src={icono} alt="" width="34" height="34" />
+            <span>LA PREVIA <b>MUÑOZ</b></span>
+          </div>
+          {redes.length > 0 && (
+            <div className="lp-redes">
+              {redes.map(r => (
+                <a key={r.nombre} href={r.url} target="_blank" rel="noreferrer" aria-label={r.nombre}>{r.icono}</a>
+              ))}
+            </div>
+          )}
+          <Link to="/login" className="lp-acceso">Acceso del personal</Link>
+        </div>
+        <p className="lp-legal">Venta prohibida a menores de 18 años. Consume con responsabilidad.</p>
+        <p className="lp-copy">&copy; {new Date().getFullYear()} La Previa Muñoz. Todos los derechos reservados.</p>
+      </footer>
     </div>
   );
 };
