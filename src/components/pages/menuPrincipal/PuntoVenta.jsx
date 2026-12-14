@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from "react";
-import { db } from "../../../firebase";
-import { collection, getDocs, addDoc, doc, updateDoc, Timestamp } from "firebase/firestore";
+import React, { useState, useEffect, useRef } from "react";
+import { auth, db } from "../../../firebase";
+import { collection, getDocs, getDoc, doc, writeBatch, increment, Timestamp } from "firebase/firestore";
 import toast from "react-hot-toast";
-import { FiSearch, FiShoppingCart, FiTrash2, FiPlus, FiMinus, FiCheckCircle } from "react-icons/fi";
+import { FiSearch, FiShoppingCart, FiTrash2, FiPlus, FiMinus, FiCheckCircle, FiX, FiImage } from "react-icons/fi";
 import { BsQrCode, BsCashStack } from "react-icons/bs";
+import { MdQrCodeScanner } from "react-icons/md";
+import EscanerCodigo from "../../utils/EscanerCodigo";
 import "./PuntoVenta.css";
 
 const PuntoVenta = () => {
@@ -12,71 +14,98 @@ const PuntoVenta = () => {
   const [categoriaActiva, setCategoriaActiva] = useState("Todas");
   const [busqueda, setBusqueda] = useState("");
   const [cargando, setCargando] = useState(true);
+  const [vendedor, setVendedor] = useState("");
 
-  // Estado del Carrito y Venta
+  // Carrito: cada línea es un producto vendido por "unidad" o por "caja"
   const [carrito, setCarrito] = useState([]);
   const [metodoPago, setMetodoPago] = useState("Efectivo"); // Efectivo, QR, Mixto
   const [montoEfectivo, setMontoEfectivo] = useState("");
   const [montoQR, setMontoQR] = useState("");
   const [procesando, setProcesando] = useState(false);
 
-  // Cargar inventario al iniciar
+  // Escáner y panel de cobro (en celular el cobro es una pantalla aparte)
+  const [escaneando, setEscaneando] = useState(false);
+  const [ultimoEscaneado, setUltimoEscaneado] = useState("");
+  const [verCobro, setVerCobro] = useState(false);
+  const inputBusqueda = useRef(null);
+
   useEffect(() => {
-    const obtenerInventario = async () => {
+    const cargar = async () => {
       try {
-        const querySnapshot = await getDocs(collection(db, "inventario"));
-        const lista = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-        
-        // Extraer categorías únicas
-        const cats = ["Todas", ...new Set(lista.map(item => item.categoria))];
-        
+        const snap = await getDocs(collection(db, "inventario"));
+        const lista = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        lista.sort((a, b) => (a.nombre || "").localeCompare(b.nombre || ""));
         setProductos(lista);
-        setCategorias(cats);
+        setCategorias(["Todas", ...new Set(lista.map(p => p.categoria).filter(Boolean))]);
+
+        const uid = auth.currentUser?.uid;
+        if (uid) {
+          const perfil = await getDoc(doc(db, "usuario", uid));
+          setVendedor(perfil.exists() ? perfil.data().nombre || "" : "");
+        }
       } catch {
         toast.error("Error al cargar productos.");
       } finally {
         setCargando(false);
       }
     };
-    obtenerInventario();
+    cargar();
+    // En computadora el cursor queda listo para un lector USB; en celular no se abre el teclado
+    if (window.innerWidth > 900) inputBusqueda.current?.focus();
   }, []);
 
-  // ================= LOGICA DEL CARRITO =================
-  const agregarAlCarrito = (producto) => {
-    const itemExistente = carrito.find(item => item.id === producto.id);
-    
-    if (itemExistente) {
-      if (itemExistente.cantidad >= producto.stockUnidades) {
-        toast.error(`Stock máximo alcanzado para ${producto.nombre}`);
-        return;
-      }
-      setCarrito(carrito.map(item => 
-        item.id === producto.id ? { ...item, cantidad: item.cantidad + 1 } : item
-      ));
-    } else {
-      if (producto.stockUnidades <= 0) {
-        toast.error("Producto sin stock");
-        return;
-      }
-      setCarrito([...carrito, { ...producto, cantidad: 1 }]);
+  // ================= CARRITO =================
+  const unidadesEnCarrito = (idProducto, lineas = carrito) =>
+    lineas.filter(l => l.id === idProducto).reduce((acc, l) => acc + l.cantidad * l.factor, 0);
+
+  const agregar = (producto, tipo = "unidad") => {
+    const esCaja = tipo === "caja";
+    const factor = esCaja ? Number(producto.unidadesPaquete) || 1 : 1;
+    const precio = esCaja ? Number(producto.precioCaja) : Number(producto.precioVenta);
+
+    if (esCaja && !(precio > 0)) {
+      toast.error("Este producto no tiene precio por caja.");
+      return false;
     }
-  };
+    if (unidadesEnCarrito(producto.id) + factor > Number(producto.stockUnidades)) {
+      toast.error(`Sin stock suficiente de ${producto.nombre}`);
+      return false;
+    }
 
-  const modificarCantidad = (id, delta) => {
-    setCarrito(carrito.map(item => {
-      if (item.id === id) {
-        const nuevaCantidad = item.cantidad + delta;
-        if (nuevaCantidad > 0 && nuevaCantidad <= item.stockUnidades) {
-          return { ...item, cantidad: nuevaCantidad };
-        }
+    const key = `${producto.id}:${tipo}`;
+    setCarrito(prev => {
+      if (prev.some(l => l.key === key)) {
+        return prev.map(l => (l.key === key ? { ...l, cantidad: l.cantidad + 1 } : l));
       }
-      return item;
-    }));
+      return [...prev, {
+        key,
+        id: producto.id,
+        nombre: producto.nombre,
+        presentacion: producto.presentacion || "",
+        tipo,
+        factor,
+        precio,
+        costoUnitario: Number(producto.costoUnitario) || 0,
+        cantidad: 1
+      }];
+    });
+    return true;
   };
 
-  const eliminarDelCarrito = (id) => {
-    setCarrito(carrito.filter(item => item.id !== id));
+  const modificarCantidad = (key, delta) => {
+    const linea = carrito.find(l => l.key === key);
+    if (!linea) return;
+    const producto = productos.find(p => p.id === linea.id);
+    const nueva = linea.cantidad + delta;
+    if (nueva < 1) return;
+    if (delta > 0 && producto && unidadesEnCarrito(linea.id) + linea.factor > Number(producto.stockUnidades)) {
+      toast.error(`Stock máximo de ${linea.nombre}`);
+      return;
+    }
+    setCarrito(carrito.map(l => (l.key === key ? { ...l, cantidad: nueva } : l)));
   };
+
+  const eliminarLinea = (key) => setCarrito(carrito.filter(l => l.key !== key));
 
   const vaciarCarrito = () => {
     setCarrito([]);
@@ -85,192 +114,224 @@ const PuntoVenta = () => {
     setMetodoPago("Efectivo");
   };
 
-  // ================= CALCULADORA DE TOTALES Y CAMBIO =================
-  const totalVenta = carrito.reduce((acc, item) => acc + (item.precioVenta * item.cantidad), 0);
-  
+  // ================= ESCANEO =================
+  // Devuelve true si el código corresponde a un producto (unidad o caja)
+  const procesarCodigo = (codigo) => {
+    const porUnidad = productos.find(p => p.codigoBarras && p.codigoBarras === codigo);
+    const porCaja = porUnidad ? null : productos.find(p => p.codigoCaja && p.codigoCaja === codigo);
+    const producto = porUnidad || porCaja;
+    if (!producto) {
+      toast.error(`Código ${codigo} no registrado`);
+      setUltimoEscaneado(`❌ ${codigo} no registrado`);
+      return false;
+    }
+    const ok = agregar(producto, porCaja ? "caja" : "unidad");
+    setUltimoEscaneado(ok ? `✅ ${producto.nombre}${porCaja ? " (caja)" : ""}` : `⚠️ ${producto.nombre}: sin stock`);
+    return ok;
+  };
+
+  // Lector USB/Bluetooth: escribe el código en el buscador y pulsa Enter
+  const teclaBusqueda = (e) => {
+    if (e.key !== "Enter") return;
+    const codigo = busqueda.trim();
+    if (!codigo) return;
+    const existe = productos.some(p => p.codigoBarras === codigo || p.codigoCaja === codigo);
+    if (existe) {
+      procesarCodigo(codigo);
+      setBusqueda("");
+    }
+  };
+
+  // ================= TOTALES Y CAMBIO =================
+  const totalVenta = carrito.reduce((acc, l) => acc + l.precio * l.cantidad, 0);
+  const cantidadItems = carrito.reduce((acc, l) => acc + l.cantidad, 0);
+
   let cambio = 0;
   let totalPagado = 0;
-
   if (metodoPago === "Efectivo") {
     totalPagado = parseFloat(montoEfectivo) || 0;
     cambio = totalPagado - totalVenta;
   } else if (metodoPago === "QR") {
-    totalPagado = totalVenta; // El QR suele ser exacto
-    cambio = 0;
-  } else if (metodoPago === "Mixto") {
-    const efectivo = parseFloat(montoEfectivo) || 0;
-    const qr = parseFloat(montoQR) || 0;
-    totalPagado = efectivo + qr;
+    totalPagado = totalVenta;
+  } else {
+    totalPagado = (parseFloat(montoEfectivo) || 0) + (parseFloat(montoQR) || 0);
     cambio = totalPagado - totalVenta;
   }
-
   const pagoValido = totalPagado >= totalVenta && carrito.length > 0;
 
-  // ================= PROCESAR LA VENTA =================
+  // ================= CONFIRMAR VENTA =================
   const confirmarVenta = async () => {
     if (!pagoValido) {
       toast.error("El monto ingresado no cubre el total de la venta.");
       return;
     }
     setProcesando(true);
-
     try {
-      // 1. Guardar el registro de la venta
-      const nuevaVenta = {
+      const costoTotal = carrito.reduce((acc, l) => acc + l.costoUnitario * l.factor * l.cantidad, 0);
+      const batch = writeBatch(db);
+      const ventaRef = doc(collection(db, "ventas"));
+
+      batch.set(ventaRef, {
         fecha: Timestamp.now(),
-        articulos: carrito.map(item => ({
-          id: item.id,
-          nombre: item.nombre,
-          cantidad: item.cantidad,
-          precioUnitario: item.precioVenta,
-          subtotal: item.precioVenta * item.cantidad
+        articulos: carrito.map(l => ({
+          id: l.id,
+          nombre: l.nombre,
+          presentacion: l.presentacion,
+          tipo: l.tipo, // "unidad" | "caja"
+          cantidad: l.cantidad,
+          unidadesPorVenta: l.factor,
+          precioUnitario: l.precio,
+          costoUnitario: l.costoUnitario,
+          subtotal: l.precio * l.cantidad
         })),
         total: totalVenta,
-        metodoPago: metodoPago,
+        costoTotal,
+        ganancia: totalVenta - costoTotal,
+        metodoPago,
         montoEfectivo: metodoPago === "QR" ? 0 : parseFloat(montoEfectivo) || 0,
         montoQR: metodoPago === "Efectivo" ? 0 : (metodoPago === "QR" ? totalVenta : parseFloat(montoQR) || 0),
         cambioEntregado: cambio > 0 ? cambio : 0,
-        vendedor: localStorage.getItem("userName") || "Cajero"
-      };
+        vendedor: vendedor || auth.currentUser?.email || "Vendedor",
+        vendedorUid: auth.currentUser?.uid || ""
+      });
 
-      await addDoc(collection(db, "ventas"), nuevaVenta);
+      // Descuento de stock atómico: se resta del valor actual en el servidor
+      const porProducto = {};
+      carrito.forEach(l => { porProducto[l.id] = (porProducto[l.id] || 0) + l.cantidad * l.factor; });
+      Object.entries(porProducto).forEach(([id, unidades]) => {
+        batch.update(doc(db, "inventario", id), { stockUnidades: increment(-unidades) });
+      });
 
-      // 2. Descontar el stock del inventario
-      for (const item of carrito) {
-        const productoRef = doc(db, "inventario", item.id);
-        const nuevoStock = item.stockUnidades - item.cantidad;
-        await updateDoc(productoRef, { stockUnidades: nuevoStock });
-      }
+      await batch.commit();
+      toast.success("Venta registrada 🥃");
 
-      toast.success("Venta procesada con éxito 🥃");
-      
-      // Actualizar el stock visualmente sin recargar la página
-      setProductos(productos.map(p => {
-        const itemVendido = carrito.find(c => c.id === p.id);
-        return itemVendido ? { ...p, stockUnidades: p.stockUnidades - itemVendido.cantidad } : p;
-      }));
-
+      setProductos(productos.map(p => (
+        porProducto[p.id] ? { ...p, stockUnidades: Number(p.stockUnidades) - porProducto[p.id] } : p
+      )));
       vaciarCarrito();
+      setVerCobro(false);
     } catch (error) {
       console.error(error);
-      toast.error("Error al procesar la venta.");
+      toast.error("Error al registrar la venta. No se descontó nada.");
     } finally {
       setProcesando(false);
     }
   };
 
-  // Filtrar productos
+  // ================= FILTRO =================
+  const q = busqueda.trim().toLowerCase();
   const productosFiltrados = productos.filter(p => {
-    const coincideBusqueda = p.nombre.toLowerCase().includes(busqueda.toLowerCase());
-    const coincideCategoria = categoriaActiva === "Todas" || p.categoria === categoriaActiva;
-    return coincideBusqueda && coincideCategoria;
+    const coincide = !q || (p.nombre || "").toLowerCase().includes(q) ||
+      (p.codigoBarras || "").includes(q) || (p.codigoCaja || "").includes(q);
+    return coincide && (categoriaActiva === "Todas" || p.categoria === categoriaActiva);
   });
 
   return (
     <div className="pos-container">
-      
-      {/* LADO IZQUIERDO: CATÁLOGO */}
+      {/* ============ CATÁLOGO ============ */}
       <div className="pos-catalog">
-        
         <div className="catalog-header">
-          <h2>Punto de <span>Venta</span></h2>
-          
-          <div className="search-box">
-            <FiSearch className="search-icon" />
-            <input 
-              type="text" 
-              placeholder="Buscar producto por nombre..." 
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-            />
+          <h2>Vender</h2>
+
+          <div className="pos-buscar">
+            <div className="search-box">
+              <FiSearch className="search-icon" />
+              <input
+                ref={inputBusqueda}
+                type="text"
+                placeholder="Buscar o escanear código..."
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+                onKeyDown={teclaBusqueda}
+              />
+            </div>
+            <button className="btn-escanear" onClick={() => { setUltimoEscaneado(""); setEscaneando(true); }} aria-label="Escanear con la cámara">
+              <MdQrCodeScanner size={26} />
+            </button>
           </div>
 
-          {/* Filtros de Categoría */}
           <div className="category-filters">
             {categorias.map(cat => (
-              <button 
-                key={cat} 
-                className={`filter-btn ${categoriaActiva === cat ? 'active' : ''}`}
-                onClick={() => setCategoriaActiva(cat)}
-              >
+              <button key={cat} className={`filter-btn ${categoriaActiva === cat ? "active" : ""}`} onClick={() => setCategoriaActiva(cat)}>
                 {cat}
               </button>
             ))}
           </div>
         </div>
 
-        {/* Grilla de Productos */}
         <div className="products-grid">
           {cargando ? (
             <p className="loading-text">Cargando productos...</p>
           ) : productosFiltrados.length === 0 ? (
-            <p className="loading-text">No se encontraron productos.</p>
+            <p className="loading-text">{productos.length === 0 ? "Aún no hay productos registrados." : "No se encontraron productos."}</p>
           ) : (
-            productosFiltrados.map(p => (
-              <div 
-                key={p.id} 
-                className={`product-card ${p.stockUnidades === 0 ? 'out-of-stock' : ''}`}
-                onClick={() => agregarAlCarrito(p)}
-              >
-                <div className="card-img-container">
-                  {p.fotoUrl ? (
-                    <img src={p.fotoUrl} alt={p.nombre} className="product-image" />
-                  ) : (
-                    <div className="no-image-placeholder">Sin Foto</div>
-                  )}
-                  <span className="stock-indicator">Stock: {p.stockUnidades}</span>
+            productosFiltrados.map(p => {
+              const sinStock = Number(p.stockUnidades) <= 0;
+              return (
+                <div key={p.id} className={`product-card ${sinStock ? "out-of-stock" : ""}`} onClick={() => agregar(p)}>
+                  <div className="card-img-container">
+                    {p.fotoUrl ? <img src={p.fotoUrl} alt={p.nombre} className="product-image" /> : <div className="no-image-placeholder"><FiImage size={28} /></div>}
+                    <span className="stock-indicator">Stock: {p.stockUnidades}</span>
+                  </div>
+                  <div className="card-info">
+                    <h4>{p.nombre}</h4>
+                    <p className="card-detail">{p.presentacion}</p>
+                    <div className="card-fila-precio">
+                      <span className="card-price">Bs {Number(p.precioVenta).toFixed(2)}</span>
+                      {Number(p.precioCaja) > 0 && (
+                        <button className="btn-caja" onClick={(e) => { e.stopPropagation(); agregar(p, "caja"); }}>
+                          Caja
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
-                <div className="card-info">
-                  <h4>{p.nombre}</h4>
-                  <p className="card-detail">{p.presentacion}</p>
-                  <span className="card-price">Bs {Number(p.precioVenta).toFixed(2)}</span>
-                </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>
 
-      {/* LADO DERECHO: TICKET Y COBRO */}
-      <div className="pos-checkout glass-card">
+      {/* ============ BARRA INFERIOR (solo celular) ============ */}
+      {carrito.length > 0 && !verCobro && (
+        <button className="pos-barra" onClick={() => setVerCobro(true)}>
+          <span><FiShoppingCart /> {cantidadItems} {cantidadItems === 1 ? "producto" : "productos"}</span>
+          <strong>Cobrar Bs {totalVenta.toFixed(2)}</strong>
+        </button>
+      )}
+
+      {/* ============ TICKET Y COBRO ============ */}
+      <div className={`pos-checkout glass-card ${verCobro ? "abierto" : ""}`}>
         <div className="checkout-header">
-          <h3><FiShoppingCart /> Orden Actual</h3>
-          <button className="btn-clear" onClick={vaciarCarrito} disabled={carrito.length === 0}>
-            Vaciar
-          </button>
+          <h3><FiShoppingCart /> Orden actual</h3>
+          <div className="checkout-header-acciones">
+            <button className="btn-clear" onClick={vaciarCarrito} disabled={carrito.length === 0}>Vaciar</button>
+            <button className="btn-cerrar-cobro" onClick={() => setVerCobro(false)} aria-label="Volver"><FiX size={22} /></button>
+          </div>
         </div>
 
-        {/* Lista del Carrito */}
         <div className="cart-list">
           {carrito.length === 0 ? (
-            <div className="empty-cart-msg">El carrito está vacío</div>
+            <div className="empty-cart-msg">Escanea o toca un producto para empezar</div>
           ) : (
-            carrito.map(item => (
-              <div key={item.id} className="cart-item">
+            carrito.map(l => (
+              <div key={l.key} className="cart-item">
                 <div className="item-details">
-                  <h5>{item.nombre}</h5>
-                  <p>Bs {Number(item.precioVenta).toFixed(2)} x {item.cantidad}</p>
+                  <h5>{l.nombre}{l.tipo === "caja" && <span className="tag-caja">CAJA ×{l.factor}</span>}</h5>
+                  <p>Bs {l.precio.toFixed(2)} x {l.cantidad}</p>
                 </div>
-                
                 <div className="item-controls">
-                  <button onClick={() => modificarCantidad(item.id, -1)}><FiMinus /></button>
-                  <span>{item.cantidad}</span>
-                  <button onClick={() => modificarCantidad(item.id, 1)}><FiPlus /></button>
+                  <button onClick={() => modificarCantidad(l.key, -1)} aria-label="Menos"><FiMinus /></button>
+                  <span>{l.cantidad}</span>
+                  <button onClick={() => modificarCantidad(l.key, 1)} aria-label="Más"><FiPlus /></button>
                 </div>
-                
-                <div className="item-subtotal">
-                  Bs {(item.precioVenta * item.cantidad).toFixed(2)}
-                </div>
-                
-                <button className="btn-remove" onClick={() => eliminarDelCarrito(item.id)}>
-                  <FiTrash2 />
-                </button>
+                <div className="item-subtotal">Bs {(l.precio * l.cantidad).toFixed(2)}</div>
+                <button className="btn-remove" onClick={() => eliminarLinea(l.key)} aria-label="Quitar"><FiTrash2 /></button>
               </div>
             ))
           )}
         </div>
 
-        {/* Totales y Métodos de Pago */}
         <div className="checkout-summary">
           <div className="total-row">
             <span>TOTAL A COBRAR</span>
@@ -278,66 +339,58 @@ const PuntoVenta = () => {
           </div>
 
           <div className="payment-methods">
-            <button className={`pay-btn ${metodoPago === 'Efectivo' ? 'active' : ''}`} onClick={() => setMetodoPago('Efectivo')}>
+            <button className={`pay-btn ${metodoPago === "Efectivo" ? "active" : ""}`} onClick={() => setMetodoPago("Efectivo")}>
               <BsCashStack /> Efectivo
             </button>
-            <button className={`pay-btn ${metodoPago === 'QR' ? 'active' : ''}`} onClick={() => setMetodoPago('QR')}>
+            <button className={`pay-btn ${metodoPago === "QR" ? "active" : ""}`} onClick={() => setMetodoPago("QR")}>
               <BsQrCode /> QR
             </button>
-            <button className={`pay-btn ${metodoPago === 'Mixto' ? 'active' : ''}`} onClick={() => setMetodoPago('Mixto')}>
+            <button className={`pay-btn ${metodoPago === "Mixto" ? "active" : ""}`} onClick={() => setMetodoPago("Mixto")}>
               Mixto
             </button>
           </div>
 
-          {/* Inputs de Cobro dinámicos */}
           <div className="payment-inputs">
-            {(metodoPago === 'Efectivo' || metodoPago === 'Mixto') && (
+            {(metodoPago === "Efectivo" || metodoPago === "Mixto") && (
               <div className="input-group">
-                <label>Efectivo Recibido (Bs)</label>
-                <input 
-                  type="number" 
-                  value={montoEfectivo} 
-                  onChange={(e) => setMontoEfectivo(e.target.value)}
-                  placeholder="0.00"
-                  min="0"
-                />
+                <label>Efectivo recibido (Bs)</label>
+                <div className="input-con-exacto">
+                  <input type="number" inputMode="decimal" value={montoEfectivo} onChange={(e) => setMontoEfectivo(e.target.value)} placeholder="0.00" min="0" />
+                  {metodoPago === "Efectivo" && (
+                    <button type="button" className="btn-exacto" onClick={() => setMontoEfectivo(totalVenta.toFixed(2))}>Exacto</button>
+                  )}
+                </div>
               </div>
             )}
-            
-            {(metodoPago === 'Mixto') && (
+            {metodoPago === "Mixto" && (
               <div className="input-group">
                 <label>Pago por QR (Bs)</label>
-                <input 
-                  type="number" 
-                  value={montoQR} 
-                  onChange={(e) => setMontoQR(e.target.value)}
-                  placeholder="0.00"
-                  min="0"
-                />
+                <input type="number" inputMode="decimal" value={montoQR} onChange={(e) => setMontoQR(e.target.value)} placeholder="0.00" min="0" />
               </div>
             )}
           </div>
 
-          {/* Calculadora de Cambio */}
-          {(metodoPago === 'Efectivo' || metodoPago === 'Mixto') && (
-            <div className={`change-row ${cambio < 0 ? 'debt' : 'ok'}`}>
+          {(metodoPago === "Efectivo" || metodoPago === "Mixto") && (
+            <div className={`change-row ${cambio < 0 ? "debt" : "ok"}`}>
               <span>CAMBIO A DEVOLVER:</span>
-              <span className="change-amount">
-                {cambio < 0 ? "Falta dinero" : `Bs ${cambio.toFixed(2)}`}
-              </span>
+              <span className="change-amount">{cambio < 0 ? "Falta dinero" : `Bs ${cambio.toFixed(2)}`}</span>
             </div>
           )}
 
-          <button 
-            className="btn-cyan-glow btn-checkout" 
-            disabled={!pagoValido || procesando}
-            onClick={confirmarVenta}
-          >
-            {procesando ? "Procesando..." : <><FiCheckCircle size={20}/> CONFIRMAR VENTA</>}
+          <button className="btn-checkout" disabled={!pagoValido || procesando} onClick={confirmarVenta}>
+            {procesando ? "Procesando..." : <><FiCheckCircle size={20} /> CONFIRMAR VENTA</>}
           </button>
         </div>
-
       </div>
+
+      {escaneando && (
+        <EscanerCodigo
+          continuo
+          mensaje={ultimoEscaneado || "Escanea los productos uno por uno"}
+          onDetect={procesarCodigo}
+          onClose={() => setEscaneando(false)}
+        />
+      )}
     </div>
   );
 };

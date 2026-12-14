@@ -52,3 +52,16 @@
   justify-content: center;
   cursor: pointer;
 }
+
+.escaner-listo {
+  position: absolute;
+  bottom: 4%;
+  padding: 14px 40px;
+  border: none;
+  border-radius: 30px;
+  background: #00e5ff;
+  color: #000;
+  font-weight: bold;
+  font-size: 1rem;
+  cursor: pointer;
+}

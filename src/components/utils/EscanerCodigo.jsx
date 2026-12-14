@@ -9,7 +9,7 @@ const CAMARA = { video: { facingMode: { ideal: "environment" } }, audio: false }
 // Escáner de códigos de barras con la cámara. Usa el detector nativo del navegador y,
 // si no existe (iPhone, Firefox), la librería ZXing. Los lectores USB/Bluetooth no lo necesitan:
 // escriben el código como un teclado en cualquier campo de texto.
-const EscanerCodigo = ({ onDetect, onClose }) => {
+const EscanerCodigo = ({ onDetect, onClose, continuo = false, mensaje = "" }) => {
   const videoRef = useRef(null);
   const alDetectar = useRef(onDetect);
   const [error, setError] = useState("");
@@ -24,10 +24,14 @@ const EscanerCodigo = ({ onDetect, onClose }) => {
     let raf = 0;
     let controles = null;
 
+    let bloqueadoHasta = 0;
     const terminar = (codigo) => {
-      if (!activo || !codigo) return;
-      activo = false;
+      const ahora = Date.now();
+      if (!activo || !codigo || ahora < bloqueadoHasta) return;
       if (navigator.vibrate) navigator.vibrate(80);
+      // En modo continuo la cámara sigue abierta; se ignora el mismo código durante 1.5 s
+      if (continuo) bloqueadoHasta = ahora + 1500;
+      else activo = false;
       alDetectar.current(String(codigo).trim());
     };
 
@@ -51,7 +55,8 @@ const EscanerCodigo = ({ onDetect, onClose }) => {
             if (!activo) return;
             try {
               const r = await detector.detect(video);
-              if (r.length) return terminar(r[0].rawValue);
+              if (r.length) terminar(r[0].rawValue);
+              if (!activo) return;
             } catch {
               /* el fotograma aún no está listo */
             }
@@ -77,7 +82,7 @@ const EscanerCodigo = ({ onDetect, onClose }) => {
       stream?.getTracks().forEach((t) => t.stop());
       controles?.stop();
     };
-  }, []);
+  }, [continuo]);
 
   return (
     <div className="escaner-overlay">
@@ -90,7 +95,10 @@ const EscanerCodigo = ({ onDetect, onClose }) => {
         <>
           <video ref={videoRef} className="escaner-video" playsInline muted />
           <div className="escaner-mira" />
-          <p className="escaner-ayuda">Apunta al código de barras</p>
+          <p className="escaner-ayuda">{mensaje || "Apunta al código de barras"}</p>
+          {continuo && (
+            <button type="button" className="escaner-listo" onClick={onClose}>Listo</button>
+          )}
         </>
       )}
     </div>
@@ -100,6 +108,8 @@ const EscanerCodigo = ({ onDetect, onClose }) => {
 EscanerCodigo.propTypes = {
   onDetect: PropTypes.func.isRequired,
   onClose: PropTypes.func.isRequired,
+  continuo: PropTypes.bool,
+  mensaje: PropTypes.string,
 };
 
 export default EscanerCodigo;

@@ -483,3 +483,113 @@
     min-height: 150px; 
   }
 }
+
+/* ============================================================
+   ETAPA 3: escáner, venta por caja y diseño móvil
+   ============================================================ */
+.pos-buscar { display: flex; gap: 10px; align-items: center; }
+.pos-buscar .search-box { flex: 1; max-width: none; }
+.btn-escanear {
+  flex: 0 0 50px;
+  height: 46px;
+  border-radius: 12px;
+  border: 1px solid var(--primary);
+  background: rgba(0, 229, 255, 0.1);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.card-fila-precio { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.card-fila-precio .card-price { margin-top: 0; }
+.btn-caja {
+  background: rgba(255, 210, 63, 0.15);
+  border: 1px solid #ffd23f;
+  color: #ffd23f;
+  border-radius: 8px;
+  padding: 4px 9px;
+  font-size: 0.72rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+.tag-caja {
+  margin-left: 6px;
+  font-size: 0.62rem;
+  color: #ffd23f;
+  border: 1px solid #ffd23f;
+  border-radius: 6px;
+  padding: 1px 4px;
+  vertical-align: middle;
+}
+.item-details h5 { max-width: none; }
+
+.input-con-exacto { display: flex; gap: 8px; }
+.input-con-exacto input { flex: 1; min-width: 0; }
+.btn-exacto {
+  border: 1px solid var(--primary);
+  background: rgba(0, 229, 255, 0.1);
+  color: var(--primary);
+  border-radius: 6px;
+  padding: 0 12px;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+
+.pos-barra { display: none; }
+.checkout-header-acciones { display: flex; align-items: center; gap: 12px; }
+.btn-cerrar-cobro { display: none; background: transparent; border: none; color: var(--text-main); cursor: pointer; }
+
+@media (max-width: 900px) {
+  .pos-container { height: auto; padding-bottom: 84px; }
+  .pos-catalog { max-height: none; overflow: visible; }
+  .products-grid { overflow: visible; grid-template-columns: repeat(2, 1fr); gap: 10px; padding-right: 0; }
+  .product-card { height: auto; min-height: 210px; }
+  .card-img-container { height: 110px; }
+  .catalog-header { position: sticky; top: 0; z-index: 5; background: var(--bg-dark); padding-bottom: 6px; }
+  .catalog-header h2 { font-size: 1.4rem; margin-bottom: 8px; }
+  .search-box input { font-size: 16px; } /* evita el zoom automático en iPhone */
+
+  .pos-barra {
+    display: flex;
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 900;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    border: none;
+    border-radius: 16px;
+    background: var(--primary);
+    color: #000;
+    font-size: 1rem;
+    box-shadow: 0 8px 24px rgba(0, 229, 255, 0.35);
+    cursor: pointer;
+  }
+  .pos-barra span { display: flex; align-items: center; gap: 8px; }
+
+  /* El cobro ocupa toda la pantalla y se abre desde la barra */
+  .pos-checkout {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1500;
+    width: 100%;
+    margin: 0;
+    min-height: 0;
+    border: none;
+    border-radius: 0;
+    overflow-y: auto;
+    padding: 16px;
+  }
+  .pos-checkout.abierto { display: flex; }
+  .btn-cerrar-cobro { display: block; }
+  .cart-list { min-height: 120px; flex: 1 0 auto; }
+  .payment-inputs { flex-direction: column; }
+  .payment-inputs input { font-size: 16px; padding: 12px; }
+  .pay-btn { padding: 12px 8px; }
+  .btn-checkout { padding: 18px; font-size: 1.05rem; }
+}
