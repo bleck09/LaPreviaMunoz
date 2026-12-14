@@ -24,6 +24,7 @@ import ListaCompras from './ListaCompras';
 import GastosYResultados from './GastosYResultados';
 import GestionPersonal from './GestionPersonal';
 
+import logo from '../../../assets/logo.svg';
 import './MenuPrincipal.css';
 
 const MenuPrincipal = () => {
@@ -153,11 +154,8 @@ const MenuPrincipal = () => {
       <aside className={`sidebar ${menuAbierto ? 'open' : ''}`} style={{ display: 'flex', flexDirection: 'column' }}>
         
         {/* LOGO LICORERÍA */}
-        <div className="sidebar-header" style={{ padding: '25px 15px', textAlign: 'center' }}>
-          <h2 style={{ margin: 0, fontSize: '1.5rem', fontFamily: "'Playfair Display', serif", color: '#fff', letterSpacing: '1px' }}>
-            LA PREVIA <span style={{color: 'var(--primary)', textShadow: '0 0 10px rgba(0, 229, 255, 0.4)'}}>MUÑOZ</span>
-          </h2>
-          <p style={{ margin: '5px 0 0 0', fontSize: '0.7rem', color: 'var(--text-dim)', letterSpacing: '2px' }}>LICORERÍA</p>
+        <div className="sidebar-header" style={{ padding: '20px 15px', textAlign: 'center' }}>
+          <img src={logo} alt="Licorería La Previa Muñoz" style={{ width: '100%', maxWidth: 170 }} />
         </div>
 
         {/* CONTENEDOR DEL PERFIL */}

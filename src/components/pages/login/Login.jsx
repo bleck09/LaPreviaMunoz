@@ -7,7 +7,7 @@ import toast, { Toaster } from "react-hot-toast";
 
 // Iconos
 import { FiEye, FiEyeOff, FiMail, FiLock, FiLogIn } from "react-icons/fi";
-import { MdOutlineLiquor } from "react-icons/md";
+import logo from "../../../assets/logo.svg";
 import { FaFacebookF, FaInstagram, FaTiktok } from "react-icons/fa";
 import "./Login.css";
 
@@ -97,7 +97,7 @@ const Login = () => {
         {/* Lado Izquierdo: Bienvenida */}
         <div className="login-left-side">
           <div className="login-logo">
-            <MdOutlineLiquor className="logo-icon-login" />
+            <img src={logo} alt="Licorería La Previa Muñoz" style={{ width: "100%", maxWidth: 220 }} />
           </div>
           <h1 className="welcome-title">Bienvenido!</h1>
           <div className="title-divider"></div>
