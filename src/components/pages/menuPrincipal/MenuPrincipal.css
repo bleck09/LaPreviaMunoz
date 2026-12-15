@@ -42,9 +42,6 @@
   width: calc(100% - 280px);
   overflow-y: auto;
   position: relative;
-  /* Patrón sutil de fondo opcional para el área de trabajo */
-  background-image: radial-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px);
-  background-size: 20px 20px;
 }
 
 /* ================= COMPORTAMIENTO MÓVIL ================= */
@@ -83,11 +80,11 @@
     left: 0;
     top: 0;
     transform: translateX(-100%);
-    box-shadow: 10px 0 30px rgba(0,0,0,0.8);
   }
 
   .sidebar.open {
     transform: translateX(0);
+    box-shadow: 10px 0 30px rgba(0,0,0,0.8);
   }
 
   .sidebar-overlay {
