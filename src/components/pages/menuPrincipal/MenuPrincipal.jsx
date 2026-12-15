@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast, { Toaster } from "react-hot-toast";
 
@@ -12,15 +12,15 @@ import { MdOutlineInventory, MdAttachMoney } from "react-icons/md";
 import { TbReceiptTax } from "react-icons/tb";
 import { BsBoxSeam } from "react-icons/bs";
 
-import Dashboard from './Dashboard';
-import Inventario from './Inventario';
-import PuntoVenta from './PuntoVenta';
-import Caja from './Caja';
-import Cuentas from './Cuentas';
-import ListaCompras from './ListaCompras';
-import GastosYResultados from './GastosYResultados';
-import GestionUsuarios from './GestionUsuarios';
-import Configuracion from './Configuracion';
+const Dashboard = lazy(() => import('./Dashboard'));
+const Inventario = lazy(() => import('./Inventario'));
+const PuntoVenta = lazy(() => import('./PuntoVenta'));
+const Caja = lazy(() => import('./Caja'));
+const Cuentas = lazy(() => import('./Cuentas'));
+const ListaCompras = lazy(() => import('./ListaCompras'));
+const GastosYResultados = lazy(() => import('./GastosYResultados'));
+const GestionUsuarios = lazy(() => import('./GestionUsuarios'));
+const Configuracion = lazy(() => import('./Configuracion'));
 import BloqueoHuella from './BloqueoHuella';
 import PantallaCarga from '../../utils/PantallaCarga';
 import { huellaActiva, verificarHuella, marcarSesionOk, sesionOk, limpiarSesionOk } from '../../utils/biometria';
@@ -304,7 +304,7 @@ const MenuPrincipal = () => {
           </button>
         </header>
 
-        {vistaActual || <div style={{ color: 'var(--text-dim)', textAlign: 'center', padding: '4rem', fontSize: '1.1rem' }}>No tienes módulos disponibles para tu rol</div>}
+        {vistaActual ? <Suspense fallback={<PantallaCarga enLinea />}>{vistaActual}</Suspense> : <div style={{ color: 'var(--text-dim)', textAlign: 'center', padding: '4rem', fontSize: '1.1rem' }}>No tienes módulos disponibles para tu rol</div>}
       </main>
 
       {/* ============ BARRA INFERIOR (celular) con botón central Vender ============ */}

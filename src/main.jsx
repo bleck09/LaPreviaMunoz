@@ -2,6 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router-dom';
 import router from './router/Router';
+import '@fontsource-variable/montserrat/wght.css';
 import './index.css';
 import './styles/ui.css';
 

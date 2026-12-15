@@ -1,12 +1,15 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { createHashRouter } from "react-router-dom"; // 👈 cambia aquí
 import Error404 from "../components/pages/error404/Error404";
-import Products from '../components/pages/productos/Products';
-import Albun from '../components/pages/albun/Albun';
+const Products = lazy(() => import('../components/pages/productos/Products'));
+const Albun = lazy(() => import('../components/pages/albun/Albun'));
 import App from '../components/templates/App';
 import Home from '../components/pages/home/Home';
-import Login from '../components/pages/login/Login';
-import MenuPrincipal from '../components/pages/menuPrincipal/MenuPrincipal';
+const Login = lazy(() => import('../components/pages/login/Login'));
+const MenuPrincipal = lazy(() => import('../components/pages/menuPrincipal/MenuPrincipal'));
+import PantallaCarga from '../components/utils/PantallaCarga';
+
+const conCarga = (el) => <Suspense fallback={<PantallaCarga />}>{el}</Suspense>;
 
 const router = createHashRouter([  // 👈 también aquí
   {
@@ -20,21 +23,21 @@ const router = createHashRouter([  // 👈 también aquí
       },
       {
         path: "/productos",
-        element: <Products />,
+        element: conCarga(<Products />),
       },
       {
         path: "/albun",
-        element: <Albun />,
+        element: conCarga(<Albun />),
       },
        {
         path: "/menuPrincipal",
-        element: <MenuPrincipal/>,
+        element: conCarga(<MenuPrincipal />),
       },
     ],
   },
   {
     path: "/login",
-    element: <Login />,
+    element: conCarga(<Login />),
   },
 ]);
 

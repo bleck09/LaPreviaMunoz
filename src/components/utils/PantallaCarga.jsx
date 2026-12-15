@@ -4,8 +4,8 @@ import icono from "../../assets/icono.svg";
 import "./PantallaCarga.css";
 
 // Pantalla de carga de marca: el logo con un anillo que gira
-const PantallaCarga = ({ texto = "" }) => (
-  <div className="carga" role="status" aria-live="polite" aria-label="Cargando">
+const PantallaCarga = ({ texto = "", enLinea = false }) => (
+  <div className={`carga ${enLinea ? "carga--linea" : ""}`} role="status" aria-live="polite" aria-label="Cargando">
     <div className="carga-logo">
       <span className="carga-anillo" />
       <img src={icono} alt="" />
@@ -15,6 +15,6 @@ const PantallaCarga = ({ texto = "" }) => (
   </div>
 );
 
-PantallaCarga.propTypes = { texto: PropTypes.string };
+PantallaCarga.propTypes = { texto: PropTypes.string, enLinea: PropTypes.bool };
 
 export default PantallaCarga;

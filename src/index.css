@@ -1,7 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap');
-
 :root {
-  --fuente: 'Montserrat', system-ui, -apple-system, 'Segoe UI', sans-serif; /* UNA sola tipografía en toda la app */
+  --fuente: 'Montserrat Variable', 'Montserrat', system-ui, -apple-system, 'Segoe UI', sans-serif; /* UNA sola tipografía en toda la app */
   --primary: #00E5FF;          /* Cian Neón */
   --primary-hover: #a4d9df;    
   --bg-dark: #0A0E17;          /* Fondo muy oscuro */

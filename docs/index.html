@@ -34,12 +34,26 @@
   <meta name="twitter:image" content="https://bleck09.github.io/LaPreviaMunoz/og-image.png" />
 
   <title>La Previa Muñoz</title>
-  <script type="module" crossorigin src="/LaPreviaMunoz/assets/index-B_2ZOlLy.js"></script>
-  <link rel="stylesheet" crossorigin href="/LaPreviaMunoz/assets/index-CxbIotIb.css">
+
+  <!-- Pantalla de carga instantánea: se ve antes de que cargue el código -->
+  <style>
+    html, body { margin: 0; background: #0A0E17; }
+    #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+      background: radial-gradient(circle at 50% 40%, #141a2c 0%, #0A0E17 65%); font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    #splash .l { position: relative; width: 112px; height: 112px; display: flex; align-items: center; justify-content: center; }
+    #splash img { width: 64px; height: 64px; animation: sp-l 1.8s ease-in-out infinite; }
+    #splash .a { position: absolute; inset: 0; border-radius: 50%; border: 3px solid rgba(255,255,255,.08); border-top-color: #ff4fa3; border-right-color: #ffd23f; animation: sp-g 1.1s linear infinite; }
+    #splash .m { font-weight: 800; letter-spacing: 3px; font-size: 1rem; color: #ff4fa3; }
+    #splash .m b { color: #ffd23f; font-weight: 800; }
+    @keyframes sp-g { to { transform: rotate(360deg); } }
+    @keyframes sp-l { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+  </style>
+  <script type="module" crossorigin src="/LaPreviaMunoz/assets/index-CTI5rEHy.js"></script>
+  <link rel="stylesheet" crossorigin href="/LaPreviaMunoz/assets/index-LHJ6c1aJ.css">
 </head>
 
 <body>
-  <div id="root"></div>
+  <div id="root"><div id="splash" role="status" aria-label="Cargando"><div class="l"><span class="a"></span><img src="/LaPreviaMunoz/favicon.svg" alt="" /></div><div class="m">LA PREVIA <b>MUÑOZ</b></div></div></div>
 </body>
 
 </html>
