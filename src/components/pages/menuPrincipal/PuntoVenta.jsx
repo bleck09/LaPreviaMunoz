@@ -119,39 +119,17 @@ const PuntoVenta = () => {
     return true;
   };
 
-  const modificarCantidad = (key, delta) => {
+  const modificarCantidad = (key, delta) => { // con 1 y "menos" se quita de la orden
     const linea = carrito.find(l => l.key === key);
     if (!linea) return;
     const producto = productos.find(p => p.id === linea.id);
     const nueva = linea.cantidad + delta;
-    if (nueva < 1) return;
+    if (nueva < 1) { eliminarLinea(key); return; }
     if (delta > 0 && producto && llevaStock(producto) && unidadesEnCarrito(linea.id) + linea.factor > Number(producto.stockUnidades)) {
       toast.error(`Stock máximo de ${linea.nombre}`);
       return;
     }
     setCarrito(carrito.map(l => (l.key === key ? { ...l, cantidad: nueva } : l)));
-  };
-
-  // Cambia una línea de la orden a otra presentación (de unidad a cajetilla, etc.)
-  const cambiarNivelLinea = (key, nombreNivel) => {
-    const linea = carrito.find(l => l.key === key);
-    const producto = linea && productos.find(p => p.id === linea.id);
-    if (!linea || !producto || linea.tipo === nombreNivel) return;
-    const nivel = nivelDe(producto, nombreNivel);
-    const factor = Number(nivel.factor) || 1;
-    if (!(Number(nivel.precio) > 0)) return;
-    if (llevaStock(producto) && unidadesEnCarrito(linea.id) - linea.cantidad * linea.factor + linea.cantidad * factor > Number(producto.stockUnidades)) {
-      toast.error(`No alcanza el stock para vender ${linea.cantidad} por ${nivel.nombre.toLowerCase()}.`, { id: "stock-nivel" });
-      return;
-    }
-    const nuevaKey = `${linea.id}:${nivel.nombre}`;
-    const nueva = { ...linea, key: nuevaKey, tipo: nivel.nombre, factor, precio: Number(nivel.precio) };
-    setCarrito(prev => {
-      const sinEsta = prev.filter(l => l.key !== key);
-      const existente = sinEsta.find(l => l.key === nuevaKey);
-      if (existente) return sinEsta.map(l => (l.key === nuevaKey ? { ...l, cantidad: l.cantidad + linea.cantidad } : l));
-      return prev.map(l => (l.key === key ? nueva : l));
-    });
   };
 
   const eliminarLinea = (key) => setCarrito(carrito.filter(l => l.key !== key));
@@ -284,6 +262,15 @@ const PuntoVenta = () => {
       setProcesando(false);
     }
   };
+
+  // La orden se muestra por producto: una tarjeta con una fila por presentación (cajetilla, unidad…)
+  const ordenPorProducto = [];
+  carrito.forEach(l => {
+    let g = ordenPorProducto.find(x => x.lineas[0].id === l.id);
+    if (!g) { g = { prod: productos.find(p => p.id === l.id), lineas: [] }; ordenPorProducto.push(g); }
+    g.lineas.push(l);
+  });
+  ordenPorProducto.forEach(g => g.lineas.sort((a, b) => b.factor - a.factor));
 
   // ================= FILTRO =================
   const productosFiltrados = productos.filter(p =>
@@ -434,35 +421,50 @@ const PuntoVenta = () => {
           {carrito.length === 0 ? (
             <div className="empty-cart-msg">Escanea o toca un producto para empezar</div>
           ) : (
-            carrito.map(l => (
-              <div key={l.key} className="cart-item">
-                <div className="item-details">
-                  <h5>{l.nombre}{l.presentacion && <span className="var-tag">{l.presentacion}</span>}</h5>
-                  <p>Bs {l.precio.toFixed(2)} c/{l.tipo.toLowerCase()}{l.factor > 1 && ` (${l.factor} unidades)`}</p>
-                </div>
-                <div className="item-controls">
-                  <button onClick={() => modificarCantidad(l.key, -1)} aria-label="Menos"><FiMinus /></button>
-                  <span>{l.cantidad}</span>
-                  <button onClick={() => modificarCantidad(l.key, 1)} aria-label="Más"><FiPlus /></button>
-                </div>
-                <div className="item-subtotal">Bs {(l.precio * l.cantidad).toFixed(2)}</div>
-                <button className="btn-remove" onClick={() => eliminarLinea(l.key)} aria-label="Quitar"><FiTrash2 /></button>
-                {(() => {
-                  const prod = productos.find(p => p.id === l.id);
-                  const niveles = prod ? presentacionesDe(prod).filter(x => Number(x.precio) > 0) : [];
-                  return niveles.length > 1 && (
-                    <div className="nivel-chips" role="group" aria-label="Vender por">
-                      <span>Vender por:</span>
-                      {niveles.map(x => (
-                        <button key={x.nombre} type="button" className={`chip ${x.nombre === l.tipo ? "chip--activo" : ""}`} onClick={() => cambiarNivelLinea(l.key, x.nombre)}>
-                          {x.nombre} · Bs {Number(x.precio).toFixed(2)}
+            ordenPorProducto.map(({ prod, lineas }) => {
+              const foto = prod?.fotoUrl;
+              const nombre = lineas[0].nombre;
+              const detalle = lineas[0].presentacion;
+              const usados = lineas.map(l => l.tipo);
+              const faltan = prod ? presentacionesDe(prod).filter(x => Number(x.precio) > 0 && !usados.includes(x.nombre)) : [];
+              const subtotal = lineas.reduce((a, l) => a + l.precio * l.cantidad, 0);
+              return (
+                <div key={lineas[0].id} className="cart-prod">
+                  <div className="cart-prod-cab">
+                    <div className="cart-prod-foto">{foto ? <img src={foto} alt="" /> : <FiImage />}</div>
+                    <div className="cart-prod-titulo">
+                      <b>{nombre}</b>
+                      {detalle && <small>{detalle}</small>}
+                    </div>
+                    <strong className="cart-prod-total">Bs {subtotal.toFixed(2)}</strong>
+                    <button className="btn-remove" onClick={() => setCarrito(carrito.filter(l => l.id !== lineas[0].id))} aria-label="Quitar producto"><FiTrash2 /></button>
+                  </div>
+                  {lineas.map(l => (
+                    <div key={l.key} className="cart-nivel">
+                      <div className="cart-nivel-info">
+                        <span>{l.tipo}</span>
+                        <small>Bs {l.precio.toFixed(2)} c/u{l.factor > 1 && ` · ${l.factor} unid.`}</small>
+                      </div>
+                      <div className="item-controls">
+                        <button onClick={() => modificarCantidad(l.key, -1)} aria-label={`Menos ${l.tipo}`}><FiMinus /></button>
+                        <span>{l.cantidad}</span>
+                        <button onClick={() => modificarCantidad(l.key, 1)} aria-label={`Más ${l.tipo}`}><FiPlus /></button>
+                      </div>
+                      <span className="cart-nivel-sub">Bs {(l.precio * l.cantidad).toFixed(2)}</span>
+                    </div>
+                  ))}
+                  {faltan.length > 0 && (
+                    <div className="nivel-chips">
+                      {faltan.map(x => (
+                        <button key={x.nombre} type="button" className="chip" onClick={() => agregar(prod, x.nombre)}>
+                          <FiPlus /> {x.nombre} · Bs {Number(x.precio).toFixed(2)}
                         </button>
                       ))}
                     </div>
-                  );
-                })()}
-              </div>
-            ))
+                  )}
+                </div>
+              );
+            })
           )}
         </div>
 
