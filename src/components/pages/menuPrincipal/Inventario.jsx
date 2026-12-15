@@ -636,22 +636,24 @@ const Inventario = () => {
                 {paso === 1 && (
                   <div className="datos-section">
                 <div className="foto-upload-section">
-                  <label htmlFor="fotoInput" className="foto-label-box">
-                    {fotoPreview ? (
-                      <img src={verOriginal && fotoOriginal ? fotoOriginal : fotoPreview} alt="Vista previa" className="foto-preview" />
-                    ) : (
-                      <div className="foto-empty">
-                        <FiUploadCloud size={40} />
-                        <span>Toca para elegir de la galería</span>
-                      </div>
-                    )}
-                  </label>
+                  <div className="foto-marco">
+                    <label htmlFor="fotoInput" className="foto-label-box">
+                      {fotoPreview ? (
+                        <img src={verOriginal && fotoOriginal ? fotoOriginal : fotoPreview} alt="Vista previa" className="foto-preview" />
+                      ) : (
+                        <div className="foto-empty">
+                          <FiUploadCloud size={40} />
+                          <span>Toca para elegir de la galería</span>
+                        </div>
+                      )}
+                    </label>
+                    <button type="button" className="foto-ayuda" onClick={() => setConsejoFoto(true)} aria-label="Cómo tomar la foto" title="Cómo tomar la foto"><FiHelpCircle /></button>
+                  </div>
                   <input id="fotoInput" ref={inputGaleria} type="file" accept="image/*" onChange={handleFileChange} style={{ display: "none" }} />
                   <input ref={inputCamara} type="file" accept="image/*" capture="environment" onChange={handleFileChange} style={{ display: "none" }} />
                   <div className="foto-botones">
-                    <button type="button" className="btn btn--primario" onClick={tomarFoto}><FiCamera /> Tomar foto</button>
-                    <button type="button" className="btn btn--fantasma" onClick={() => inputGaleria.current?.click()}><FiImage /> Galería</button>
-                    <button type="button" className="btn btn--fantasma btn--icono" onClick={() => setConsejoFoto(true)} aria-label="Cómo tomar la foto" title="Cómo tomar la foto"><FiHelpCircle /></button>
+                    <button type="button" className="btn btn--primario btn--chico" onClick={tomarFoto}><FiCamera /> Cámara</button>
+                    <button type="button" className="btn btn--fantasma btn--chico" onClick={() => inputGaleria.current?.click()}><FiImage /> Galería</button>
                   </div>
                   {fotoArchivo && sinFondo && fotoOriginal && (
                     <div className="segmento" role="group" aria-label="Ver foto">

@@ -492,3 +492,14 @@ button.tipo-actual { cursor: pointer; }
 .segmento button.activo { background: var(--rosa); color: #000; }
 .foto-opciones { width: min(100%, 300px); margin-left: auto; margin-right: auto; }
 @media (max-width: 768px) { .foto-label-box { height: auto; } }
+
+/* Botones de foto compactos y ayuda sobre la vista previa */
+.foto-marco { position: relative; width: min(100%, 300px); margin: 0 auto; }
+.foto-marco .foto-label-box { width: 100%; }
+.foto-ayuda {
+  position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; padding: 0; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem;
+  color: var(--text-main); background: rgba(10,14,23,0.75); border: 1px solid var(--borde); border-radius: 50%;
+  backdrop-filter: blur(4px);
+}
+.foto-botones { grid-template-columns: 1fr 1fr; width: min(100%, 300px); margin: 10px auto 0; }

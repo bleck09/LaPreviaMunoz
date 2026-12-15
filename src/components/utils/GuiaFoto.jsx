@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import PropTypes from "prop-types";
-import { FiCamera, FiChevronRight, FiRotateCw, FiSun } from "react-icons/fi";
+import { FiCamera, FiChevronLeft, FiChevronRight, FiRotateCw, FiSun } from "react-icons/fi";
 import "./GuiaFoto.css";
 
 const Botella = () => (
@@ -57,9 +57,31 @@ const PASOS = [
 // Mini tutorial animado antes de abrir la cámara. Se puede omitir en cualquier momento.
 const GuiaFoto = ({ onDone }) => {
   const [i, setI] = useState(0);
+  const [dir, setDir] = useState(1); // 1 = viene de la derecha, -1 = de la izquierda
   const [noMas, setNoMas] = useState(false);
+  const inicio = useRef(null);
   const ultimo = i === PASOS.length - 1;
   const paso = PASOS[i];
+
+  const ir = (n) => {
+    if (n < 0 || n >= PASOS.length || n === i) return;
+    setDir(n > i ? 1 : -1);
+    setI(n);
+  };
+
+  // Deslizar a izquierda/derecha (dedo o mouse) y flechas del teclado
+  const alBajar = (e) => { inicio.current = { x: e.clientX, y: e.clientY }; };
+  const alSoltar = (e) => {
+    const o = inicio.current; inicio.current = null;
+    if (!o) return;
+    const dx = e.clientX - o.x, dy = e.clientY - o.y;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.2) ir(dx < 0 ? i + 1 : i - 1);
+  };
+  useEffect(() => {
+    const tecla = (e) => { if (e.key === "ArrowRight") ir(i + 1); else if (e.key === "ArrowLeft") ir(i - 1); };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  });
 
   return (
     <div className="gf" role="dialog" aria-modal="true" aria-label="Cómo tomar la foto">
@@ -68,7 +90,8 @@ const GuiaFoto = ({ onDone }) => {
         <button type="button" className="gf-omitir" onClick={() => onDone(noMas)}>Omitir</button>
       </div>
 
-      <div key={i} className="gf-paso">
+      <div key={i} className={`gf-paso ${dir > 0 ? "desde-der" : "desde-izq"}`}
+        onPointerDown={alBajar} onPointerUp={alSoltar} onPointerCancel={() => { inicio.current = null; }}>
         {paso.escena()}
         <div className="gf-textos">
           <h3>{paso.titulo}</h3>
@@ -78,13 +101,15 @@ const GuiaFoto = ({ onDone }) => {
 
       <div className="gf-abajo">
         <div className="gf-puntos">
-          {PASOS.map((_, n) => <button type="button" key={n} className={n === i ? "activo" : ""} onClick={() => setI(n)} aria-label={`Paso ${n + 1}`} />)}
+          {PASOS.map((_, n) => <button type="button" key={n} className={n === i ? "activo" : ""} onClick={() => ir(n)} aria-label={`Paso ${n + 1}`} />)}
         </div>
-        <label className="gf-nomas"><input type="checkbox" checked={noMas} onChange={(e) => setNoMas(e.target.checked)} /> No volver a mostrar</label>
         {ultimo ? (
-          <button type="button" className="btn btn--primario btn--bloque btn--grande" onClick={() => onDone(noMas)}><FiCamera /> Abrir cámara</button>
+          <>
+            <label className="gf-nomas"><input type="checkbox" checked={noMas} onChange={(e) => setNoMas(e.target.checked)} /> No volver a mostrar</label>
+            <button type="button" className="btn btn--primario btn--bloque btn--grande" onClick={() => onDone(noMas)}><FiCamera /> Abrir cámara</button>
+          </>
         ) : (
-          <button type="button" className="btn btn--primario btn--bloque btn--grande" onClick={() => setI(i + 1)}>Siguiente <FiChevronRight /></button>
+          <p className="gf-desliza"><FiChevronLeft /> Desliza para continuar <FiChevronRight /></p>
         )}
       </div>
     </div>
