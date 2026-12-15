@@ -1,39 +1,41 @@
+import { LuWine, LuBeer, LuCupSoda, LuCigarette, LuCandy, LuSparkles } from "react-icons/lu";
+
 // Tipos de producto, nombres de variantes y agrupación por familia (Fanta → 500 ml, 2 L…)
 
 // Cada tipo decide qué campos del formulario aparecen y con qué valores por defecto.
 export const TIPOS = {
   licor: {
-    etiqueta: "Licor / Vino", emoji: "🍾", ejemplo: "whisky, ron, singani, vino",
+    etiqueta: "Licor / Vino", Icono: LuWine, ejemplo: "whisky, ron, singani, vino",
     medida: "volumen", unidad: "ml", envases: ["Botella", "Otro"], envase: "Botella",
     paquetes: ["Caja", "Pack"], paquete: "Caja", comunes: [6, 12], categoria: "Licores",
     tamanos: false, ejemploNombre: "Ej. Abuelo Añejo"
   },
   cerveza: {
-    etiqueta: "Cerveza", emoji: "🍺", ejemplo: "Paceña, Huari, Corona",
+    etiqueta: "Cerveza", Icono: LuBeer, ejemplo: "Paceña, Huari, Corona",
     medida: "volumen", unidad: "ml", envases: ["Botella", "Lata", "Botellín", "Otro"], envase: "Botella",
     paquetes: ["Caja", "Cartón", "Bandeja", "Pack"], paquete: "Caja", comunes: [12, 6, 24], categoria: "Cervezas",
     tamanos: true, ejemploNombre: "Ej. Paceña"
   },
   sinalcohol: {
-    etiqueta: "Sin alcohol", emoji: "🥤", ejemplo: "Coca, Fanta, agua, jugo",
+    etiqueta: "Sin alcohol", Icono: LuCupSoda, ejemplo: "Coca, Fanta, agua, jugo",
     medida: "volumen", unidad: "ml", envases: ["Botella", "Lata", "Bolsa", "Otro"], envase: "Botella",
     paquetes: ["Caja", "Pack", "Bandeja", "Paquete"], paquete: "Pack", comunes: [6, 12, 24], categoria: "",
     tamanos: true, ejemploNombre: "Ej. Fanta"
   },
   cigarro: {
-    etiqueta: "Cigarros", emoji: "🚬", ejemplo: "cajetilla o suelto",
+    etiqueta: "Cigarros", Icono: LuCigarette, ejemplo: "cajetilla o suelto",
     medida: "ninguna", unidad: "", envases: [], envase: "",
     paquetes: ["Cajetilla", "Cartón", "Caja"], paquete: "Cajetilla", comunes: [20, 10], categoria: "",
     tamanos: false, ejemploNombre: "Ej. Marlboro", ayudaPaquete: "Para vender sueltos: la cajetilla es el paquete y cada cigarro la unidad. Si solo vendes cajetillas enteras, pon 1."
   },
   snack: {
-    etiqueta: "Snacks / Dulces", emoji: "🍬", ejemplo: "papas, chicles, galletas",
+    etiqueta: "Snacks / Dulces", Icono: LuCandy, ejemplo: "papas, chicles, galletas",
     medida: "opcional", unidad: "g", envases: [], envase: "",
     paquetes: ["Caja", "Paquete", "Bolsa"], paquete: "Caja", comunes: [6, 12, 24], categoria: "Snacks",
     tamanos: false, ejemploNombre: "Ej. Papas Lays"
   },
   otro: {
-    etiqueta: "Otro / Propio", emoji: "✨", ejemplo: "trago preparado, combo, hielo",
+    etiqueta: "Otro / Propio", Icono: LuSparkles, ejemplo: "trago preparado, combo, hielo",
     medida: "ninguna", unidad: "", envases: [], envase: "",
     paquetes: ["Caja", "Pack", "Paquete"], paquete: "Caja", comunes: [1, 6, 12], categoria: "Otros",
     tamanos: false, ejemploNombre: "Ej. Trago de la casa", sinStockPorDefecto: true

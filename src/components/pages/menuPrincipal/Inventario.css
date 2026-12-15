@@ -442,7 +442,8 @@
 }
 .tipo-op:hover, .tipo-op:focus-visible { border-color: var(--rosa); background: rgba(255,79,163,0.08); }
 .tipo-op:active { transform: scale(.98); }
-.tipo-emoji { font-size: 1.8rem; line-height: 1; }
+.tipo-icono { display: inline-flex; width: 44px; height: 44px; align-items: center; justify-content: center; font-size: 1.6rem; color: var(--rosa); background: rgba(255,79,163,0.12); border-radius: 12px; margin-bottom: 4px; }
+.tipos-pregunta { margin: 14px 0 0; font-size: 1.05rem; font-weight: 700; color: var(--text-main); }
 .tipo-op b { font-size: .95rem; }
 .tipo-op small { color: var(--text-dim); font-size: .72rem; line-height: 1.25; }
 
@@ -452,6 +453,7 @@
   color: var(--text-main); background: rgba(255,255,255,0.06); border: 1px solid var(--border-glass); border-radius: 999px;
 }
 button.tipo-actual { cursor: pointer; }
+.tipo-actual svg { color: var(--rosa); }
 .tipo-actual small { color: var(--rosa); font-weight: 600; }
 .enlace { background: none; border: 0; padding: 0; color: var(--rosa); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .aviso-familia {

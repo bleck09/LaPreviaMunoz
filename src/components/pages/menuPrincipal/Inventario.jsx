@@ -207,6 +207,8 @@ const Inventario = () => {
       tamano: ""
     }));
     setPaso(1);
+    // Producto nuevo sin código todavía: se abre la cámara para escanearlo (o se salta si no tiene)
+    if (!editandoId && !form.codigoBarras) setEscaner("unidad");
   };
 
   // Otro tamaño del mismo producto (Fanta 500 ml → Fanta 2 L): copia lo común y deja vacío lo propio del tamaño
@@ -293,6 +295,13 @@ const Inventario = () => {
         abrirNuevo(codigo);
       }
     } else if (modo === "unidad") {
+      const existente = buscarPorCodigo(codigo);
+      if (existente && existente.id !== editandoId) {
+        toast.error(`Ese código ya es de «${existente.nombre}»`);
+        cerrarModal();
+        abrirEditar(existente);
+        return;
+      }
       setForm(prev => ({ ...prev, codigoBarras: codigo }));
     } else if (modo === "caja") {
       setForm(prev => ({ ...prev, codigoCaja: codigo }));
@@ -479,7 +488,7 @@ const Inventario = () => {
           <button className="btn-outline-glass" onClick={() => setEscaner("buscar")}>
             <MdQrCodeScanner size={20} /> Escanear
           </button>
-          <button className="btn-cyan-glow" onClick={() => setEscaner("nuevo")}>
+          <button className="btn-cyan-glow" onClick={() => abrirNuevo()}>
             <FiPlus size={18} /> Nuevo
           </button>
         </div>
@@ -517,13 +526,13 @@ const Inventario = () => {
         )}
       </div>
 
-      <button type="button" className="fab solo-movil" onClick={() => setEscaner("nuevo")} aria-label="Nuevo producto"><FiPlus size={28} /></button>
+      <button type="button" className="fab solo-movil" onClick={() => abrirNuevo()} aria-label="Nuevo producto"><FiPlus size={28} /></button>
 
       {escaner && <EscanerCodigo
           onDetect={alEscanear}
           onClose={() => setEscaner(null)}
-          mensaje={escaner === "nuevo" ? "Escanea el código del producto nuevo" : ""}
-          extra={escaner === "nuevo" ? { texto: "Sin código / escribirlo", accion: () => { setEscaner(null); abrirNuevo(); } } : null}
+          mensaje={escaner === "unidad" && !editandoId ? "Escanea el código del producto" : ""}
+          extra={escaner === "unidad" && !editandoId && !form.codigoBarras ? { texto: "Sin código / escribirlo", accion: () => setEscaner(null) } : null}
         />}
 
       {consejoFoto && (
@@ -588,11 +597,11 @@ const Inventario = () => {
 
             {!form.tipo ? (
               <div className="tipos">
-                <p className="texto-tenue">¿Qué vas a registrar? Según el tipo, el formulario te pide solo lo que corresponde.</p>
+                <h4 className="tipos-pregunta">¿Qué vas a registrar?</h4>
                 <div className="tipos-grid">
                   {Object.entries(TIPOS).map(([id, t]) => (
                     <button type="button" key={id} className="tipo-op" onClick={() => elegirTipo(id)}>
-                      <span className="tipo-emoji">{t.emoji}</span>
+                      <span className="tipo-icono"><t.Icono /></span>
                       <b>{t.etiqueta}</b>
                       <small>{t.ejemplo}</small>
                     </button>
@@ -603,10 +612,10 @@ const Inventario = () => {
             ) : (
             <form onSubmit={handleSubmit} className="modal-form" onKeyDown={teclaFormulario}>
               {editandoId ? (
-                <span className="tipo-actual"><span>{cfg.emoji}</span> {cfg.etiqueta}</span>
+                <span className="tipo-actual"><cfg.Icono /> {cfg.etiqueta}</span>
               ) : (
                 <button type="button" className="tipo-actual" onClick={() => setForm(prev => ({ ...prev, tipo: "" }))} title="Cambiar el tipo">
-                  <span>{cfg.emoji}</span> {cfg.etiqueta} <small>cambiar</small>
+                  <cfg.Icono /> {cfg.etiqueta} <small>cambiar</small>
                 </button>
               )}
               <div className="pasos">
