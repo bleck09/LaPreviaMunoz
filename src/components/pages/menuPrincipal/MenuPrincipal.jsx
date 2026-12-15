@@ -161,6 +161,13 @@ const MenuPrincipal = () => {
     setPerfilDesplegado(false);
   };
 
+  // Otras pantallas (ej. Vender al leer un código nuevo) pueden pedir abrir una sección
+  useEffect(() => {
+    const alPedir = (e) => { if (permitidos.some(i => i.id === e.detail)) irA(e.detail); };
+    window.addEventListener("lpm-ir", alPedir);
+    return () => window.removeEventListener("lpm-ir", alPedir);
+  });
+
   const volver = () => {
     setHistorial(h => {
       const previa = h[h.length - 1];

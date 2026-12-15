@@ -573,3 +573,8 @@
   .pay-btn svg { font-size: 1.35rem; }
   .pay-btn .mas { font-size: 1rem; }
 }
+
+.nr-titulo { margin: 0 0 8px; }
+.nr-codigo { color: var(--primary); letter-spacing: 1px; }
+.nr-acciones { display: flex; gap: 10px; margin-top: 16px; }
+.nr-acciones .btn { flex: 1; }

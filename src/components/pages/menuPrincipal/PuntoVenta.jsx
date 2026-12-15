@@ -15,6 +15,9 @@ const PuntoVenta = () => {
   const [busqueda, setBusqueda] = useState("");
   const [cargando, setCargando] = useState(true);
   const [vendedor, setVendedor] = useState("");
+  const [rol, setRol] = useState("");
+  const [noRegistrado, setNoRegistrado] = useState(""); // código leído que no existe: se pregunta una sola vez
+  const noRegRef = useRef({ abierto: false, ultimo: "" });
 
   // Carrito: cada línea es un producto vendido por "unidad" o por "caja"
   const [carrito, setCarrito] = useState([]);
@@ -50,6 +53,7 @@ const PuntoVenta = () => {
         if (uid) {
           const perfil = await getDoc(doc(db, "usuario", uid));
           setVendedor(perfil.exists() ? perfil.data().nombre || "" : "");
+          setRol(perfil.exists() ? (perfil.data().rol || "").toLowerCase() : "");
         }
       } catch {
         toast.error("Error al cargar productos.");
@@ -72,11 +76,11 @@ const PuntoVenta = () => {
     const precio = esCaja ? Number(producto.precioCaja) : Number(producto.precioVenta);
 
     if (esCaja && !(precio > 0)) {
-      toast.error("Este producto no tiene precio por caja.");
+      toast.error("Este producto no tiene precio por caja.", { id: "sin-precio-caja" });
       return false;
     }
     if (unidadesEnCarrito(producto.id) + factor > Number(producto.stockUnidades)) {
-      toast.error(`Sin stock suficiente de ${producto.nombre}`);
+      toast.error(`Sin stock suficiente de ${producto.nombre}`, { id: `stock-${producto.id}` });
       return false;
     }
 
@@ -128,14 +132,28 @@ const PuntoVenta = () => {
     const porUnidad = productos.find(p => p.codigoBarras && p.codigoBarras === codigo);
     const porCaja = porUnidad ? null : productos.find(p => p.codigoCaja && p.codigoCaja === codigo);
     const producto = porUnidad || porCaja;
+    const estado = noRegRef.current;
+    if (estado.abierto) return false; // hay una pregunta abierta: se ignoran más lecturas
     if (!producto) {
-      toast.error(`Código ${codigo} no registrado`);
       setUltimoEscaneado(`❌ ${codigo} no registrado`);
+      if (estado.ultimo !== codigo) { // la misma etiqueta frente a la cámara no vuelve a preguntar
+        estado.ultimo = codigo;
+        estado.abierto = true;
+        setNoRegistrado(codigo);
+      }
       return false;
     }
+    estado.ultimo = "";
     const ok = agregar(producto, porCaja ? "caja" : "unidad");
     setUltimoEscaneado(ok ? `✅ ${producto.nombre}${porCaja ? " (caja)" : ""}` : `⚠️ ${producto.nombre}: sin stock`);
     return ok;
+  };
+
+  const cerrarNoRegistrado = () => { noRegRef.current.abierto = false; setNoRegistrado(""); };
+  const registrarProducto = () => {
+    sessionStorage.setItem("producto_nuevo", noRegistrado);
+    cerrarNoRegistrado();
+    window.dispatchEvent(new CustomEvent("lpm-ir", { detail: "inventario" }));
   };
 
   // Lector USB/Bluetooth: escribe el código en el buscador y pulsa Enter
@@ -403,6 +421,26 @@ const PuntoVenta = () => {
         </div>
       </div>
 
+
+      {noRegistrado && (
+        <div className="cat-fondo" onClick={cerrarNoRegistrado}>
+          <div className="cat-hoja" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Producto no registrado">
+            <h3 className="nr-titulo">Producto no registrado</h3>
+            <p className="texto-tenue">El código <strong className="nr-codigo">{noRegistrado}</strong> no está en el inventario.</p>
+            {["ti", "administrador"].includes(rol) ? (
+              <div className="nr-acciones">
+                <button className="btn btn--fantasma" onClick={cerrarNoRegistrado}>Ahora no</button>
+                <button className="btn btn--primario" onClick={registrarProducto}><FiPlus /> Agregar producto</button>
+              </div>
+            ) : (
+              <>
+                <p className="texto-tenue">Avisa a la administradora para que lo registre.</p>
+                <button className="btn btn--primario btn--bloque" onClick={cerrarNoRegistrado}>Entendido</button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
