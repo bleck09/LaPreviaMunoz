@@ -4,6 +4,7 @@ import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, Timestamp, incr
 import toast from "react-hot-toast";
 import { FiCamera, FiPlus, FiEdit2, FiTrash2, FiSearch, FiImage, FiUploadCloud, FiCheck, FiChevronLeft, FiChevronRight, FiX, FiTag, FiPackage, FiCopy } from "react-icons/fi";
 import { MdQrCodeScanner } from "react-icons/md";
+import { LuScanBarcode } from "react-icons/lu";
 import EscanerCodigo from "../../utils/EscanerCodigo";
 import { comprimirImagen, quitarFondo } from "../../utils/imagenes";
 import { useCategorias } from "../../utils/useCategorias";
@@ -12,6 +13,7 @@ import { TIPOS, TAMANOS, inferirTipo, claveFamilia, etiquetaVariante, coincideBu
 import "./Inventario.css";
 
 const FORM_VACIO = {
+  sinCodigo: false, // producto sin código de barras: se le crea uno interno
   tipo: "", // licor | cerveza | sinalcohol | cigarro | snack | otro (se elige al empezar)
   tamano: "", // Pequeña | Mediana | Grande (opcional)
   controlaStock: true,
@@ -207,8 +209,6 @@ const Inventario = () => {
       tamano: ""
     }));
     setPaso(1);
-    // Producto nuevo sin código todavía: se abre la cámara para escanearlo (o se salta si no tiene)
-    if (!editandoId && !form.codigoBarras) setEscaner("unidad");
   };
 
   // Otro tamaño del mismo producto (Fanta 500 ml → Fanta 2 L): copia lo común y deja vacío lo propio del tamaño
@@ -248,6 +248,7 @@ const Inventario = () => {
     setForm({
       ...FORM_VACIO,
       tipo: inferirTipo(producto),
+      sinCodigo: String(producto.codigoBarras || "").startsWith("LPM-"),
       tamano: producto.tamano || "",
       controlaStock: llevaStock(producto),
       nombre: producto.nombre || "",
@@ -333,7 +334,10 @@ const Inventario = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     // Sin código de barras: se asigna un código interno para que el producto igual se pueda buscar y escanear
-    const codigoBarras = form.codigoBarras.trim() || generarCodigoInterno(productos.map(p => p.codigoBarras));
+    const escrito = form.codigoBarras.trim();
+    const codigoBarras = form.sinCodigo
+      ? (escrito.startsWith("LPM-") ? escrito : generarCodigoInterno(productos.map(p => p.codigoBarras)))
+      : escrito || generarCodigoInterno(productos.map(p => p.codigoBarras));
     const codigoCaja = form.codigoCaja.trim();
 
     if (codigoBarras && codigoBarras === codigoCaja) {
@@ -531,8 +535,7 @@ const Inventario = () => {
       {escaner && <EscanerCodigo
           onDetect={alEscanear}
           onClose={() => setEscaner(null)}
-          mensaje={escaner === "unidad" && !editandoId ? "Escanea el código del producto" : ""}
-          extra={escaner === "unidad" && !editandoId && !form.codigoBarras ? { texto: "Sin código / escribirlo", accion: () => setEscaner(null) } : null}
+          mensaje={escaner === "nuevo" ? "Escanea el código del producto nuevo" : ""}
         />}
 
       {consejoFoto && (
@@ -607,6 +610,12 @@ const Inventario = () => {
                     </button>
                   ))}
                 </div>
+                <button type="button" className={`tipo-sincodigo ${form.sinCodigo ? "activo" : ""}`} aria-pressed={form.sinCodigo}
+                  onClick={() => setForm(prev => ({ ...prev, sinCodigo: !prev.sinCodigo }))}>
+                  <LuScanBarcode />
+                  <span><b>Producto sin código de barras</b><small>Coca, producto propio, suelto…</small></span>
+                  <i className="switch" />
+                </button>
                 <div className="modal-actions"><button type="button" className="btn btn--fantasma" onClick={cerrarModal}>Cancelar</button></div>
               </div>
             ) : (
@@ -618,6 +627,7 @@ const Inventario = () => {
                   <cfg.Icono /> {cfg.etiqueta} <small>cambiar</small>
                 </button>
               )}
+              {form.sinCodigo && <span className="tipo-actual tipo-actual--codigo"><LuScanBarcode /> Sin código</span>}
               <div className="pasos">
                 {PASOS.map((nombre, i) => (
                   <button type="button" key={nombre} className={`paso ${paso === i + 1 ? "activo" : ""} ${paso > i + 1 ? "hecho" : ""}`} onClick={() => irAPaso(i + 1)}>
@@ -663,6 +673,7 @@ const Inventario = () => {
                   )}
                 </div>
 
+                  {!form.sinCodigo && (
                   <div className="input-group">
                     <label>Código de barras <small>(opcional)</small></label>
                     <div className="campo-con-boton">
@@ -672,11 +683,8 @@ const Inventario = () => {
                         <MdQrCodeScanner size={22} />
                       </button>
                     </div>
-                    <p className="texto-ayuda">
-                      ¿No tiene código (Coca, producto propio, suelto)? Déjalo vacío y se crea un <strong>código interno</strong> solo.
-                      {" "}<button type="button" className="enlace" onClick={() => setForm(prev => ({ ...prev, codigoBarras: generarCodigoInterno(productos.map(x => x.codigoBarras)) }))}>Crear ahora</button>
-                    </p>
                   </div>
+                  )}
 
                   </div>
                 )}
