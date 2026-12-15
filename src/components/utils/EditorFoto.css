@@ -1,0 +1,47 @@
+/* Editor de foto a pantalla completa */
+.ef {
+  position: fixed; inset: 0; z-index: 2300; display: flex; flex-direction: column; gap: 10px;
+  padding: calc(10px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom));
+  background: radial-gradient(circle at 50% 30%, #161c30 0%, #070a12 70%);
+  overflow-y: auto; scrollbar-width: none;
+}
+.ef::-webkit-scrollbar { display: none; }
+.ef-top { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
+.ef-top h3 { margin: 0; font-size: 1.1rem; color: var(--text-main); }
+
+.ef-lienzo { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; min-height: 0; }
+.ef-marco {
+  position: relative; aspect-ratio: 3 / 4; border-radius: 14px; overflow: hidden;
+  width: min(100%, calc((100dvh - var(--reserva)) * 0.75));
+  max-width: 420px; border: 2px solid rgba(255,255,255,0.25);
+}
+.ef-marco canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.ef-marco--enc canvas { cursor: grab; }
+.ef-marco--enc canvas:active { cursor: grabbing; }
+.ef-marco--fondo { background-image: conic-gradient(#2a2f3a 25%, #1b1f29 0 50%, #2a2f3a 0 75%, #1b1f29 0); background-size: 18px 18px; }
+.ef-marco--fondo canvas { cursor: crosshair; }
+/* Guía de tercios para centrar el producto */
+.ef-guia { position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(to right, transparent calc(33.33% - .5px), rgba(255,255,255,.25) calc(33.33% - .5px) calc(33.33% + .5px), transparent calc(33.33% + .5px) calc(66.66% - .5px), rgba(255,255,255,.25) calc(66.66% - .5px) calc(66.66% + .5px), transparent calc(66.66% + .5px)),
+    linear-gradient(to bottom, transparent calc(33.33% - .5px), rgba(255,255,255,.25) calc(33.33% - .5px) calc(33.33% + .5px), transparent calc(33.33% + .5px) calc(66.66% - .5px), rgba(255,255,255,.25) calc(66.66% - .5px) calc(66.66% + .5px), transparent calc(66.66% + .5px)); }
+.ef-anillo { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.6); }
+.ef-anillo.quitar { border-color: #ff5470; }
+.ef-anillo.conservar { border-color: #39ff88; }
+
+.ef-panel { display: flex; flex-direction: column; gap: 10px; width: min(100%, 420px); margin: 0 auto; }
+.ef-ayuda { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; font-size: .82rem; color: var(--text-dim); text-align: center; }
+.ef-zoom { display: flex; align-items: center; gap: 8px; }
+.ef-zoom input[type=range] { flex: 1; min-width: 0; }
+.ef-check { display: flex; align-items: center; gap: 8px; font-size: .92rem; font-weight: 600; color: var(--text-main); cursor: pointer; }
+.ef-seg { display: flex; padding: 3px; background: rgba(255,255,255,0.06); border-radius: 999px; }
+.ef-seg button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 6px; border: 0; border-radius: 999px; background: none; color: var(--text-dim); font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; }
+.ef-seg button.activo { background: var(--rosa); color: #000; }
+.ef-fila { display: flex; gap: 12px; }
+.ef-fila label { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: .75rem; color: var(--text-dim); min-width: 0; }
+.ef-fila input[type=range] { width: 100%; }
+.ef-acciones { justify-content: space-between; }
+.ef-acciones .btn { flex: 1; }
+
+.ef-pie { display: flex; gap: 10px; width: min(100%, 420px); margin: 0 auto; }
+.ef-pie .btn { flex: 1; }

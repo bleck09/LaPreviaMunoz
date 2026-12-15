@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { db } from "../../../firebase";
 import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, Timestamp, increment } from "firebase/firestore";
 import toast from "react-hot-toast";
@@ -6,7 +6,8 @@ import { FiCamera, FiPlus, FiEdit2, FiTrash2, FiSearch, FiImage, FiUploadCloud, 
 import { MdQrCodeScanner } from "react-icons/md";
 import { LuScanBarcode } from "react-icons/lu";
 import EscanerCodigo from "../../utils/EscanerCodigo";
-import { comprimirImagen, quitarFondo } from "../../utils/imagenes";
+import { comprimirImagen } from "../../utils/imagenes";
+import EditorFoto from "../../utils/EditorFoto";
 import { useCategorias } from "../../utils/useCategorias";
 import { SelectorCategoria, GestorCategorias } from "../../utils/Categorias";
 import GuiaFoto from "../../utils/GuiaFoto";
@@ -69,17 +70,14 @@ const Inventario = () => {
   const [guardando, setGuardando] = useState(false);
   const [fotoArchivo, setFotoArchivo] = useState(null);
   const [fotoPreview, setFotoPreview] = useState(null);
-  const [sinFondo, setSinFondo] = useState(true);   // quitar fondo liso de la foto nueva
-  const [tolerancia, setTolerancia] = useState(45);
-  const [fotoFinal, setFotoFinal] = useState(null);  // foto ya procesada (data URL) lista para guardar
-  const [procesando, setProcesando] = useState(false);
+  const [fotoFinal, setFotoFinal] = useState(null);  // foto ya editada (data URL) lista para guardar
+  const [editorArchivo, setEditorArchivo] = useState(null); // foto que se está encuadrando y recortando
+  const cerrarEditor = useCallback(() => setEditorArchivo(null), []);
   const [paso, setPaso] = useState(1);
   const cuerpoPaso = useRef(null);
   const inputCamara = useRef(null);
   const inputGaleria = useRef(null);
   const [consejoFoto, setConsejoFoto] = useState(false); // guía animada antes de tomar la foto
-  const [fotoOriginal, setFotoOriginal] = useState(null); // foto tal como salió de la cámara
-  const [verOriginal, setVerOriginal] = useState(false);
   const tomarFoto = () => {
     if (localStorage.getItem("lpm_guia_foto") === "1") inputCamara.current?.click();
     else setConsejoFoto(true);
@@ -143,36 +141,18 @@ const Inventario = () => {
   const handleFileChange = (e) => {
     const file = e.target.files[0];
     if (file) {
-      setFotoArchivo(file);
-      const url = URL.createObjectURL(file);
-      setFotoOriginal(url);
-      setVerOriginal(false);
-      setFotoPreview(url);
+      setEditorArchivo(file); // se abre el editor: encuadre y fondo
     }
     e.target.value = ""; // permite volver a elegir la misma foto
   };
 
-  // Procesa la foto nueva (quita el fondo o solo la comprime) cada vez que cambia el archivo u opciones
-  const turno = useRef(0);
-  useEffect(() => {
-    if (!fotoArchivo) { setFotoFinal(null); return; }
-    const mio = ++turno.current;
-    setProcesando(true);
-    const t = setTimeout(async () => {
-      try {
-        const resultado = sinFondo ? await quitarFondo(fotoArchivo, tolerancia) : await comprimirImagen(fotoArchivo);
-        if (mio === turno.current) { setFotoFinal(resultado); setFotoPreview(resultado); }
-      } catch (err) {
-        if (mio === turno.current) {
-          toast.error(err.message || "No se pudo procesar la foto");
-          setFotoFinal(null);
-        }
-      } finally {
-        if (mio === turno.current) setProcesando(false);
-      }
-    }, 250);
-    return () => clearTimeout(t);
-  }, [fotoArchivo, sinFondo, tolerancia]);
+  // El editor devuelve la foto lista (WebP con transparencia o JPEG)
+  const fotoLista = (dataUrl) => {
+    setFotoArchivo(editorArchivo);
+    setFotoFinal(dataUrl);
+    setFotoPreview(dataUrl);
+    setEditorArchivo(null);
+  };
 
   // ==========================================
   // CÓDIGOS DE BARRAS
@@ -557,6 +537,8 @@ const Inventario = () => {
           mensaje={escaner === "nuevo" ? "Escanea el código del producto nuevo" : ""}
         />}
 
+      {editorArchivo && <EditorFoto archivo={editorArchivo} onListo={fotoLista} onCancelar={cerrarEditor} />}
+
       {consejoFoto && (
         <GuiaFoto onDone={(noMas) => {
           if (noMas) localStorage.setItem("lpm_guia_foto", "1");
@@ -648,7 +630,7 @@ const Inventario = () => {
                   <div className="foto-marco">
                     <label htmlFor="fotoInput" className="foto-label-box">
                       {fotoPreview ? (
-                        <img src={verOriginal && fotoOriginal ? fotoOriginal : fotoPreview} alt="Vista previa" className="foto-preview" />
+                        <img src={fotoPreview} alt="Vista previa" className="foto-preview" />
                       ) : (
                         <div className="foto-empty">
                           <FiUploadCloud size={40} />
@@ -657,6 +639,7 @@ const Inventario = () => {
                       )}
                     </label>
                     <button type="button" className="foto-ayuda" onClick={() => setConsejoFoto(true)} aria-label="Cómo tomar la foto" title="Cómo tomar la foto"><FiHelpCircle /></button>
+                    {fotoArchivo && <button type="button" className="foto-editar" onClick={() => setEditorArchivo(fotoArchivo)} aria-label="Editar foto" title="Encuadrar y quitar fondo"><FiEdit2 /></button>}
                   </div>
                   <input id="fotoInput" ref={inputGaleria} type="file" accept="image/*" onChange={handleFileChange} style={{ display: "none" }} />
                   <input ref={inputCamara} type="file" accept="image/*" capture="environment" onChange={handleFileChange} style={{ display: "none" }} />
@@ -664,27 +647,6 @@ const Inventario = () => {
                     <button type="button" className="btn btn--primario btn--chico" onClick={tomarFoto}><FiCamera /> Cámara</button>
                     <button type="button" className="btn btn--fantasma btn--chico" onClick={() => inputGaleria.current?.click()}><FiImage /> Galería</button>
                   </div>
-                  {fotoArchivo && sinFondo && fotoOriginal && (
-                    <div className="segmento" role="group" aria-label="Ver foto">
-                      <button type="button" className={!verOriginal ? "activo" : ""} onClick={() => setVerOriginal(false)}>Sin fondo</button>
-                      <button type="button" className={verOriginal ? "activo" : ""} onClick={() => setVerOriginal(true)}>Original</button>
-                    </div>
-                  )}
-                  {fotoArchivo && (
-                    <div className="foto-opciones">
-                      <label className="foto-check">
-                        <input type="checkbox" checked={sinFondo} onChange={(e) => setSinFondo(e.target.checked)} />
-                        Quitar el fondo de color liso
-                      </label>
-                      {sinFondo && (
-                        <label className="foto-tol">
-                          Sensibilidad
-                          <input type="range" min="10" max="120" value={tolerancia} onChange={(e) => setTolerancia(Number(e.target.value))} />
-                        </label>
-                      )}
-                      {procesando && <span className="texto-tenue">Procesando…</span>}
-                    </div>
-                  )}
                 </div>
 
                   {!form.sinCodigo && (

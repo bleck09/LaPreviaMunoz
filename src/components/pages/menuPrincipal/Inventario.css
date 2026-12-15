@@ -487,10 +487,6 @@ button.tipo-actual { cursor: pointer; }
 /* Vista previa vertical: las fotos de producto son de pie y se ven completas */
 .foto-label-box { height: auto; aspect-ratio: 3 / 4; width: min(100%, 300px); max-height: 58vh; margin: 0 auto; }
 .foto-preview { object-fit: contain; }
-.segmento { display: flex; width: min(100%, 300px); margin: 10px auto 0; padding: 3px; background: rgba(255,255,255,0.06); border-radius: 999px; }
-.segmento button { flex: 1; padding: 7px 10px; border: 0; border-radius: 999px; background: none; color: var(--text-dim); font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; }
-.segmento button.activo { background: var(--rosa); color: #000; }
-.foto-opciones { width: min(100%, 300px); margin-left: auto; margin-right: auto; }
 @media (max-width: 768px) { .foto-label-box { height: auto; } }
 
 /* Botones de foto compactos y ayuda sobre la vista previa */
@@ -503,3 +499,4 @@ button.tipo-actual { cursor: pointer; }
   backdrop-filter: blur(4px);
 }
 .foto-botones { grid-template-columns: 1fr 1fr; width: min(100%, 300px); margin: 10px auto 0; }
+.foto-editar { position: absolute; top: 8px; left: 8px; width: 32px; height: 32px; padding: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; color: #000; background: var(--rosa); border: 0; border-radius: 50%; }
