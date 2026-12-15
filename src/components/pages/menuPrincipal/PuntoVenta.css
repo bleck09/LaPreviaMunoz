@@ -542,7 +542,7 @@
 .btn-cerrar-cobro { display: none; background: transparent; border: none; color: var(--text-main); cursor: pointer; }
 
 @media (max-width: 900px) {
-  .pos-container { height: auto; padding-bottom: 84px; }
+  .pos-container { height: auto; padding-bottom: 96px; }
   .pos-catalog { max-height: none; overflow: visible; }
   .products-grid { overflow: visible; grid-template-columns: repeat(2, 1fr); gap: 10px; padding-right: 0; }
   .product-card { height: auto; min-height: 210px; }
@@ -556,8 +556,8 @@
     position: fixed;
     left: 12px;
     right: 12px;
-    bottom: 12px;
-    z-index: 900;
+    bottom: calc(84px + env(safe-area-inset-bottom)); /* encima de la barra inferior */
+    z-index: 950;
     justify-content: space-between;
     align-items: center;
     padding: 16px 20px;

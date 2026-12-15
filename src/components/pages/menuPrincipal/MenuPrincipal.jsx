@@ -1,21 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast, { Toaster } from "react-hot-toast";
 
 // Firebase
-import { auth, db, storage } from "../../../firebase";
+import { auth, db } from "../../../firebase";
 import { onAuthStateChanged, signOut } from "firebase/auth";
-import { doc, getDoc, updateDoc } from "firebase/firestore";
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { doc, getDoc } from "firebase/firestore";
 
-// Íconos Modernos para Licorería
-import { FiPieChart, FiMonitor, FiLogOut, FiMenu, FiX, FiCamera, FiChevronDown, FiChevronRight, FiShoppingCart, FiUsers } from "react-icons/fi";
+import { FiPieChart, FiLogOut, FiChevronDown, FiChevronRight, FiShoppingCart, FiUsers, FiSettings, FiLock, FiMoreHorizontal, FiUser, FiX } from "react-icons/fi";
 import { MdOutlineInventory, MdAttachMoney } from "react-icons/md";
-import { TbReceiptTax} from "react-icons/tb";
+import { TbReceiptTax } from "react-icons/tb";
 import { BsBoxSeam } from "react-icons/bs";
 
-// Componentes (Asegúrate de crear o renombrar estos archivos en tu carpeta)
-import Dashboard from './Dashboard'; 
+import Dashboard from './Dashboard';
 import Inventario from './Inventario';
 import PuntoVenta from './PuntoVenta';
 import Caja from './Caja';
@@ -23,233 +20,303 @@ import Cuentas from './Cuentas';
 import ListaCompras from './ListaCompras';
 import GastosYResultados from './GastosYResultados';
 import GestionUsuarios from './GestionUsuarios';
-
+import Configuracion from './Configuracion';
+import BloqueoHuella from './BloqueoHuella';
+import { huellaActiva, verificarHuella, marcarSesionOk, sesionOk, limpiarSesionOk } from '../../utils/biometria';
 import logo from '../../../assets/logo.svg';
 import './MenuPrincipal.css';
+import './BottomNav.css';
+
+// Minutos en segundo plano antes de volver a pedir la huella
+const MINUTOS_BLOQUEO = 5;
+
+const TODOS = ['ti', 'administrador', 'vendedor'];
+
+// Menú de La Previa Muñoz. Roles: ti (soporte), administrador (dueña), vendedor (atiende y cobra)
+const MENU = [
+  { id: 'venta', label: 'Vender', icon: <FiShoppingCart />, category: 'Operaciones', component: <PuntoVenta />, roles: TODOS },
+  { id: 'caja', label: 'Caja', icon: <MdAttachMoney />, category: 'Operaciones', component: <Caja />, roles: ['ti', 'administrador'] },
+  { id: 'cuentas', label: 'Cierre de Turno', icon: <TbReceiptTax />, category: 'Operaciones', component: <Cuentas />, roles: ['ti', 'administrador'] },
+
+  { id: 'dashboard', label: 'Resumen', icon: <FiPieChart />, category: 'Negocio', component: <Dashboard />, roles: ['ti', 'administrador'] },
+  { id: 'inventario', label: 'Productos', icon: <MdOutlineInventory />, category: 'Negocio', component: <Inventario />, roles: ['ti', 'administrador'] },
+  { id: 'listacompras', label: 'Pedidos', icon: <FiShoppingCart />, category: 'Negocio', component: <ListaCompras />, roles: ['ti', 'administrador'] },
+  { id: 'gastos', label: 'Gastos', icon: <BsBoxSeam />, category: 'Negocio', component: <GastosYResultados />, roles: ['ti', 'administrador'] },
+  { id: 'usuarios', label: 'Usuarios', icon: <FiUsers />, category: 'Negocio', component: <GestionUsuarios />, roles: ['ti'] },
+
+  { id: 'configuracion', label: 'Configuración', icon: <FiSettings />, category: 'Cuenta', component: <Configuracion />, roles: TODOS },
+];
+
+// Qué va a cada lado del botón central, en orden de preferencia
+const PREF_IZQUIERDA = ['dashboard', 'inventario', 'configuracion'];
+const PREF_DERECHA = ['gastos', 'configuracion'];
 
 const MenuPrincipal = () => {
   const navigate = useNavigate();
   const [role, setRole] = useState("");
   const [userName, setUserName] = useState("");
+  const [uid, setUid] = useState("");
   const [fotoPerfil, setFotoPerfil] = useState("");
   const [activeView, setActiveView] = useState("");
   const [cargando, setCargando] = useState(true);
-  const [subiendoFoto, setSubiendoFoto] = useState(false);
-  
-  // Controles de Menús Desplegables
-  const [menuAbierto, setMenuAbierto] = useState(false);
+  const [bloqueado, setBloqueado] = useState(false);
   const [perfilDesplegado, setPerfilDesplegado] = useState(false);
-  const [categoriasAbiertas, setCategoriasAbiertas] = useState({
-    'Operaciones': true,
-    'Negocio': true
-  });
-
-  // Menú de La Previa Muñoz. Roles: ti (soporte), administrador (dueña), vendedor (atiende y cobra)
-  const menuItems = [
-    // OPERACIONES
-    { id: 'venta', label: 'Vender', icon: <FiMonitor />, category: 'Operaciones', component: <PuntoVenta />, roles: ['ti', 'administrador', 'vendedor'] },
-    { id: 'caja', label: 'Caja', icon: <MdAttachMoney />, category: 'Operaciones', component: <Caja />, roles: ['ti', 'administrador'] },
-    { id: 'cuentas', label: 'Cierre de Turno', icon: <TbReceiptTax />, category: 'Operaciones', component: <Cuentas />, roles: ['ti', 'administrador'] },
-
-    // NEGOCIO (solo dueña y soporte)
-    { id: 'dashboard', label: 'Resumen', icon: <FiPieChart />, category: 'Negocio', component: <Dashboard />, roles: ['ti', 'administrador'] },
-    { id: 'inventario', label: 'Productos y Stock', icon: <MdOutlineInventory />, category: 'Negocio', component: <Inventario />, roles: ['ti', 'administrador'] },
-    { id: 'listacompras', label: 'Pedidos', icon: <FiShoppingCart />, category: 'Negocio', component: <ListaCompras />, roles: ['ti', 'administrador'] },
-    { id: 'gastos', label: 'Gastos', icon: <BsBoxSeam />, category: 'Negocio', component: <GastosYResultados />, roles: ['ti', 'administrador'] },
-    { id: 'usuarios', label: 'Usuarios', icon: <FiUsers />, category: 'Negocio', component: <GestionUsuarios />, roles: ['ti'] },
-  ];
+  const [masAbierto, setMasAbierto] = useState(false);
+  const [categoriasAbiertas, setCategoriasAbiertas] = useState({ 'Operaciones': true, 'Negocio': true, 'Cuenta': true });
+  const ocultoDesde = useRef(null);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        try {
-          const userDocRef = doc(db, "usuario", user.uid);
-          const userDocSnap = await getDoc(userDocRef);
-
-          if (userDocSnap.exists()) {
-            const data = userDocSnap.data();
-            if (data.estadoActivo === false) {
-              toast.error("Tu usuario está desactivado. Habla con el administrador.");
-              await signOut(auth);
-              navigate("/login");
-              return;
-            }
-            const rolSeguro = data.rol ? data.rol.toLowerCase() : "sin rol";
-            
-            setRole(rolSeguro);
-            setUserName(data.nombre || "Usuario Desconocido");
-            setFotoPerfil(data.fotoUrl || "https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?q=80&w=150"); // Foto por defecto premium
-
-            const allowed = menuItems.filter(item => item.roles.includes(rolSeguro));
-            if (allowed.length > 0) setActiveView(allowed[0].id);
-          } else {
-            toast.error("Tu usuario no tiene perfil asignado.");
-          }
-        } catch {
-          toast.error("Error de conexión con la base de datos.");
-        }
-      } else {
+      if (!user) {
         navigate("/login");
+        setCargando(false);
+        return;
+      }
+      try {
+        const userDocSnap = await getDoc(doc(db, "usuario", user.uid));
+        if (!userDocSnap.exists()) {
+          toast.error("Tu usuario no tiene perfil asignado.");
+        } else {
+          const data = userDocSnap.data();
+          if (data.estadoActivo === false) {
+            toast.error("Tu usuario está desactivado. Habla con el administrador.");
+            await signOut(auth);
+            navigate("/login");
+            return;
+          }
+          const rolSeguro = data.rol ? data.rol.toLowerCase() : "sin rol";
+          setRole(rolSeguro);
+          setUid(user.uid);
+          setUserName(data.nombre || "Usuario");
+          setFotoPerfil(data.fotoUrl || "");
+
+          const permitidos = MENU.filter(item => item.roles.includes(rolSeguro));
+          if (permitidos.length > 0) setActiveView(permitidos[0].id);
+
+          // Con huella activada, al abrir la app se pide antes de mostrar nada
+          if (huellaActiva(user.uid) && !sesionOk(user.uid)) setBloqueado(true);
+        }
+      } catch {
+        toast.error("Error de conexión con la base de datos.");
       }
       setCargando(false);
     });
-
     return () => unsubscribe();
   }, [navigate]);
 
-  const handleCambiarFoto = async (e) => {
-    const archivo = e.target.files[0];
-    if (!archivo) return;
-    setSubiendoFoto(true);
-    toast.loading("Actualizando perfil...", { id: "foto" });
+  // Vuelve a pedir la huella si la app estuvo varios minutos en segundo plano
+  useEffect(() => {
+    if (!uid) return;
+    const alCambiarVisibilidad = () => {
+      if (document.hidden) {
+        ocultoDesde.current = Date.now();
+      } else if (ocultoDesde.current && huellaActiva(uid)) {
+        const minutos = (Date.now() - ocultoDesde.current) / 60000;
+        if (minutos >= MINUTOS_BLOQUEO) {
+          limpiarSesionOk(uid);
+          setBloqueado(true);
+        }
+        ocultoDesde.current = null;
+      }
+    };
+    document.addEventListener("visibilitychange", alCambiarVisibilidad);
+    return () => document.removeEventListener("visibilitychange", alCambiarVisibilidad);
+  }, [uid]);
 
-    try {
-      const usuarioActivo = auth.currentUser;
-      const nombreUnico = `perfiles/${usuarioActivo.uid}_${Date.now()}_${archivo.name}`;
-      const storageRef = ref(storage, nombreUnico);
-      await uploadBytes(storageRef, archivo);
-      const urlDescarga = await getDownloadURL(storageRef);
-
-      await updateDoc(doc(db, "usuario", usuarioActivo.uid), { fotoUrl: urlDescarga });
-      setFotoPerfil(urlDescarga);
-      toast.success("Foto actualizada", { id: "foto" });
-      setPerfilDesplegado(false);
-    } catch  {
-      toast.error("Error al actualizar la foto.", { id: "foto" });
-    } finally {
-      setSubiendoFoto(false);
+  const verificar = async () => {
+    const ok = await verificarHuella(uid);
+    if (ok) {
+      marcarSesionOk(uid);
+      setBloqueado(false);
     }
+    return ok;
+  };
+
+  const bloquearAhora = () => {
+    limpiarSesionOk(uid);
+    setPerfilDesplegado(false);
+    setMasAbierto(false);
+    setBloqueado(true);
   };
 
   const handleLogout = async () => {
     try {
+      if (uid) limpiarSesionOk(uid);
       await signOut(auth);
-      localStorage.clear();
+      // Solo se borran los datos de sesión; la huella registrada en este dispositivo se conserva
+      localStorage.removeItem("userName");
+      localStorage.removeItem("userRole");
       navigate("/login");
     } catch (error) {
       console.error("Error al cerrar sesión:", error);
     }
   };
 
-  const toggleCategoria = (categoria) => {
-    setCategoriasAbiertas(prev => ({
-      ...prev,
-      [categoria]: !prev[categoria]
-    }));
+  const irA = (id) => {
+    setActiveView(id);
+    setMasAbierto(false);
+    setPerfilDesplegado(false);
   };
 
-  const allowedMenus = menuItems.filter(item => item.roles.includes(role));
-  const currentViewComponent = menuItems.find(item => item.id === activeView)?.component;
-  const groupedMenus = allowedMenus.reduce((acc, item) => {
-    if (!acc[item.category]) acc[item.category] = [];
-    acc[item.category].push(item);
+  const toggleCategoria = (categoria) =>
+    setCategoriasAbiertas(prev => ({ ...prev, [categoria]: !prev[categoria] }));
+
+  const permitidos = MENU.filter(item => item.roles.includes(role));
+  const vistaActual = MENU.find(item => item.id === activeView)?.component;
+  const agrupados = permitidos.reduce((acc, item) => {
+    (acc[item.category] = acc[item.category] || []).push(item);
     return acc;
   }, {});
 
-  if (cargando) return <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', background: 'var(--bg-dark)', color: 'var(--primary)' }}><h2>Iniciando sistema...</h2></div>;
+  // Barra inferior (celular): dos a la izquierda, botón Vender al centro, uno a la derecha y "Más"
+  const hay = (id) => permitidos.find(i => i.id === id);
+  const izquierda = PREF_IZQUIERDA.filter(hay).slice(0, 2).map(hay);
+  const usados = new Set(izquierda.map(i => i.id));
+  const derecha = PREF_DERECHA.filter(id => hay(id) && !usados.has(id)).slice(0, 1).map(hay);
+  [...izquierda, ...derecha].forEach(i => usados.add(i.id));
+  const enMas = permitidos.filter(i => i.id !== 'venta' && !usados.has(i.id));
+  const hayVender = Boolean(hay('venta'));
+  const conHuella = huellaActiva(uid);
+
+  const itemNav = (item) => (
+    <button key={item.id} className={`bn-item ${activeView === item.id ? 'activo' : ''}`} onClick={() => irA(item.id)}>
+      {item.icon}
+      <span>{item.label}</span>
+    </button>
+  );
+
+  if (cargando) {
+    return <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', background: 'var(--bg-dark)', color: 'var(--primary)' }}><h2>Iniciando sistema...</h2></div>;
+  }
 
   return (
     <div className="dashboard-container">
-      <Toaster position="top-right" toastOptions={{ style: { background: '#0A0E17', color: '#F0F4F8', border: '1px solid #00E5FF' } }} />
+      <Toaster position="top-center" toastOptions={{ style: { background: '#0A0E17', color: '#F0F4F8', border: '1px solid #00E5FF' } }} />
 
-      {/* Botón Celular */}
-      <button className="menu-toggle" onClick={() => setMenuAbierto(!menuAbierto)} style={{ background: 'transparent', border: 'none', color: 'var(--primary)', fontSize: '1.5rem', cursor: 'pointer', zIndex: 100 }}>
-        {menuAbierto ? <FiX /> : <FiMenu />}
-      </button>
+      {bloqueado && <BloqueoHuella nombre={userName} onVerificar={verificar} onSalir={handleLogout} />}
 
-      <aside className={`sidebar ${menuAbierto ? 'open' : ''}`} style={{ display: 'flex', flexDirection: 'column' }}>
-        
-        {/* LOGO LICORERÍA */}
+      {/* ============ MENÚ LATERAL (computadora) ============ */}
+      <aside className="sidebar" style={{ display: 'flex', flexDirection: 'column' }}>
         <div className="sidebar-header" style={{ padding: '20px 15px', textAlign: 'center' }}>
           <img src={logo} alt="Licorería La Previa Muñoz" style={{ width: '100%', maxWidth: 170 }} />
         </div>
 
-        {/* CONTENEDOR DEL PERFIL */}
         <div style={{ position: 'relative', margin: '0 15px 20px 15px' }}>
-          <div 
+          <div
             onClick={() => setPerfilDesplegado(!perfilDesplegado)}
-            style={{ background: perfilDesplegado ? 'rgba(0, 229, 255, 0.1)' : 'rgba(255,255,255,0.03)', padding: '12px', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', transition: 'all 0.3s ease', border: '1px solid var(--border-glass)' }}
+            style={{ background: perfilDesplegado ? 'rgba(0, 229, 255, 0.1)' : 'rgba(255,255,255,0.03)', padding: '12px', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', border: '1px solid var(--border-glass)' }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <img src={fotoPerfil} alt="Perfil" style={{ width: '42px', height: '42px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--primary)' }} />
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+              {fotoPerfil
+                ? <img src={fotoPerfil} alt="Perfil" style={{ width: 42, height: 42, borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--primary)' }} />
+                : <span style={{ width: 42, height: 42, borderRadius: '50%', border: '2px solid var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-dim)' }}><FiUser /></span>}
               <div style={{ overflow: 'hidden' }}>
                 <strong style={{ color: '#fff', display: 'block', fontSize: '0.95rem', whiteSpace: 'nowrap' }}>{userName}</strong>
                 <span style={{ color: 'var(--primary)', fontSize: '0.75rem', textTransform: 'uppercase', fontWeight: 'bold' }}>{role}</span>
               </div>
             </div>
-            <span style={{ color: 'var(--text-dim)' }}>
-              {perfilDesplegado ? <FiChevronDown /> : <FiChevronRight />}
-            </span>
+            <span style={{ color: 'var(--text-dim)' }}>{perfilDesplegado ? <FiChevronDown /> : <FiChevronRight />}</span>
           </div>
 
-          {/* MENU FLOTANTE PERFIL */}
           {perfilDesplegado && (
-            <div style={{ position: 'absolute', top: 'calc(100% + 8px)', left: 0, width: '100%', background: '#0A0E17', borderRadius: '10px', border: '1px solid var(--border-glass)', boxShadow: '0 10px 25px rgba(0,0,0,0.8)', zIndex: 50, overflow: 'hidden', backdropFilter: 'blur(10px)' }}>
-              
-              <label htmlFor="inputFotoPerfil" style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '14px 15px', color: 'var(--text-main)', cursor: 'pointer', fontSize: '0.9rem', borderBottom: '1px solid rgba(255,255,255,0.05)', transition: 'background 0.2s' }} onMouseOver={(e) => e.target.style.background = 'rgba(255,255,255,0.05)'} onMouseOut={(e) => e.target.style.background = 'transparent'}>
-                <FiCamera style={{ fontSize: '1.2rem', color: 'var(--primary)' }} />
-                {subiendoFoto ? "Actualizando..." : "Cambiar foto"}
-              </label>
-              <input id="inputFotoPerfil" type="file" accept="image/*" onChange={handleCambiarFoto} disabled={subiendoFoto} style={{ display: 'none' }} />
-              
-              <div onClick={handleLogout} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '14px 15px', color: '#ff4b4b', cursor: 'pointer', fontSize: '0.9rem', transition: 'background 0.2s' }} onMouseOver={(e) => e.target.style.background = 'rgba(255, 75, 75, 0.1)'} onMouseOut={(e) => e.target.style.background = 'transparent'}>
-                <FiLogOut style={{ fontSize: '1.2rem' }} />
-                Cerrar sesión
+            <div style={{ position: 'absolute', top: 'calc(100% + 8px)', left: 0, width: '100%', background: '#0A0E17', borderRadius: 10, border: '1px solid var(--border-glass)', boxShadow: '0 10px 25px rgba(0,0,0,0.8)', zIndex: 50, overflow: 'hidden' }}>
+              {conHuella && (
+                <div onClick={bloquearAhora} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 15px', color: 'var(--text-main)', cursor: 'pointer', fontSize: '0.9rem', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                  <FiLock style={{ fontSize: '1.2rem', color: 'var(--primary)' }} /> Bloquear
+                </div>
+              )}
+              <div onClick={handleLogout} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 15px', color: '#ff4b4b', cursor: 'pointer', fontSize: '0.9rem' }}>
+                <FiLogOut style={{ fontSize: '1.2rem' }} /> Cerrar sesión
               </div>
-
             </div>
           )}
         </div>
 
-        {/* NAVEGACIÓN TIPO ACORDEÓN */}
         <nav className="sidebar-nav" style={{ padding: '0 15px', flex: 1, overflowY: 'auto' }}>
-          {Object.entries(groupedMenus).map(([category, items]) => (
-            <div key={category} style={{ marginBottom: '15px' }}>
-              
-              <button 
+          {Object.entries(agrupados).map(([category, items]) => (
+            <div key={category} style={{ marginBottom: 15 }}>
+              <button
                 onClick={() => toggleCategoria(category)}
-                style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'transparent', border: 'none', color: 'var(--text-dim)', padding: '10px 5px', cursor: 'pointer', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1.5px', fontWeight: '600' }}
+                style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'transparent', border: 'none', color: 'var(--text-dim)', padding: '10px 5px', cursor: 'pointer', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1.5px', fontWeight: 600 }}
               >
                 {category}
                 <span>{categoriasAbiertas[category] ? <FiChevronDown /> : <FiChevronRight />}</span>
               </button>
 
               {categoriasAbiertas[category] && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', marginTop: '8px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginTop: 8 }}>
                   {items.map((item) => (
                     <button
                       key={item.id}
-                      onClick={() => { setActiveView(item.id); setMenuAbierto(false); }}
+                      onClick={() => irA(item.id)}
                       style={{
-                        display: 'flex', alignItems: 'center', gap: '12px', width: '100%', padding: '12px 15px',
+                        display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '12px 15px',
                         background: activeView === item.id ? 'rgba(0, 229, 255, 0.08)' : 'transparent',
                         color: activeView === item.id ? 'var(--primary)' : 'var(--text-main)',
-                        border: 'none', borderRadius: '10px', cursor: 'pointer', fontSize: '0.9rem', textAlign: 'left', transition: 'all 0.3s ease',
-                        fontWeight: activeView === item.id ? '600' : '400',
-                        borderLeft: activeView === item.id ? '4px solid var(--primary)' : '4px solid transparent',
-                        boxShadow: activeView === item.id ? 'inset 0 0 15px rgba(0, 229, 255, 0.05)' : 'none'
+                        border: 'none', borderRadius: 10, cursor: 'pointer', fontSize: '0.9rem', textAlign: 'left',
+                        fontWeight: activeView === item.id ? 600 : 400,
+                        borderLeft: activeView === item.id ? '4px solid var(--primary)' : '4px solid transparent'
                       }}
                     >
-                      <span style={{ fontSize: '1.3rem', filter: activeView === item.id ? 'drop-shadow(0 0 5px rgba(0, 229, 255, 0.5))' : 'none' }}>
-                        {item.icon}
-                      </span>
+                      <span style={{ fontSize: '1.3rem', display: 'flex' }}>{item.icon}</span>
                       {item.label}
                     </button>
                   ))}
                 </div>
               )}
-
             </div>
           ))}
         </nav>
       </aside>
 
-      {menuAbierto && <div className="sidebar-overlay" onClick={() => setMenuAbierto(false)}></div>}
-
-      {/* CONTENEDOR PRINCIPAL DONDE SE CARGAN LOS MÓDULOS */}
-      <main className="main-content" style={{ background: 'var(--bg-dark)', minHeight: '100vh', padding: '20px' }}>
-        {currentViewComponent ? currentViewComponent : <div style={{ color: 'var(--text-dim)', textAlign: 'center', padding: '4rem', fontSize: '1.2rem', background: 'var(--bg-card)', borderRadius: '15px', border: '1px solid var(--border-glass)' }}>No tienes módulos disponibles para tu rol</div>}
+      {/* ============ CONTENIDO ============ */}
+      <main className="main-content con-nav" style={{ background: 'var(--bg-dark)', minHeight: '100vh', padding: '20px' }}>
+        {vistaActual || <div style={{ color: 'var(--text-dim)', textAlign: 'center', padding: '4rem', fontSize: '1.1rem' }}>No tienes módulos disponibles para tu rol</div>}
       </main>
+
+      {/* ============ BARRA INFERIOR (celular) con botón central Vender ============ */}
+      <nav className="bn" aria-label="Navegación principal">
+        {[0, 1].map(i => izquierda[i] ? itemNav(izquierda[i]) : <span key={`vi${i}`} />)}
+
+        <div className="bn-centro">
+          {hayVender && (
+            <button className={`bn-fab ${activeView === 'venta' ? 'activo' : ''}`} onClick={() => irA('venta')} aria-label="Vender">
+              <FiShoppingCart size={30} />
+            </button>
+          )}
+          <span className={`bn-fab-texto ${activeView === 'venta' ? 'activo' : ''}`}>Vender</span>
+        </div>
+
+        {derecha[0] ? itemNav(derecha[0]) : <span />}
+        <button className={`bn-item ${masAbierto ? 'activo' : ''}`} onClick={() => setMasAbierto(true)}>
+          <FiMoreHorizontal />
+          <span>Más</span>
+        </button>
+      </nav>
+
+      {masAbierto && (
+        <div className="bn-sheet-fondo" onClick={() => setMasAbierto(false)}>
+          <div className="bn-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Más opciones">
+            <div className="bn-sheet-cabecera">
+              <div>
+                <strong>{userName}</strong>
+                <span>{role}</span>
+              </div>
+              <button onClick={() => setMasAbierto(false)} aria-label="Cerrar"><FiX size={22} /></button>
+            </div>
+
+            <div className="bn-sheet-lista">
+              {enMas.map(item => (
+                <button key={item.id} onClick={() => irA(item.id)}>
+                  {item.icon} {item.label}
+                </button>
+              ))}
+              {conHuella && <button onClick={bloquearAhora}><FiLock /> Bloquear ahora</button>}
+              <button className="peligro" onClick={handleLogout}><FiLogOut /> Cerrar sesión</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,0 +1,20 @@
+.bloqueo {
+  position: fixed; inset: 0; z-index: 3000;
+  background: radial-gradient(ellipse at top, #1a1030, #07070d 60%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px;
+  font-family: 'Montserrat', sans-serif; color: #f0f4f8;
+}
+.bloqueo-logo { width: min(55vw, 200px); margin-bottom: 8px; }
+.bloqueo-hola { margin: 0; font-size: 1.3rem; font-family: 'Playfair Display', serif; }
+.bloqueo-huella {
+  width: 132px; height: 132px; border-radius: 50%; border: 2px solid var(--primary); cursor: pointer;
+  background: rgba(0, 229, 255, 0.08); color: var(--primary);
+  display: flex; align-items: center; justify-content: center; margin: 10px 0 4px;
+  box-shadow: 0 0 40px rgba(0, 229, 255, 0.25); transition: transform 0.2s;
+}
+.bloqueo-huella:active { transform: scale(0.94); }
+.bloqueo-huella.probando { animation: latido 1.2s ease-in-out infinite; }
+@keyframes latido { 50% { box-shadow: 0 0 60px rgba(0, 229, 255, 0.55); transform: scale(1.04); } }
+.bloqueo-texto { margin: 0; color: var(--text-dim); font-size: 0.95rem; text-align: center; }
+.bloqueo-salir { margin-top: 18px; background: none; border: none; color: var(--text-dim); text-decoration: underline; font-size: 0.9rem; cursor: pointer; padding: 10px; }
+@media (prefers-reduced-motion: reduce) { .bloqueo-huella.probando { animation: none; } }

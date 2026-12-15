@@ -396,3 +396,17 @@
   .login-left-side { display: none; }
   .login-page-container { align-items: flex-start; }
 }
+
+
+/* Acceso rápido cuando ya hay una sesión guardada en este celular */
+.login-rapido { margin-bottom: 22px; }
+.login-rapido-boton {
+  width: 100%; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 16px;
+  border-radius: 16px; border: 1px solid var(--primary); background: rgba(0, 229, 255, 0.1); color: var(--primary);
+  cursor: pointer; font-family: inherit; text-align: left; box-shadow: 0 0 24px rgba(0, 229, 255, 0.18);
+}
+.login-rapido-boton:disabled { opacity: 0.6; }
+.login-rapido-boton strong { display: block; color: #fff; font-size: 1.05rem; }
+.login-rapido-boton small { color: var(--text-dim); font-size: 0.8rem; }
+.login-o { display: flex; align-items: center; gap: 12px; margin-top: 18px; color: var(--text-dim); font-size: 0.78rem; }
+.login-o::before, .login-o::after { content: ""; flex: 1; height: 1px; background: rgba(255, 255, 255, 0.1); }
