@@ -675,3 +675,27 @@
 .foto-grande-cerrar { position: absolute; top: 14px; right: 14px; }
 .foto-grande-pie { display: flex; flex-direction: column; align-items: center; color: #fff; }
 .foto-grande-pie small { color: var(--text-dim); }
+
+/* ===== Tarjeta de orden compacta ===== */
+.cart-prod { padding: 8px; gap: 6px; text-align: left; }
+.cart-prod-cab { display: flex; align-items: center; gap: 6px; }
+.cart-prod-cab b { flex: 1; min-width: 0; font-size: 0.85rem; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cart-prod-cab b small { color: var(--text-dim); font-weight: 500; font-size: 0.72rem; }
+.cart-prod-cab .btn-remove { flex-shrink: 0; background: rgba(255,75,75,0.1); border-radius: 8px; width: 28px; height: 28px; display: grid; place-items: center; }
+.cart-prod-foto { height: 84px; padding: 0; overflow: hidden; }
+.cart-prod-foto img { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); max-width: none; max-height: none; object-fit: contain; }
+.cart-prod-foto .lupa { width: 22px; height: 22px; font-size: 0.7rem; }
+.stock-badge { position: absolute; left: 6px; top: 6px; z-index: 1; padding: 2px 8px; border-radius: 8px; font-size: 0.68rem; font-weight: 700; background: rgba(0,0,0,0.6); color: #cfe; }
+.stock-badge.poco { background: rgba(255,193,7,0.2); color: #FFC857; }
+.stock-badge.agotado { background: rgba(255,75,75,0.25); color: #FF8A9A; }
+.cart-nivel { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; justify-items: initial; }
+.cart-nivel-info { align-items: flex-start; min-width: 0; }
+.cart-nivel-info span { font-size: 0.8rem; }
+.cart-nivel-info small { font-size: 0.68rem; }
+.cart-nivel .item-controls { width: auto; gap: 4px; padding: 2px 4px; }
+.cart-nivel .item-controls button { padding: 4px; font-size: 0.95rem; }
+.cart-nivel .item-controls button:disabled { opacity: 0.3; }
+.cart-nivel .item-controls span { font-size: 0.9rem; min-width: 18px; }
+.cart-prod .nivel-chips { justify-content: flex-start; }
+.cart-prod .nivel-chips .chip { padding: 4px 9px; font-size: 0.72rem; }
+.cart-prod-total { margin-top: auto; text-align: right; font-size: 0.95rem; }

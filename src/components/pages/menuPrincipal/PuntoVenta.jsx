@@ -430,26 +430,27 @@ const PuntoVenta = () => {
               const usados = lineas.map(l => l.tipo);
               const faltan = prod ? presentacionesDe(prod).filter(x => Number(x.precio) > 0 && !usados.includes(x.nombre)) : [];
               const subtotal = lineas.reduce((a, l) => a + l.precio * l.cantidad, 0);
+              const quedan = prod ? Number(prod.stockUnidades) - unidadesEnCarrito(prod.id) : 0; // unidades que aún se pueden agregar
               return (
                 <div key={lineas[0].id} className="cart-prod">
-                  <button className="btn-remove cart-prod-quitar" onClick={() => setCarrito(carrito.filter(l => l.id !== lineas[0].id))} aria-label="Quitar producto"><FiTrash2 /></button>
+                  <div className="cart-prod-cab">
+                    <b title={nombre}>{nombre}{detalle && <small> {detalle}</small>}</b>
+                    <button className="btn-remove" onClick={() => setCarrito(carrito.filter(l => l.id !== lineas[0].id))} aria-label="Quitar producto"><FiTrash2 /></button>
+                  </div>
                   <button type="button" className="cart-prod-foto" onClick={() => foto && setFotoGrande({ foto, nombre, detalle })} aria-label="Ver foto grande">
                     {foto ? <><img src={foto} alt={nombre} /><span className="lupa"><FiMaximize2 /></span></> : <FiImage />}
+                    {llevaStock(prod) && <span className={`stock-badge ${quedan <= 0 ? "agotado" : quedan <= Number(prod.stockMinimo ?? 5) ? "poco" : ""}`}>{quedan <= 0 ? "Sin más stock" : `Quedan ${quedan}`}</span>}
                   </button>
-                  <div className="cart-prod-titulo">
-                    <b>{nombre}</b>
-                    {detalle && <small>{detalle}</small>}
-                  </div>
                   {lineas.map(l => (
                     <div key={l.key} className="cart-nivel">
                       <div className="cart-nivel-info">
                         <span>{l.tipo}</span>
-                        <small>Bs {l.precio.toFixed(2)}{l.factor > 1 && ` · ${l.factor} unid.`}</small>
+                        <small>Bs {l.precio.toFixed(2)}{l.factor > 1 && ` · ${l.factor}u`}</small>
                       </div>
                       <div className="item-controls">
                         <button onClick={() => modificarCantidad(l.key, -1)} aria-label={`Menos ${l.tipo}`}><FiMinus /></button>
                         <span>{l.cantidad}</span>
-                        <button onClick={() => modificarCantidad(l.key, 1)} aria-label={`Más ${l.tipo}`}><FiPlus /></button>
+                        <button onClick={() => modificarCantidad(l.key, 1)} disabled={llevaStock(prod) && quedan < l.factor} aria-label={`Más ${l.tipo}`}><FiPlus /></button>
                       </div>
                     </div>
                   ))}
