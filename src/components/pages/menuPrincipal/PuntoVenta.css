@@ -723,3 +723,24 @@
 .vc-precio:active:not(:disabled) { transform: scale(0.97); }
 .vc-precio:disabled { opacity: 0.35; cursor: not-allowed; }
 .vc-sin { color: var(--text-dim); font-size: 0.72rem; text-align: center; }
+
+/* Catálogo: encabezado con volver, precios sin cortarse */
+.catalog-titulo { display: flex; align-items: center; gap: 10px; }
+.catalog-titulo h2 { flex: 1; margin: 0 !important; }
+.vc-precio { flex-direction: column; align-items: flex-start; gap: 0; }
+.vc-precio span { color: #c4d2e0; font-size: 0.66rem; }
+.vc-precio b { font-size: 0.86rem; white-space: nowrap; }
+
+/* Detalle de la venta y comprobante */
+.cobro-lista { max-height: 28vh; overflow-y: auto; border: 1px dashed rgba(255,255,255,0.15); border-radius: 12px; padding: 6px 10px; scrollbar-width: none; }
+.cobro-linea { display: flex; gap: 8px; align-items: baseline; padding: 5px 0; font-size: 0.88rem; color: #fff; }
+.cobro-linea + .cobro-linea { border-top: 1px solid rgba(255,255,255,0.06); }
+.cl-cant { color: var(--primary); font-weight: 800; min-width: 28px; }
+.cl-nombre { flex: 1; min-width: 0; } .cl-nombre small { color: var(--text-dim); margin-left: 4px; }
+.cl-sub { font-weight: 700; white-space: nowrap; }
+.recibo-ok { display: flex; flex-direction: column; align-items: center; gap: 2px; color: #3DDC97; }
+.recibo-ok h3 { margin: 4px 0 0; color: #fff; } .recibo-ok small { color: var(--text-dim); }
+.recibo-lista { max-height: 34vh; }
+.recibo-totales { display: flex; flex-direction: column; gap: 4px; }
+.recibo-totales div { display: flex; justify-content: space-between; color: var(--text-dim); }
+.recibo-totales div:first-child b { color: var(--primary); font-size: 1.3rem; } .recibo-totales b { color: #fff; }

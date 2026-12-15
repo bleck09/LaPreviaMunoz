@@ -2,10 +2,11 @@ import React, { useState, useEffect, useRef } from "react";
 import { auth, db } from "../../../firebase";
 import { collection, getDocs, getDoc, doc, writeBatch, increment, Timestamp } from "firebase/firestore";
 import toast from "react-hot-toast";
-import { FiSearch, FiShoppingCart, FiTrash2, FiPlus, FiMinus, FiCheckCircle, FiImage, FiCamera, FiCameraOff, FiX, FiMaximize2 } from "react-icons/fi";
+import { FiSearch, FiShoppingCart, FiTrash2, FiPlus, FiMinus, FiCheckCircle, FiImage, FiCamera, FiCameraOff, FiX, FiMaximize2, FiChevronLeft, FiPrinter } from "react-icons/fi";
 import { BsQrCode, BsCashStack } from "react-icons/bs";
 import { MdQrCodeScanner } from "react-icons/md";
 import { confirmar } from "../../utils/Confirmar";
+import { imprimirRecibo } from "../../utils/recibo";
 import EscanerCodigo from "../../utils/EscanerCodigo";
 import { agruparProductos, coincideBusqueda, etiquetaVariante, llevaStock, presentacionesDe } from "../../utils/productos";
 import "./PuntoVenta.css";
@@ -37,6 +38,7 @@ const PuntoVenta = () => {
   const [ultimoEscaneado, setUltimoEscaneado] = useState("");
   const [ultimoItem, setUltimoItem] = useState(null); // lo último que se escaneó: foto, nombre y presentación
   const [fotoGrande, setFotoGrande] = useState(null); // { foto, nombre, detalle }: para que el cliente confirme cuál es
+  const [recibo, setRecibo] = useState(null); // comprobante de la última venta
   const [verCobro, setVerCobro] = useState(false); // hoja aparte para cobrar
   const [verCatalogo, setVerCatalogo] = useState(false); // en celular el catálogo es una hoja aparte
   const alternarCamara = () => {
@@ -260,7 +262,17 @@ const PuntoVenta = () => {
       });
 
       await batch.commit();
-      toast.success("Venta registrada 🥃");
+      setRecibo({
+        numero: ventaRef.id.slice(-6).toUpperCase(),
+        fecha: new Date(),
+        items: carrito.map(l => ({ nombre: l.nombre, presentacion: l.presentacion, tipo: l.tipo, cantidad: l.cantidad, precio: l.precio })),
+        total: totalVenta,
+        metodo: metodoPago,
+        efectivo: usaEfectivo ? efectivoRecibido : 0,
+        qr: metodoPago === "QR" ? totalVenta : metodoPago === "Mixto" ? qrMixto : 0,
+        cambio: usaEfectivo && cambio > 0 ? cambio : 0,
+        vendedor: vendedor || auth.currentUser?.email || "Vendedor"
+      });
 
       setProductos(productos.map(p => (
         porProducto[p.id] && llevaStock(p) ? { ...p, stockUnidades: Number(p.stockUnidades) - porProducto[p.id] } : p
@@ -321,6 +333,7 @@ const PuntoVenta = () => {
       <div className={`pos-catalog ${verCatalogo ? "abierto" : ""}`}>
         <div className="catalog-header">
           <div className="catalog-titulo">
+            <button type="button" className="btn btn--fantasma btn--icono solo-movil" onClick={() => setVerCatalogo(false)} aria-label="Volver a la orden"><FiChevronLeft size={22} /></button>
             <h2>Vender</h2>
             <button className="btn btn--primario btn--chico solo-movil" onClick={() => setVerCatalogo(false)}>
               <FiCheckCircle /> Listo ({cantidadItems})
@@ -465,8 +478,17 @@ const PuntoVenta = () => {
               <h3>Cobrar</h3>
               <button type="button" className="btn btn--fantasma btn--icono" onClick={() => setVerCobro(false)} aria-label="Cerrar"><FiX /></button>
             </div>
+            <div className="cobro-lista" aria-label="Detalle de la venta">
+              {carrito.map(l => (
+                <div key={l.key} className="cobro-linea">
+                  <span className="cl-cant">{l.cantidad}×</span>
+                  <span className="cl-nombre">{l.nombre} <small>{l.tipo}</small></span>
+                  <span className="cl-sub">Bs {(l.precio * l.cantidad).toFixed(2)}</span>
+                </div>
+              ))}
+            </div>
             <div className="cobro-total">
-              <span>{cantidadItems} {cantidadItems === 1 ? "producto" : "productos"}</span>
+              <span>{cantidadItems} {cantidadItems === 1 ? "producto" : "productos"} · total a cobrar</span>
               <strong>Bs {totalVenta.toFixed(2)}</strong>
             </div>
           <div className="payment-methods">
@@ -515,6 +537,30 @@ const PuntoVenta = () => {
           <button className="btn-checkout" disabled={!pagoValido || procesando} onClick={confirmarVenta}>
             {procesando ? "Procesando..." : <><FiCheckCircle size={20} /> CONFIRMAR VENTA</>}
           </button>
+          </div>
+        </div>
+      )}
+
+      {recibo && (
+        <div className="cobro-fondo" role="dialog" aria-label="Venta registrada">
+          <div className="cobro-hoja">
+            <div className="recibo-ok"><FiCheckCircle size={34} /><h3>Venta registrada</h3><small>Comprobante {recibo.numero}</small></div>
+            <div className="cobro-lista recibo-lista">
+              {recibo.items.map((i, k) => (
+                <div key={k} className="cobro-linea">
+                  <span className="cl-cant">{i.cantidad}×</span>
+                  <span className="cl-nombre">{i.nombre} <small>{i.tipo}</small></span>
+                  <span className="cl-sub">Bs {(i.precio * i.cantidad).toFixed(2)}</span>
+                </div>
+              ))}
+            </div>
+            <div className="recibo-totales">
+              <div><span>Total</span><b>Bs {recibo.total.toFixed(2)}</b></div>
+              <div><span>Pago</span><b>{recibo.metodo}</b></div>
+              {recibo.cambio > 0 && <div><span>Cambio</span><b>Bs {recibo.cambio.toFixed(2)}</b></div>}
+            </div>
+            <button type="button" className="btn btn--fantasma btn--bloque" onClick={() => imprimirRecibo(recibo)}><FiPrinter /> Imprimir / guardar PDF</button>
+            <button type="button" className="btn-checkout" onClick={() => setRecibo(null)}>NUEVA VENTA</button>
           </div>
         </div>
       )}
