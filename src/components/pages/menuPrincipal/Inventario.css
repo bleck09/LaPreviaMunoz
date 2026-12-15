@@ -584,3 +584,14 @@ button.tipo-actual { cursor: pointer; }
 .acc-lista button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; font-family: inherit; font-size: 1rem; color: #fff; background: rgba(255,255,255,0.05); border: 1px solid var(--border-glass); border-radius: 12px; cursor: pointer; }
 .acc-lista button svg { font-size: 1.2rem; color: var(--primary); }
 .acc-lista .acc-peligro { color: #FF8A9A; } .acc-lista .acc-peligro svg { color: #FF5C7A; }
+
+.pc-cab { display: flex; align-items: center; gap: 4px; }
+.pc-cab .pc-nombre { flex: 1; min-height: 0; -webkit-line-clamp: 1; white-space: nowrap; display: block; text-overflow: ellipsis; }
+.pc-cab .pc-mas { position: static; flex-shrink: 0; width: 20px; height: 20px; padding: 2px; color: var(--text-dim); background: none; }
+.pc-lupa { position: absolute; right: 4px; bottom: 4px; width: 24px; height: 24px; border-radius: 50%; border: 0; display: grid; place-items: center; background: rgba(0,0,0,0.6); color: #fff; font-size: 0.75rem; cursor: pointer; }
+.pc-stock { font-size: 0.64rem; }
+.foto-grande-fondo { position: fixed; inset: 0; z-index: 3000; background: rgba(3,6,12,0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; }
+.foto-grande-fondo img { max-width: 100%; max-height: 72vh; object-fit: contain; border-radius: 16px; background: radial-gradient(circle at 50% 40%, rgba(255,255,255,0.12), rgba(255,255,255,0.02) 70%); }
+.foto-grande-cerrar { position: absolute; top: 14px; right: 14px; }
+.foto-grande-pie { display: flex; flex-direction: column; align-items: center; color: #fff; }
+.foto-grande-pie small { color: var(--text-dim); }

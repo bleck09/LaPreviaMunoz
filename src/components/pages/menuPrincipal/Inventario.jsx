@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { db } from "../../../firebase";
 import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, Timestamp, increment } from "firebase/firestore";
 import toast from "react-hot-toast";
-import { FiCamera, FiPlus, FiEdit2, FiTrash2, FiSearch, FiImage, FiUploadCloud, FiCheck, FiChevronLeft, FiChevronRight, FiX, FiTag, FiPackage, FiCopy, FiHelpCircle, FiMoreVertical } from "react-icons/fi";
+import { FiCamera, FiPlus, FiEdit2, FiTrash2, FiSearch, FiImage, FiUploadCloud, FiCheck, FiChevronLeft, FiChevronRight, FiX, FiTag, FiPackage, FiCopy, FiHelpCircle, FiMoreVertical, FiMaximize2 } from "react-icons/fi";
 import { MdQrCodeScanner } from "react-icons/md";
 import { LuScanBarcode } from "react-icons/lu";
 import EscanerCodigo from "../../utils/EscanerCodigo";
@@ -56,6 +56,7 @@ const Inventario = () => {
   const [productos, setProductos] = useState([]);
   const [busqueda, setBusqueda] = useState("");
   const [filtroStock, setFiltroStock] = useState("todos"); // todos | bajo | agotado
+  const [fotoGrande, setFotoGrande] = useState(null);
   const [menuProd, setMenuProd] = useState(null); // producto con el menú de acciones abierto
   const [cargando, setCargando] = useState(true);
 
@@ -463,16 +464,23 @@ const Inventario = () => {
     const precios = presentacionesDe(p).filter(x => Number(x.precio) > 0);
     const principal = precios[0];
     return (
-      <button type="button" key={p.id} className={`pc-card pc-${est}`} onClick={() => setMenuProd(p)} aria-label={`Opciones de ${p.nombre}`}>
-        <span className="pc-foto">
+      <div key={p.id} className={`pc-card pc-${est}`} onClick={() => setMenuProd(p)} role="button" tabIndex={0} aria-label={`Opciones de ${p.nombre}`}
+        onKeyDown={(e) => { if (e.key === "Enter") setMenuProd(p); }}>
+        <div className="pc-cab">
+          <strong className="pc-nombre">{enGrupo ? etiquetaVariante(p) : `${p.marca ? `${p.marca} ` : ""}${p.nombre}`}</strong>
+          <FiMoreVertical className="pc-mas" />
+        </div>
+        <div className="pc-foto">
           {p.fotoUrl ? <img src={p.fotoUrl} alt="" /> : <FiImage />}
-          <span className={`pc-stock pc-stock--${est}`}>{est === "libre" ? "∞" : est === "agotado" ? "Agotado" : p.stockUnidades}</span>
-          <span className="pc-mas"><FiMoreVertical /></span>
-        </span>
-        <strong className="pc-nombre">{enGrupo ? etiquetaVariante(p) : `${p.marca ? `${p.marca} ` : ""}${p.nombre}`}</strong>
+          <span className={`pc-stock pc-stock--${est}`}>{est === "libre" ? "Sin límite" : est === "agotado" ? "Agotado" : `Stock ${p.stockUnidades}`}</span>
+          {p.fotoUrl && (
+            <button type="button" className="pc-lupa" aria-label="Ver foto grande"
+              onClick={(e) => { e.stopPropagation(); setFotoGrande({ foto: p.fotoUrl, nombre: [p.marca, p.nombre].filter(Boolean).join(" "), detalle: [p.tamano, p.presentacion].filter(Boolean).join(" · ") }); }}><FiMaximize2 /></button>
+          )}
+        </div>
         <span className="pc-precio">{principal ? `${principal.nombre !== "Unidad" ? `${principal.nombre} ` : ""}Bs ${Number(principal.precio).toFixed(2)}` : "Sin precio"}</span>
         {precios.length > 1 && <span className="pc-otros">+{precios.length - 1} presentación{precios.length > 2 ? "es" : ""}</span>}
-      </button>
+      </div>
     );
   };
 
@@ -541,6 +549,14 @@ const Inventario = () => {
           onClose={() => setEscaner(null)}
           mensaje={escaner === "nuevo" ? "Escanea el código del producto nuevo" : ""}
         />}
+
+      {fotoGrande && (
+        <div className="foto-grande-fondo" onClick={() => setFotoGrande(null)} role="dialog" aria-label="Foto del producto">
+          <button type="button" className="btn btn--fantasma btn--icono foto-grande-cerrar" onClick={() => setFotoGrande(null)} aria-label="Cerrar"><FiX /></button>
+          <img src={fotoGrande.foto} alt={fotoGrande.nombre} onClick={(e) => e.stopPropagation()} />
+          <div className="foto-grande-pie"><b>{fotoGrande.nombre}</b>{fotoGrande.detalle && <small>{fotoGrande.detalle}</small>}</div>
+        </div>
+      )}
 
       {menuProd && (
         <div className="cat-fondo" onClick={() => setMenuProd(null)}>

@@ -685,9 +685,9 @@
 .cart-prod-foto { height: 84px; padding: 0; overflow: hidden; }
 .cart-prod-foto img { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); max-width: none; max-height: none; object-fit: contain; }
 .cart-prod-foto .lupa { width: 22px; height: 22px; font-size: 0.7rem; }
-.stock-badge { position: absolute; left: 6px; top: 6px; z-index: 1; padding: 2px 8px; border-radius: 8px; font-size: 0.68rem; font-weight: 700; background: rgba(0,0,0,0.6); color: #cfe; }
-.stock-badge.poco { background: rgba(255,193,7,0.2); color: #FFC857; }
-.stock-badge.agotado { background: rgba(255,75,75,0.25); color: #FF8A9A; }
+.cp-stock { position: absolute; left: 6px; top: 6px; z-index: 1; padding: 2px 8px; border-radius: 8px; font-size: 0.68rem; font-weight: 700; background: rgba(0,0,0,0.6); color: #cfe; }
+.cp-stock.poco { background: rgba(255,193,7,0.2); color: #FFC857; }
+.cp-stock.agotado { background: rgba(255,75,75,0.25); color: #FF8A9A; }
 .cart-nivel { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; justify-items: initial; }
 .cart-nivel-info { align-items: flex-start; min-width: 0; }
 .cart-nivel-info span { font-size: 0.8rem; }

@@ -449,7 +449,7 @@ const PuntoVenta = () => {
                   </div>
                   <button type="button" className="cart-prod-foto" onClick={() => foto && setFotoGrande({ foto, nombre, detalle })} aria-label="Ver foto grande">
                     {foto ? <><img src={foto} alt={nombre} /><span className="lupa"><FiMaximize2 /></span></> : <FiImage />}
-                    {llevaStock(prod) && <span className={`stock-badge ${quedan <= 0 ? "agotado" : quedan <= Number(prod.stockMinimo ?? 5) ? "poco" : ""}`}>{quedan <= 0 ? "Sin más stock" : `Quedan ${quedan}`}</span>}
+                    {llevaStock(prod) && <span className={`cp-stock ${quedan <= 0 ? "agotado" : quedan <= Number(prod.stockMinimo ?? 5) ? "poco" : ""}`}>{quedan <= 0 ? "Sin más stock" : `Quedan ${quedan}`}</span>}
                   </button>
                   {lineas.map(l => (
                     <div key={l.key} className="cart-nivel">
