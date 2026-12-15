@@ -6,19 +6,19 @@ import { LuWine, LuBeer, LuCupSoda, LuCigarette, LuCandy, LuSparkles } from "rea
 export const TIPOS = {
   licor: {
     etiqueta: "Licor / Vino", Icono: LuWine, ejemplo: "whisky, ron, singani, vino",
-    medida: "volumen", unidad: "ml", envases: ["Botella", "Otro"], envase: "Botella",
+    medida: "volumen", unidad: "ml", envases: ["Botella", "Botellín", "Garrafa", "Tetra Pak", "Lata", "Otro"], envase: "Botella",
     paquetes: ["Caja", "Pack"], paquete: "Caja", comunes: [6, 12], categoria: "Licores",
     tamanos: false, ejemploNombre: "Ej. Abuelo Añejo"
   },
   cerveza: {
     etiqueta: "Cerveza", Icono: LuBeer, ejemplo: "Paceña, Huari, Corona",
-    medida: "volumen", unidad: "ml", envases: ["Botella", "Lata", "Botellín", "Otro"], envase: "Botella",
+    medida: "volumen", unidad: "ml", envases: ["Botella", "Lata", "Botellín", "Barril", "Otro"], envase: "Botella",
     paquetes: ["Caja", "Cartón", "Bandeja", "Pack"], paquete: "Caja", comunes: [12, 6, 24], categoria: "Cervezas",
     tamanos: true, ejemploNombre: "Ej. Paceña"
   },
   sinalcohol: {
     etiqueta: "Sin alcohol", Icono: LuCupSoda, ejemplo: "Coca, Fanta, agua, jugo",
-    medida: "volumen", unidad: "ml", envases: ["Botella", "Lata", "Bolsa", "Otro"], envase: "Botella",
+    medida: "volumen", unidad: "ml", envases: ["Botella", "Lata", "Botellín", "Garrafón", "Tetra Pak", "Bolsa", "Otro"], envase: "Botella",
     paquetes: ["Caja", "Pack", "Bandeja", "Paquete"], paquete: "Pack", comunes: [6, 12, 24], categoria: "",
     tamanos: true, ejemploNombre: "Ej. Fanta"
   },
@@ -30,7 +30,7 @@ export const TIPOS = {
   },
   snack: {
     etiqueta: "Snacks / Dulces", Icono: LuCandy, ejemplo: "papas, chicles, galletas",
-    medida: "opcional", unidad: "g", envases: [], envase: "",
+    medida: "opcional", unidad: "g", envases: ["Bolsa", "Paquete", "Caja", "Lata", "Otro"], envase: "",
     paquetes: ["Caja", "Paquete", "Bolsa"], paquete: "Caja", comunes: [6, 12, 24], categoria: "Snacks",
     tamanos: false, ejemploNombre: "Ej. Papas Lays"
   },

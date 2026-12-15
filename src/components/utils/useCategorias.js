@@ -6,12 +6,16 @@ import { collection, getDocs, addDoc, deleteDoc, doc, query, where, writeBatch }
 // Si la regla de Firestore aún no existe, se usan las básicas y se avisa al intentar crear.
 export const CATEGORIAS_BASE = ["Licores", "Vinos", "Cervezas", "Singani", "Whisky", "Ron", "Vodka", "Snacks", "Otros"];
 
+// Se lee una sola vez por sesión: abrir el formulario no vuelve a pedir todas las categorías
+let CACHE = null;
+
 export const useCategorias = () => {
   const [categorias, setCategorias] = useState([]); // [{id, nombre}]
   const [sinPermiso, setSinPermiso] = useState(false);
   const [cargando, setCargando] = useState(true);
 
   const cargar = useCallback(async () => {
+    if (CACHE) { setCategorias(CACHE); setCargando(false); return; }
     setCargando(true);
     try {
       const snap = await getDocs(collection(db, "categorias"));
@@ -37,6 +41,7 @@ export const useCategorias = () => {
   }, []);
 
   useEffect(() => { cargar(); }, [cargar]);
+  useEffect(() => { if (!sinPermiso && categorias.length) CACHE = categorias; }, [categorias, sinPermiso]);
 
   const crear = async (nombre) => {
     const limpio = nombre.trim();

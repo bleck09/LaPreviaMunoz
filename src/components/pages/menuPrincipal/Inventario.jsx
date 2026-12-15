@@ -25,7 +25,8 @@ const FORM_VACIO = {
   categoria: "",
   contenido: "", // número: 750, 1, 355...
   unidadMedida: "ml", // ml, L, cl, g, kg
-  envase: "Botella", // Botella, Lata, Botellín...
+  envase: "Botella", // uno de la lista del tipo, o "Otro" + texto libre
+  envaseOtro: "", // nombre del envase cuando eliges "Otro"
   tipoPaquete: "Caja", // Caja, Pack, Bandeja...
   stockModo: "unidades", // el stock inicial se escribe en unidades o en paquetes
   codigoBarras: "", // código de la unidad
@@ -232,7 +233,11 @@ const Inventario = () => {
       marca: p.marca || "",
       categoria: p.categoria || "",
       unidadMedida: p.unidadMedida || "ml",
-      envase: p.envase || "",
+      ...(() => {
+        const lista = TIPOS[inferirTipo(p)].envases;
+        const e = p.envase || "";
+        return !e || lista.includes(e) || !lista.length ? { envase: e, envaseOtro: "" } : { envase: "Otro", envaseOtro: e };
+      })(),
       tipoPaquete: p.tipoPaquete || "Caja",
       unidadesPaquete: String(p.unidadesPaquete || 1),
       margen: String(p.margen ?? 20),
@@ -265,7 +270,11 @@ const Inventario = () => {
       categoria: producto.categoria || "",
       marca: producto.marca || "",
       ...(producto.contenido ? { contenido: String(producto.contenido), unidadMedida: producto.unidadMedida || "ml" } : parsearContenido(producto.presentacion)),
-      envase: producto.envase ?? "Botella",
+      ...(() => {
+        const lista = TIPOS[inferirTipo(producto)].envases;
+        const e = producto.envase ?? "Botella";
+        return !e || lista.includes(e) || !lista.length ? { envase: e, envaseOtro: "" } : { envase: "Otro", envaseOtro: e };
+      })(),
       tipoPaquete: producto.tipoPaquete || "Caja",
       codigoBarras: producto.codigoBarras || "",
       codigoCaja: producto.codigoCaja || "",
@@ -380,7 +389,7 @@ const Inventario = () => {
         controlaStock: conStock,
         contenido: tieneMedida ? parseFloat(form.contenido) : 0,
         unidadMedida: tieneMedida ? form.unidadMedida : "",
-        envase: form.envase,
+        envase: form.envase === "Otro" ? (form.envaseOtro.trim() || "Otro") : form.envase,
         tipoPaquete: form.tipoPaquete,
         presentacion: tieneMedida ? `${parseFloat(form.contenido)} ${form.unidadMedida}` : "",
         codigoBarras,
@@ -749,6 +758,10 @@ const Inventario = () => {
                             <button type="button" key={e} className={`chip ${form.envase === e ? "chip--activo" : ""}`} onClick={() => setForm(prev => ({ ...prev, envase: e }))}>{e}</button>
                           ))}
                         </div>
+                        {form.envase === "Otro" && (
+                          <input className="input" type="text" maxLength={24} placeholder="Escribe el envase (ej. Barrica, Sachet)" value={form.envaseOtro}
+                            onChange={(e) => setForm(prev => ({ ...prev, envaseOtro: e.target.value }))} onKeyDown={bloquearEnter} autoFocus />
+                        )}
                       </div>
                     )}
                   </div>

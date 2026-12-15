@@ -10,3 +10,16 @@
 .cat-lista li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: var(--panel); border: 1px solid var(--borde); }
 .cat-lista li span { flex: 1; font-weight: 600; }
 .cat-lista .input { padding: 8px 10px; }
+
+/* Selector de categoría con buscador */
+.cat-valor { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; font: inherit; font-size: .95rem; font-weight: 600; cursor: pointer; color: var(--text-main); background: rgba(0,0,0,0.3); border: 1px solid var(--borde); border-radius: 12px; }
+.cat-valor.vacio { color: var(--text-dim); font-weight: 400; }
+.cat-valor svg { color: var(--text-dim); flex: 0 0 auto; }
+.cat-opciones { list-style: none; margin: 8px 0 0; padding: 4px; max-height: 232px; overflow-y: auto; background: rgba(0,0,0,0.3); border: 1px solid var(--borde); border-radius: 12px; scrollbar-width: none; }
+.cat-opciones::-webkit-scrollbar { display: none; }
+.cat-opciones button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 12px; font: inherit; font-size: .92rem; text-align: left; cursor: pointer; color: var(--text-main); background: none; border: 0; border-radius: 9px; }
+.cat-opciones button:hover, .cat-opciones button:focus-visible { background: rgba(255,255,255,0.07); outline: none; }
+.cat-opciones button.activa { color: var(--rosa); font-weight: 700; }
+.cat-opciones .cat-crear { justify-content: flex-start; color: var(--primary); font-weight: 600; }
+.cat-vacio { padding: 10px 12px; font-size: .8rem; color: var(--text-dim); }
+.cat-pie { display: flex; justify-content: space-between; align-items: center; }
