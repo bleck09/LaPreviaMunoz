@@ -431,3 +431,41 @@
 .fondo-op small { color: var(--text-dim); font-size: 0.72rem; line-height: 1.2; }
 .fondo-op.mejor { border-color: var(--verde); box-shadow: 0 0 12px rgba(57,255,136,0.25); }
 .consejos-foto { margin: 0 0 16px; padding-left: 20px; color: var(--text-dim); font-size: 0.88rem; line-height: 1.55; }
+
+/* ============ Elegir tipo de producto ============ */
+.tipos-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 14px 0; }
+.tipo-op {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  padding: 14px 12px; text-align: left; cursor: pointer; color: var(--text-main);
+  background: rgba(255,255,255,0.04); border: 1px solid var(--border-glass); border-radius: 14px;
+  transition: border-color .15s, background .15s, transform .1s;
+}
+.tipo-op:hover, .tipo-op:focus-visible { border-color: var(--rosa); background: rgba(255,79,163,0.08); }
+.tipo-op:active { transform: scale(.98); }
+.tipo-emoji { font-size: 1.8rem; line-height: 1; }
+.tipo-op b { font-size: .95rem; }
+.tipo-op small { color: var(--text-dim); font-size: .72rem; line-height: 1.25; }
+
+.tipo-actual {
+  display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
+  padding: 5px 12px; margin-bottom: 10px; font-size: .8rem; font-weight: 600; cursor: default;
+  color: var(--text-main); background: rgba(255,255,255,0.06); border: 1px solid var(--border-glass); border-radius: 999px;
+}
+button.tipo-actual { cursor: pointer; }
+.tipo-actual small { color: var(--rosa); font-weight: 600; }
+.enlace { background: none; border: 0; padding: 0; color: var(--rosa); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.aviso-familia {
+  padding: 10px 12px; font-size: .82rem; line-height: 1.35; color: var(--text-main);
+  background: rgba(255,210,63,0.1); border: 1px solid rgba(255,210,63,0.35); border-radius: 12px;
+}
+
+/* ============ Familias de producto (Fanta → 500 ml, 2 L…) ============ */
+.prod-grupo {
+  grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; padding: 10px;
+  background: rgba(255,255,255,0.025); border: 1px solid var(--border-glass); border-radius: 16px;
+}
+.prod-grupo-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 0 4px; }
+.prod-grupo-cab strong { font-size: 1rem; color: var(--text-main); }
+.prod-grupo-cab span { font-size: .75rem; color: var(--amarillo); font-weight: 600; white-space: nowrap; }
+.prod-grupo-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
+@media (max-width: 600px) { .prod-grupo-lista { grid-template-columns: 1fr; } }

@@ -6,6 +6,7 @@ import { FiSearch, FiShoppingCart, FiTrash2, FiPlus, FiMinus, FiCheckCircle, FiI
 import { BsQrCode, BsCashStack } from "react-icons/bs";
 import { MdQrCodeScanner } from "react-icons/md";
 import EscanerCodigo from "../../utils/EscanerCodigo";
+import { agruparProductos, coincideBusqueda, etiquetaVariante, llevaStock } from "../../utils/productos";
 import "./PuntoVenta.css";
 
 const PuntoVenta = () => {
@@ -79,8 +80,8 @@ const PuntoVenta = () => {
       toast.error("Este producto no tiene precio por caja.", { id: "sin-precio-caja" });
       return false;
     }
-    if (unidadesEnCarrito(producto.id) + factor > Number(producto.stockUnidades)) {
-      toast.error(`Sin stock suficiente de ${producto.nombre}`, { id: `stock-${producto.id}` });
+    if (llevaStock(producto) && unidadesEnCarrito(producto.id) + factor > Number(producto.stockUnidades)) {
+      toast.error(`Sin stock suficiente de ${producto.nombre} ${etiquetaVariante(producto)}`, { id: `stock-${producto.id}` });
       return false;
     }
 
@@ -93,7 +94,7 @@ const PuntoVenta = () => {
         key,
         id: producto.id,
         nombre: producto.nombre,
-        presentacion: producto.presentacion || "",
+        presentacion: [producto.tamano, producto.presentacion].filter(Boolean).join(" · "),
         tipo,
         factor,
         precio,
@@ -110,7 +111,7 @@ const PuntoVenta = () => {
     const producto = productos.find(p => p.id === linea.id);
     const nueva = linea.cantidad + delta;
     if (nueva < 1) return;
-    if (delta > 0 && producto && unidadesEnCarrito(linea.id) + linea.factor > Number(producto.stockUnidades)) {
+    if (delta > 0 && producto && llevaStock(producto) && unidadesEnCarrito(linea.id) + linea.factor > Number(producto.stockUnidades)) {
       toast.error(`Stock máximo de ${linea.nombre}`);
       return;
     }
@@ -224,6 +225,8 @@ const PuntoVenta = () => {
       const porProducto = {};
       carrito.forEach(l => { porProducto[l.id] = (porProducto[l.id] || 0) + l.cantidad * l.factor; });
       Object.entries(porProducto).forEach(([id, unidades]) => {
+        const prod = productos.find(p => p.id === id);
+        if (prod && !llevaStock(prod)) return; // productos sin control de stock no descuentan
         batch.update(doc(db, "inventario", id), { stockUnidades: increment(-unidades) });
       });
 
@@ -231,7 +234,7 @@ const PuntoVenta = () => {
       toast.success("Venta registrada 🥃");
 
       setProductos(productos.map(p => (
-        porProducto[p.id] ? { ...p, stockUnidades: Number(p.stockUnidades) - porProducto[p.id] } : p
+        porProducto[p.id] && llevaStock(p) ? { ...p, stockUnidades: Number(p.stockUnidades) - porProducto[p.id] } : p
       )));
       vaciarCarrito();
     } catch (error) {
@@ -243,12 +246,34 @@ const PuntoVenta = () => {
   };
 
   // ================= FILTRO =================
-  const q = busqueda.trim().toLowerCase();
-  const productosFiltrados = productos.filter(p => {
-    const coincide = !q || (p.nombre || "").toLowerCase().includes(q) ||
-      (p.codigoBarras || "").includes(q) || (p.codigoCaja || "").includes(q);
-    return coincide && (categoriaActiva === "Todas" || p.categoria === categoriaActiva);
-  });
+  const productosFiltrados = productos.filter(p =>
+    coincideBusqueda(p, busqueda) && (categoriaActiva === "Todas" || p.categoria === categoriaActiva));
+  const grupos = agruparProductos(productosFiltrados);
+
+  const tarjetaProducto = (p) => {
+    const lleva = llevaStock(p);
+    const sinStock = lleva && Number(p.stockUnidades) <= 0;
+    return (
+      <div key={p.id} className={`product-card ${sinStock ? "out-of-stock" : ""}`} onClick={() => agregar(p)}>
+        <div className="card-img-container">
+          {p.fotoUrl ? <img src={p.fotoUrl} alt={p.nombre} className="product-image" /> : <div className="no-image-placeholder"><FiImage size={28} /></div>}
+          {lleva && <span className="stock-indicator">Stock: {p.stockUnidades}</span>}
+        </div>
+        <div className="card-info">
+          <h4>{p.nombre}</h4>
+          <p className="card-detail">{[p.tamano, p.presentacion].filter(Boolean).join(" · ")}</p>
+          <div className="card-fila-precio">
+            <span className="card-price">Bs {Number(p.precioVenta).toFixed(2)}</span>
+            {Number(p.precioCaja) > 0 && (
+              <button className="btn btn--amarillo btn--chico" onClick={(e) => { e.stopPropagation(); agregar(p, "caja"); }}>
+                {p.tipoPaquete || "Caja"}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="pos-container">
@@ -294,29 +319,38 @@ const PuntoVenta = () => {
           ) : productosFiltrados.length === 0 ? (
             <p className="loading-text">{productos.length === 0 ? "Aún no hay productos registrados." : "No se encontraron productos."}</p>
           ) : (
-            productosFiltrados.map(p => {
-              const sinStock = Number(p.stockUnidades) <= 0;
-              return (
-                <div key={p.id} className={`product-card ${sinStock ? "out-of-stock" : ""}`} onClick={() => agregar(p)}>
-                  <div className="card-img-container">
-                    {p.fotoUrl ? <img src={p.fotoUrl} alt={p.nombre} className="product-image" /> : <div className="no-image-placeholder"><FiImage size={28} /></div>}
-                    <span className="stock-indicator">Stock: {p.stockUnidades}</span>
+            grupos.map(g => g.items.length === 1 ? tarjetaProducto(g.items[0]) : (
+              <div key={g.clave} className="grupo-card">
+                <div className="grupo-cab">
+                  <div className="grupo-foto">
+                    {g.items.find(p => p.fotoUrl) ? <img src={g.items.find(p => p.fotoUrl).fotoUrl} alt={g.nombre} /> : <FiImage />}
                   </div>
-                  <div className="card-info">
-                    <h4>{p.nombre}</h4>
-                    <p className="card-detail">{p.presentacion}</p>
-                    <div className="card-fila-precio">
-                      <span className="card-price">Bs {Number(p.precioVenta).toFixed(2)}</span>
-                      {Number(p.precioCaja) > 0 && (
-                        <button className="btn btn--amarillo btn--chico" onClick={(e) => { e.stopPropagation(); agregar(p, "caja"); }}>
-                          Caja
-                        </button>
-                      )}
-                    </div>
+                  <div className="grupo-titulo">
+                    <h4>{g.marca ? `${g.marca} ` : ""}{g.nombre}</h4>
+                    <span>{g.items.length} tamaños</span>
                   </div>
                 </div>
-              );
-            })
+                <div className="grupo-vars">
+                  {g.items.map(p => {
+                    const lleva = llevaStock(p);
+                    const sinStock = lleva && Number(p.stockUnidades) <= 0;
+                    return (
+                      <div key={p.id} className={`var-fila ${sinStock ? "out-of-stock" : ""}`} onClick={() => agregar(p)} role="button" tabIndex={0}
+                        onKeyDown={(e) => { if (e.key === "Enter") agregar(p); }}>
+                        <div className="var-info">
+                          <b>{etiquetaVariante(p)}</b>
+                          <small className={lleva && Number(p.stockUnidades) <= Number(p.stockMinimo ?? 5) ? "bajo" : ""}>{lleva ? `${p.stockUnidades} disponibles` : "Sin límite"}</small>
+                        </div>
+                        <span className="var-precio">Bs {Number(p.precioVenta).toFixed(2)}</span>
+                        {Number(p.precioCaja) > 0 && (
+                          <button className="btn btn--amarillo btn--chico" onClick={(e) => { e.stopPropagation(); agregar(p, "caja"); }}>{p.tipoPaquete || "Caja"}</button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))
           )}
         </div>
       </div>
@@ -351,7 +385,7 @@ const PuntoVenta = () => {
             carrito.map(l => (
               <div key={l.key} className="cart-item">
                 <div className="item-details">
-                  <h5>{l.nombre}{l.tipo === "caja" && <span className="tag-caja">CAJA ×{l.factor}</span>}</h5>
+                  <h5>{l.nombre}{l.presentacion && <span className="var-tag">{l.presentacion}</span>}{l.tipo === "caja" && <span className="tag-caja">PAQUETE ×{l.factor}</span>}</h5>
                   <p>Bs {l.precio.toFixed(2)} x {l.cantidad}</p>
                 </div>
                 <div className="item-controls">

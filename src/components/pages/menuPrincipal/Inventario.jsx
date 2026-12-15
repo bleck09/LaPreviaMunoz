@@ -2,15 +2,21 @@ import React, { useState, useEffect, useRef } from "react";
 import { db } from "../../../firebase";
 import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, Timestamp, increment } from "firebase/firestore";
 import toast from "react-hot-toast";
-import { FiCamera, FiPlus, FiEdit2, FiTrash2, FiSearch, FiImage, FiUploadCloud, FiCheck, FiChevronLeft, FiChevronRight, FiX, FiTag, FiPackage } from "react-icons/fi";
+import { FiCamera, FiPlus, FiEdit2, FiTrash2, FiSearch, FiImage, FiUploadCloud, FiCheck, FiChevronLeft, FiChevronRight, FiX, FiTag, FiPackage, FiCopy } from "react-icons/fi";
 import { MdQrCodeScanner } from "react-icons/md";
 import EscanerCodigo from "../../utils/EscanerCodigo";
 import { comprimirImagen, quitarFondo } from "../../utils/imagenes";
 import { useCategorias } from "../../utils/useCategorias";
 import { SelectorCategoria, GestorCategorias } from "../../utils/Categorias";
+import { TIPOS, TAMANOS, inferirTipo, claveFamilia, etiquetaVariante, coincideBusqueda, agruparProductos, llevaStock, generarCodigoInterno } from "../../utils/productos";
 import "./Inventario.css";
 
 const FORM_VACIO = {
+  tipo: "", // licor | cerveza | sinalcohol | cigarro | snack | otro (se elige al empezar)
+  tamano: "", // Pequeña | Mediana | Grande (opcional)
+  controlaStock: true,
+  compraModo: "paquete", // cómo se compró esta vez: por paquete o por unidad suelta
+  costoUnidadIn: "",
   nombre: "",
   marca: "",
   categoria: "",
@@ -32,10 +38,8 @@ const FORM_VACIO = {
   fotoUrl: ""
 };
 
-const UNIDADES_MEDIDA = ["ml", "cl", "L", "g", "kg"];
-const ENVASES = ["Botella", "Lata", "Botellín", "Cartón", "Bolsa", "Otro"];
-const TIPOS_PAQUETE = ["Caja", "Pack", "Bandeja", "Paquete"];
-const UNIDADES_COMUNES = [4, 6, 12, 24];
+const UNIDADES_VOLUMEN = ["ml", "cl", "L"];
+const UNIDADES_PESO = ["g", "kg", "ml", "L"];
 
 // Separa "750 ml" / "1L" / "lata 355ml" en número y unidad para editar productos antiguos
 const parsearContenido = (texto = "") => {
@@ -96,16 +100,23 @@ const Inventario = () => {
   // ==========================================
   const calcularPrecios = (campo, valor, estadoActual) => {
     const nuevoEstado = { ...estadoActual, [campo]: valor };
-    if (!["costoPaquete", "unidadesPaquete", "margen", "precioVenta"].includes(campo)) return nuevoEstado;
+    if (!["costoPaquete", "costoUnidadIn", "unidadesPaquete", "margen", "precioVenta", "compraModo"].includes(campo)) return nuevoEstado;
 
-    const costoPaq = parseFloat(nuevoEstado.costoPaquete) || 0;
     const unidPaq = parseFloat(nuevoEstado.unidadesPaquete) || 1;
     const margen = parseFloat(nuevoEstado.margen) || 0;
     const precioManual = parseFloat(nuevoEstado.precioVenta) || 0;
 
-    const costoUni = costoPaq / unidPaq;
+    // Comprado por unidad suelta: el costo se escribe por unidad y el del paquete se deduce
+    let costoUni;
+    if (nuevoEstado.compraModo === "unidad") {
+      costoUni = parseFloat(nuevoEstado.costoUnidadIn) || 0;
+      nuevoEstado.costoPaquete = (costoUni * unidPaq).toFixed(2);
+    } else {
+      costoUni = (parseFloat(nuevoEstado.costoPaquete) || 0) / unidPaq;
+    }
     nuevoEstado.costoUnitario = costoUni.toFixed(2);
 
+    if (campo === "compraModo") return nuevoEstado;
     if (campo !== "precioVenta") {
       nuevoEstado.precioVenta = Math.ceil(costoUni + costoUni * (margen / 100)).toFixed(2);
     } else if (costoUni > 0) {
@@ -181,6 +192,48 @@ const Inventario = () => {
     setModalAbierto(true);
   };
 
+  // Al elegir el tipo se cargan sus valores por defecto (envase, paquete, categoría…)
+  const elegirTipo = (t) => {
+    const c = TIPOS[t];
+    setForm(prev => calcularPrecios("unidadesPaquete", String(c.comunes[0]), {
+      ...prev,
+      tipo: t,
+      unidadMedida: c.unidad || "ml",
+      envase: c.envase,
+      tipoPaquete: c.paquete,
+      categoria: prev.categoria || (categorias.some(x => x.nombre === c.categoria) ? c.categoria : ""),
+      controlaStock: !c.sinStockPorDefecto,
+      compraModo: "paquete",
+      tamano: ""
+    }));
+    setPaso(1);
+  };
+
+  // Otro tamaño del mismo producto (Fanta 500 ml → Fanta 2 L): copia lo común y deja vacío lo propio del tamaño
+  const abrirOtroTamano = (p) => {
+    setPaso(1);
+    setEditandoId(null);
+    setForm({
+      ...FORM_VACIO,
+      tipo: inferirTipo(p),
+      nombre: p.nombre || "",
+      marca: p.marca || "",
+      categoria: p.categoria || "",
+      unidadMedida: p.unidadMedida || "ml",
+      envase: p.envase || "",
+      tipoPaquete: p.tipoPaquete || "Caja",
+      unidadesPaquete: String(p.unidadesPaquete || 1),
+      margen: String(p.margen ?? 20),
+      controlaStock: llevaStock(p),
+      stockMinimo: String(p.stockMinimo ?? 5)
+    });
+    setFotoArchivo(null);
+    setFotoFinal(null);
+    setFotoPreview(null);
+    setModalAbierto(true);
+    toast("Escanea o escribe el código y elige el nuevo tamaño", { icon: "📏" });
+  };
+
   // Si vienes de Vender con un código sin registrar, se abre el formulario con ese código
   useEffect(() => {
     const codigo = sessionStorage.getItem("producto_nuevo");
@@ -192,11 +245,14 @@ const Inventario = () => {
     setEditandoId(producto.id);
     setForm({
       ...FORM_VACIO,
+      tipo: inferirTipo(producto),
+      tamano: producto.tamano || "",
+      controlaStock: llevaStock(producto),
       nombre: producto.nombre || "",
       categoria: producto.categoria || "",
       marca: producto.marca || "",
       ...(producto.contenido ? { contenido: String(producto.contenido), unidadMedida: producto.unidadMedida || "ml" } : parsearContenido(producto.presentacion)),
-      envase: producto.envase || "Botella",
+      envase: producto.envase ?? "Botella",
       tipoPaquete: producto.tipoPaquete || "Caja",
       codigoBarras: producto.codigoBarras || "",
       codigoCaja: producto.codigoCaja || "",
@@ -210,7 +266,6 @@ const Inventario = () => {
       stockMinimo: producto.stockMinimo ?? "5",
       fotoUrl: producto.fotoUrl || ""
     });
-    setFotoArchivo(null);
     setFotoArchivo(null);
     setFotoFinal(null);
     setFotoPreview(producto.fotoUrl || null);
@@ -268,7 +323,8 @@ const Inventario = () => {
   // ==========================================
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const codigoBarras = form.codigoBarras.trim();
+    // Sin código de barras: se asigna un código interno para que el producto igual se pueda buscar y escanear
+    const codigoBarras = form.codigoBarras.trim() || generarCodigoInterno(productos.map(p => p.codigoBarras));
     const codigoCaja = form.codigoCaja.trim();
 
     if (codigoBarras && codigoBarras === codigoCaja) {
@@ -289,16 +345,21 @@ const Inventario = () => {
       let imagen = form.fotoUrl;
       if (fotoArchivo) imagen = fotoFinal || await comprimirImagen(fotoArchivo);
 
-      const stockFinal = Math.round((parseFloat(form.stockUnidades) || 0) * (form.stockModo === "paquetes" ? (parseInt(form.unidadesPaquete) || 1) : 1));
+      const conStock = form.controlaStock;
+      const tieneMedida = TIPOS[form.tipo]?.medida !== "ninguna" && parseFloat(form.contenido) > 0;
+      const stockFinal = !conStock ? 0 : Math.round((parseFloat(form.stockUnidades) || 0) * (form.stockModo === "paquetes" ? (parseInt(form.unidadesPaquete) || 1) : 1));
       const datosProducto = {
         nombre: form.nombre.trim(),
         marca: form.marca.trim(),
         categoria: form.categoria.trim(),
-        contenido: parseFloat(form.contenido) || 0,
-        unidadMedida: form.unidadMedida,
+        tipo: form.tipo,
+        tamano: form.tamano,
+        controlaStock: conStock,
+        contenido: tieneMedida ? parseFloat(form.contenido) : 0,
+        unidadMedida: tieneMedida ? form.unidadMedida : "",
         envase: form.envase,
         tipoPaquete: form.tipoPaquete,
-        presentacion: `${parseFloat(form.contenido) || ""} ${form.unidadMedida}`.trim(),
+        presentacion: tieneMedida ? `${parseFloat(form.contenido)} ${form.unidadMedida}` : "",
         codigoBarras,
         codigoCaja,
         costoPaquete: parseFloat(form.costoPaquete) || 0,
@@ -366,13 +427,43 @@ const Inventario = () => {
     setForm(FORM_VACIO);
   };
 
-  const q = busqueda.trim().toLowerCase();
-  const productosFiltrados = productos.filter(p =>
-    (p.nombre || "").toLowerCase().includes(q) ||
-    (p.categoria || "").toLowerCase().includes(q) ||
-    (p.codigoBarras || "").includes(q) ||
-    (p.codigoCaja || "").includes(q)
-  );
+  const productosFiltrados = productos.filter(p => coincideBusqueda(p, busqueda));
+  const grupos = agruparProductos(productosFiltrados);
+  const cfg = TIPOS[form.tipo] || TIPOS.otro;
+  // Otros tamaños ya registrados con el mismo nombre (para avisar y no duplicar)
+  const hermanos = form.nombre.trim()
+    ? productos.filter(p => p.id !== editandoId && claveFamilia(p) === claveFamilia({ nombre: form.nombre, marca: form.marca }))
+    : [];
+
+  const tarjeta = (p, enGrupo) => {
+    const lleva = llevaStock(p);
+    const bajo = lleva && Number(p.stockUnidades) <= Number(p.stockMinimo ?? 5);
+    return (
+      <div key={p.id} className="prod-card">
+        <div className="prod-foto">
+          {p.fotoUrl ? <img src={p.fotoUrl} alt={p.nombre} /> : <FiImage />}
+        </div>
+        <div className="prod-info">
+          <strong className="prod-nombre">{enGrupo ? etiquetaVariante(p) : `${p.marca ? `${p.marca} · ` : ""}${p.nombre}`}</strong>
+          <span className="prod-detalle">{enGrupo ? p.categoria : [p.categoria, [p.tamano, p.presentacion].filter(Boolean).join(" ")].filter(Boolean).join(" · ")}</span>
+          {p.codigoBarras && <span className="prod-codigo">{p.codigoBarras}</span>}
+          <div className="prod-precios">
+            <span className="precio-venta-cell">Bs {Number(p.precioVenta).toFixed(2)}</span>
+            {Number(p.precioCaja) > 0 && <span className="prod-caja">{p.tipoPaquete || "Caja"} Bs {Number(p.precioCaja).toFixed(2)}</span>}
+          </div>
+        </div>
+        <div className="prod-lado">
+          <span className={`stock-badge ${bajo ? "low-stock" : "normal-stock"}`}>{lleva ? p.stockUnidades : "∞"}</span>
+          <div className="action-buttons">
+            {lleva && <button className="btn btn--activo btn--icono btn--chico" onClick={() => { setReponiendo(p); setReponerCant(""); setReponerModo(Number(p.unidadesPaquete) > 1 ? "paquetes" : "unidades"); }} aria-label="Reponer stock" title="Reponer stock"><FiPackage /></button>}
+            <button className="btn btn--fantasma btn--icono btn--chico" onClick={() => abrirOtroTamano(p)} aria-label="Crear otro tamaño" title="Crear otro tamaño"><FiCopy /></button>
+            <button className="btn btn--fantasma btn--icono btn--chico" onClick={() => abrirEditar(p)} aria-label="Editar"><FiEdit2 /></button>
+            <button className="btn btn--peligro btn--icono btn--chico" onClick={() => eliminarProducto(p.id)} aria-label="Eliminar"><FiTrash2 /></button>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="inventario-container">
@@ -414,33 +505,15 @@ const Inventario = () => {
         ) : productosFiltrados.length === 0 ? (
           <p className="prod-vacio">No hay productos.</p>
         ) : (
-          productosFiltrados.map((p) => {
-            const bajo = Number(p.stockUnidades) <= Number(p.stockMinimo ?? 5);
-            return (
-              <div key={p.id} className="prod-card">
-                <div className="prod-foto">
-                  {p.fotoUrl ? <img src={p.fotoUrl} alt={p.nombre} /> : <FiImage />}
-                </div>
-                <div className="prod-info">
-                  <strong className="prod-nombre">{p.marca ? `${p.marca} · ` : ""}{p.nombre}</strong>
-                  <span className="prod-detalle">{p.categoria}{p.presentacion ? ` · ${p.presentacion}` : ""}</span>
-                  {p.codigoBarras && <span className="prod-codigo">{p.codigoBarras}</span>}
-                  <div className="prod-precios">
-                    <span className="precio-venta-cell">Bs {Number(p.precioVenta).toFixed(2)}</span>
-                    {Number(p.precioCaja) > 0 && <span className="prod-caja">Caja Bs {Number(p.precioCaja).toFixed(2)}</span>}
-                  </div>
-                </div>
-                <div className="prod-lado">
-                  <span className={`stock-badge ${bajo ? "low-stock" : "normal-stock"}`}>{p.stockUnidades}</span>
-                  <div className="action-buttons">
-                    <button className="btn btn--activo btn--icono btn--chico" onClick={() => { setReponiendo(p); setReponerCant(""); setReponerModo(Number(p.unidadesPaquete) > 1 ? "paquetes" : "unidades"); }} aria-label="Reponer stock" title="Reponer stock"><FiPackage /></button>
-                    <button className="btn btn--fantasma btn--icono btn--chico" onClick={() => abrirEditar(p)} aria-label="Editar"><FiEdit2 /></button>
-                    <button className="btn btn--peligro btn--icono btn--chico" onClick={() => eliminarProducto(p.id)} aria-label="Eliminar"><FiTrash2 /></button>
-                  </div>
-                </div>
+          grupos.map((g) => g.items.length === 1 ? tarjeta(g.items[0], false) : (
+            <div key={g.clave} className="prod-grupo">
+              <div className="prod-grupo-cab">
+                <strong>{g.marca ? `${g.marca} · ` : ""}{g.nombre}</strong>
+                <span>{g.items.length} tamaños</span>
               </div>
-            );
-          })
+              <div className="prod-grupo-lista">{g.items.map(p => tarjeta(p, true))}</div>
+            </div>
+          ))
         )}
       </div>
 
@@ -513,7 +586,29 @@ const Inventario = () => {
               <button type="button" className="btn btn--fantasma btn--icono btn--chico" onClick={cerrarModal} aria-label="Cerrar"><FiX /></button>
             </div>
 
+            {!form.tipo ? (
+              <div className="tipos">
+                <p className="texto-tenue">¿Qué vas a registrar? Según el tipo, el formulario te pide solo lo que corresponde.</p>
+                <div className="tipos-grid">
+                  {Object.entries(TIPOS).map(([id, t]) => (
+                    <button type="button" key={id} className="tipo-op" onClick={() => elegirTipo(id)}>
+                      <span className="tipo-emoji">{t.emoji}</span>
+                      <b>{t.etiqueta}</b>
+                      <small>{t.ejemplo}</small>
+                    </button>
+                  ))}
+                </div>
+                <div className="modal-actions"><button type="button" className="btn btn--fantasma" onClick={cerrarModal}>Cancelar</button></div>
+              </div>
+            ) : (
             <form onSubmit={handleSubmit} className="modal-form" onKeyDown={teclaFormulario}>
+              {editandoId ? (
+                <span className="tipo-actual"><span>{cfg.emoji}</span> {cfg.etiqueta}</span>
+              ) : (
+                <button type="button" className="tipo-actual" onClick={() => setForm(prev => ({ ...prev, tipo: "" }))} title="Cambiar el tipo">
+                  <span>{cfg.emoji}</span> {cfg.etiqueta} <small>cambiar</small>
+                </button>
+              )}
               <div className="pasos">
                 {PASOS.map((nombre, i) => (
                   <button type="button" key={nombre} className={`paso ${paso === i + 1 ? "activo" : ""} ${paso > i + 1 ? "hecho" : ""}`} onClick={() => irAPaso(i + 1)}>
@@ -560,14 +655,18 @@ const Inventario = () => {
                 </div>
 
                   <div className="input-group">
-                    <label>Código de barras (unidad)</label>
+                    <label>Código de barras <small>(opcional)</small></label>
                     <div className="campo-con-boton">
-                      <input type="text" inputMode="numeric" name="codigoBarras" placeholder="Escanea o escribe el código"
+                      <input type="text" name="codigoBarras" placeholder="Escanea o escribe el código"
                         value={form.codigoBarras} onChange={handleChange} onKeyDown={bloquearEnter} />
                       <button type="button" className="btn btn--activo btn--icono" onClick={() => setEscaner("unidad")} aria-label="Escanear con la cámara">
                         <MdQrCodeScanner size={22} />
                       </button>
                     </div>
+                    <p className="texto-ayuda">
+                      ¿No tiene código (Coca, producto propio, suelto)? Déjalo vacío y se crea un <strong>código interno</strong> solo.
+                      {" "}<button type="button" className="enlace" onClick={() => setForm(prev => ({ ...prev, codigoBarras: generarCodigoInterno(productos.map(x => x.codigoBarras)) }))}>Crear ahora</button>
+                    </p>
                   </div>
 
                   </div>
@@ -577,13 +676,19 @@ const Inventario = () => {
                     <div className="form-row">
                       <div className="campo">
                         <label>Nombre</label>
-                        <input className="input" type="text" name="nombre" placeholder="Ej. Añejo 5 años" value={form.nombre} onChange={handleChange} required />
+                        <input className="input" type="text" name="nombre" placeholder={cfg.ejemploNombre} value={form.nombre} onChange={handleChange} required />
                       </div>
                       <div className="campo">
                         <label>Marca <small>(opcional)</small></label>
-                        <input className="input" type="text" name="marca" placeholder="Ej. Abuelo" value={form.marca} onChange={handleChange} />
+                        <input className="input" type="text" name="marca" placeholder="Ej. Coca-Cola" value={form.marca} onChange={handleChange} />
                       </div>
                     </div>
+                    <p className="texto-ayuda">Escribe solo el nombre, sin el tamaño. Los tamaños del mismo nombre se agrupan solos.</p>
+                    {hermanos.length > 0 && (
+                      <div className="aviso-familia">
+                        <b>Ya tienes «{hermanos[0].nombre}»:</b> {hermanos.map(h => etiquetaVariante(h)).join(", ")}. Este será otro tamaño de la misma familia.
+                      </div>
+                    )}
 
                     <div className="campo">
                       <label>Categoría</label>
@@ -591,35 +696,57 @@ const Inventario = () => {
                         onChange={(v) => setForm(prev => ({ ...prev, categoria: v }))} onAdministrar={() => setVerCategorias(true)} />
                     </div>
 
-                    <div className="campo">
-                      <label>Contenido</label>
-                      <div className="campo-con-boton">
-                        <input className="input" type="number" inputMode="decimal" step="any" min="0" name="contenido" placeholder="750" value={form.contenido} onChange={handleChange} required />
-                        <select className="input unidad-select" name="unidadMedida" value={form.unidadMedida} onChange={handleChange}>
-                          {UNIDADES_MEDIDA.map(u => <option key={u} value={u}>{u}</option>)}
-                        </select>
+                    {cfg.tamanos && (
+                      <div className="campo">
+                        <label>Tamaño <small>(opcional)</small></label>
+                        <div className="cat-chips">
+                          {TAMANOS.map(t => (
+                            <button type="button" key={t} className={`chip ${form.tamano === t ? "chip--activo" : ""}`} onClick={() => setForm(prev => ({ ...prev, tamano: prev.tamano === t ? "" : t }))}>{t}</button>
+                          ))}
+                        </div>
                       </div>
-                    </div>
+                    )}
 
-                    <div className="campo">
-                      <label>Envase</label>
-                      <div className="cat-chips">
-                        {ENVASES.map(e => (
-                          <button type="button" key={e} className={`chip ${form.envase === e ? "chip--activo" : ""}`} onClick={() => setForm(prev => ({ ...prev, envase: e }))}>{e}</button>
-                        ))}
+                    {cfg.medida !== "ninguna" && (
+                      <div className="campo">
+                        <label>{cfg.medida === "volumen" ? "Contenido" : "Contenido / peso"} {cfg.medida === "opcional" && <small>(opcional)</small>}</label>
+                        <div className="campo-con-boton">
+                          <input className="input" type="number" inputMode="decimal" step="any" min="0" name="contenido" placeholder={cfg.medida === "volumen" ? "750" : "100"} value={form.contenido} onChange={handleChange} required={cfg.medida === "volumen"} />
+                          <select className="input unidad-select" name="unidadMedida" value={form.unidadMedida} onChange={handleChange}>
+                            {(cfg.medida === "volumen" ? UNIDADES_VOLUMEN : UNIDADES_PESO).map(u => <option key={u} value={u}>{u}</option>)}
+                          </select>
+                        </div>
                       </div>
-                    </div>
+                    )}
+
+                    {cfg.envases.length > 0 && (
+                      <div className="campo">
+                        <label>Envase</label>
+                        <div className="cat-chips">
+                          {cfg.envases.map(e => (
+                            <button type="button" key={e} className={`chip ${form.envase === e ? "chip--activo" : ""}`} onClick={() => setForm(prev => ({ ...prev, envase: e }))}>{e}</button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 
                 {paso === 3 && (
                   <div className="datos-section">
                     <div className="box-resaltada">
-                      <h4>Cómo lo compras</h4>
+                      <h4>¿Cómo lo compraste?</h4>
+                      <div className="cat-chips">
+                        <button type="button" className={`chip ${form.compraModo === "paquete" ? "chip--activo" : ""}`}
+                          onClick={() => setForm(prev => calcularPrecios("compraModo", "paquete", prev))}>Por {form.tipoPaquete.toLowerCase()}</button>
+                        <button type="button" className={`chip ${form.compraModo === "unidad" ? "chip--activo" : ""}`}
+                          onClick={() => setForm(prev => calcularPrecios("compraModo", "unidad", { ...prev, costoUnidadIn: prev.costoUnitario }))}>Por unidad suelta</button>
+                      </div>
+
                       <div className="campo">
                         <label>Tipo de paquete</label>
                         <div className="cat-chips">
-                          {TIPOS_PAQUETE.map(t => (
+                          {cfg.paquetes.map(t => (
                             <button type="button" key={t} className={`chip ${form.tipoPaquete === t ? "chip--activo" : ""}`} onClick={() => setForm(prev => ({ ...prev, tipoPaquete: t }))}>{t}</button>
                           ))}
                         </div>
@@ -627,38 +754,56 @@ const Inventario = () => {
                       <div className="campo">
                         <label>Unidades por {form.tipoPaquete.toLowerCase()}</label>
                         <div className="cat-chips">
-                          {UNIDADES_COMUNES.map(n => (
+                          {[...new Set([1, ...cfg.comunes])].sort((a, b) => a - b).map(n => (
                             <button type="button" key={n} className={`chip ${String(form.unidadesPaquete) === String(n) ? "chip--activo" : ""}`}
-                              onClick={() => setForm(prev => calcularPrecios("unidadesPaquete", String(n), prev))}>{n}</button>
+                              onClick={() => setForm(prev => calcularPrecios("unidadesPaquete", String(n), prev))}>{n === 1 ? "Sin paquete" : n}</button>
                           ))}
                           <input className="input unidades-otro" type="number" inputMode="numeric" min="1" name="unidadesPaquete" value={form.unidadesPaquete} onChange={handleChange} required aria-label="Otra cantidad" />
                         </div>
+                        {cfg.ayudaPaquete && <p className="texto-ayuda">{cfg.ayudaPaquete}</p>}
                       </div>
-                      <div className="campo">
-                        <label>Costo del {form.tipoPaquete.toLowerCase()} (Bs)</label>
-                        <input className="input" type="number" inputMode="decimal" step="0.01" min="0" name="costoPaquete" value={form.costoPaquete} onChange={handleChange} required />
-                      </div>
+
+                      {form.compraModo === "paquete" ? (
+                        <div className="campo">
+                          <label>Costo del {form.tipoPaquete.toLowerCase()} (Bs)</label>
+                          <input className="input" type="number" inputMode="decimal" step="0.01" min="0" name="costoPaquete" value={form.costoPaquete} onChange={handleChange} required />
+                        </div>
+                      ) : (
+                        <div className="campo">
+                          <label>Costo por unidad (Bs)</label>
+                          <input className="input" type="number" inputMode="decimal" step="0.01" min="0" name="costoUnidadIn" value={form.costoUnidadIn} onChange={handleChange} required />
+                        </div>
+                      )}
                       <p className="texto-ayuda">Costo por unidad: <span className="highlight-text">Bs {form.costoUnitario}</span></p>
                     </div>
 
-                    <div className="campo">
-                      <label>Stock actual</label>
-                      <div className="campo-con-boton">
-                        <input className="input" type="number" inputMode="numeric" min="0" name="stockUnidades" placeholder="0" value={form.stockUnidades} onChange={handleChange} required />
-                        <select className="input unidad-select ancho" name="stockModo" value={form.stockModo} onChange={handleChange}>
-                          <option value="unidades">unidades</option>
-                          <option value="paquetes">{form.tipoPaquete.toLowerCase()}s</option>
-                        </select>
-                      </div>
-                      {form.stockModo === "paquetes" && (
-                        <p className="texto-ayuda">= <span className="highlight-text">{Math.round((parseFloat(form.stockUnidades) || 0) * (parseInt(form.unidadesPaquete) || 1))} unidades</span></p>
-                      )}
-                    </div>
+                    <label className="foto-check">
+                      <input type="checkbox" checked={form.controlaStock} onChange={(e) => setForm(prev => ({ ...prev, controlaStock: e.target.checked }))} />
+                      Llevar control de stock {!form.controlaStock && <small>(siempre se podrá vender)</small>}
+                    </label>
 
-                    <div className="campo">
-                      <label>Avisar cuando queden (o menos)</label>
-                      <input className="input" type="number" inputMode="numeric" min="0" name="stockMinimo" value={form.stockMinimo} onChange={handleChange} />
-                    </div>
+                    {form.controlaStock && (
+                      <>
+                        <div className="campo">
+                          <label>Stock actual</label>
+                          <div className="campo-con-boton">
+                            <input className="input" type="number" inputMode="numeric" min="0" name="stockUnidades" placeholder="0" value={form.stockUnidades} onChange={handleChange} required />
+                            <select className="input unidad-select ancho" name="stockModo" value={form.stockModo} onChange={handleChange}>
+                              <option value="unidades">unidades</option>
+                              {(parseInt(form.unidadesPaquete) || 1) > 1 && <option value="paquetes">{form.tipoPaquete.toLowerCase()}s</option>}
+                            </select>
+                          </div>
+                          {form.stockModo === "paquetes" && (parseInt(form.unidadesPaquete) || 1) > 1 && (
+                            <p className="texto-ayuda">= <span className="highlight-text">{Math.round((parseFloat(form.stockUnidades) || 0) * (parseInt(form.unidadesPaquete) || 1))} unidades</span></p>
+                          )}
+                        </div>
+
+                        <div className="campo">
+                          <label>Avisar cuando queden (o menos)</label>
+                          <input className="input" type="number" inputMode="numeric" min="0" name="stockMinimo" value={form.stockMinimo} onChange={handleChange} />
+                        </div>
+                      </>
+                    )}
                   </div>
                 )}
 
@@ -718,6 +863,7 @@ const Inventario = () => {
                 )}
               </div>
             </form>
+            )}
           </div>
         </div>
       )}
