@@ -7,7 +7,7 @@ import { auth, db } from "../../../firebase";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 
-import { FiPieChart, FiLogOut, FiChevronDown, FiChevronRight, FiShoppingCart, FiUsers, FiSettings, FiLock, FiMoreHorizontal, FiUser, FiX } from "react-icons/fi";
+import { FiPieChart, FiLogOut, FiChevronDown, FiChevronRight, FiShoppingCart, FiUsers, FiSettings, FiLock, FiMoreHorizontal, FiUser, FiX, FiArrowLeft } from "react-icons/fi";
 import { MdOutlineInventory, MdAttachMoney } from "react-icons/md";
 import { TbReceiptTax } from "react-icons/tb";
 import { BsBoxSeam } from "react-icons/bs";
@@ -24,6 +24,7 @@ import Configuracion from './Configuracion';
 import BloqueoHuella from './BloqueoHuella';
 import { huellaActiva, verificarHuella, marcarSesionOk, sesionOk, limpiarSesionOk } from '../../utils/biometria';
 import logo from '../../../assets/logo.svg';
+import iconoMarca from '../../../assets/icono.svg';
 import './MenuPrincipal.css';
 import './BottomNav.css';
 
@@ -62,6 +63,7 @@ const MenuPrincipal = () => {
   const [bloqueado, setBloqueado] = useState(false);
   const [perfilDesplegado, setPerfilDesplegado] = useState(false);
   const [masAbierto, setMasAbierto] = useState(false);
+  const [historial, setHistorial] = useState([]); // pantallas por las que pasaste, para el botón Atrás
   const [categoriasAbiertas, setCategoriasAbiertas] = useState({ 'Operaciones': true, 'Negocio': true, 'Cuenta': true });
   const ocultoDesde = useRef(null);
 
@@ -153,9 +155,18 @@ const MenuPrincipal = () => {
   };
 
   const irA = (id) => {
+    if (id !== activeView) setHistorial(h => [...h.slice(-9), activeView]);
     setActiveView(id);
     setMasAbierto(false);
     setPerfilDesplegado(false);
+  };
+
+  const volver = () => {
+    setHistorial(h => {
+      const previa = h[h.length - 1];
+      if (previa) setActiveView(previa);
+      return h.slice(0, -1);
+    });
   };
 
   const toggleCategoria = (categoria) =>
@@ -271,6 +282,20 @@ const MenuPrincipal = () => {
 
       {/* ============ CONTENIDO ============ */}
       <main className="main-content con-nav" style={{ background: 'var(--bg-dark)', minHeight: '100vh', padding: '20px' }}>
+        {/* Barra superior (celular): atrás, logo y cuenta */}
+        <header className="tb">
+          {historial.length > 0 && (
+            <button className="tb-atras" onClick={volver} aria-label="Volver"><FiArrowLeft size={22} /></button>
+          )}
+          <div className="tb-marca">
+            <img src={iconoMarca} alt="" />
+            <span><b>LA PREVIA</b> <em>MUÑOZ</em></span>
+          </div>
+          <button className="tb-cuenta" onClick={() => setMasAbierto(true)} aria-label="Cuenta y más opciones">
+            {fotoPerfil ? <img src={fotoPerfil} alt="" /> : <FiUser size={18} />}
+          </button>
+        </header>
+
         {vistaActual || <div style={{ color: 'var(--text-dim)', textAlign: 'center', padding: '4rem', fontSize: '1.1rem' }}>No tienes módulos disponibles para tu rol</div>}
       </main>
 

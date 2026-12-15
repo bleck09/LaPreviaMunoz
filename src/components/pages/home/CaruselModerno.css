@@ -141,7 +141,7 @@
 
 .card-body h3 {
   margin: 0 0 5px 0;
-  font-family: 'Playfair Display', serif;
+  font-family: var(--fuente);
   font-size: 1.3rem;
   color: var(--text-main);
 }
@@ -162,7 +162,7 @@
   font-weight: 600;
   cursor: pointer;
   transition: all 0.3s ease;
-  font-family: 'Montserrat', sans-serif;
+  font-family: var(--fuente);
 }
 
 .carousel-card.active .btn-card-cyan:hover {

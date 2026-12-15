@@ -10,14 +10,14 @@
   --panel: rgba(255, 255, 255, 0.04);
   --borde: rgba(255, 255, 255, 0.09);
 
-  font-family: 'Montserrat', sans-serif;
+  font-family: var(--fuente);
   background: var(--fondo);
   color: #f0f4f8;
   overflow-x: hidden;
   min-height: 100vh;
 }
 .lp [id] { scroll-margin-top: 70px; }
-.lp h1, .lp h2, .lp h3 { font-family: 'Playfair Display', serif; letter-spacing: -0.3px; }
+.lp h1, .lp h2, .lp h3 { font-family: var(--fuente); letter-spacing: -0.3px; }
 .lp a { color: inherit; text-decoration: none; }
 
 .lp-degradado {
@@ -61,7 +61,7 @@
 .lp-header { position: fixed; top: 0; left: 0; right: 0; z-index: 1000; transition: background 0.3s, box-shadow 0.3s; }
 .lp-header.con-fondo { background: rgba(7, 7, 13, 0.82); backdrop-filter: blur(14px); box-shadow: 0 1px 0 var(--borde); }
 .lp-header-in { max-width: 1180px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.lp-marca { display: flex; align-items: center; gap: 10px; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 1.05rem; letter-spacing: 1px; white-space: nowrap; }
+.lp-marca { display: flex; align-items: center; gap: 10px; font-family: var(--fuente); font-weight: 600; font-size: 1.05rem; letter-spacing: 1px; white-space: nowrap; }
 .lp-marca b { color: var(--amarillo); font-weight: 600; }
 .lp-nav { display: none; gap: 30px; }
 .lp-nav a { font-size: 0.85rem; color: rgba(240, 244, 248, 0.75); transition: color 0.2s; }
@@ -116,7 +116,7 @@
 /* ---------- Cinta ---------- */
 .lp-cinta { overflow: hidden; background: linear-gradient(100deg, var(--rosa), var(--amarillo)); padding: 14px 0; transform: rotate(-1.2deg); margin: -10px -10px 40px; }
 .lp-cinta-pista { display: flex; width: max-content; animation: cinta 26s linear infinite; }
-.lp-cinta-pista span { color: #130a12; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 1.25rem; letter-spacing: 6px; padding: 0 20px; white-space: nowrap; }
+.lp-cinta-pista span { color: #130a12; font-family: var(--fuente); font-weight: 600; font-size: 1.25rem; letter-spacing: 6px; padding: 0 20px; white-space: nowrap; }
 .lp-cinta-pista i { font-style: normal; margin-left: 40px; opacity: 0.6; }
 @keyframes cinta { to { transform: translateX(-50%); } }
 
@@ -167,7 +167,7 @@
 /* Pie */
 .lp-pie { border-top: 1px solid var(--borde); padding: 36px 20px 28px; text-align: center; }
 .lp-pie-in { max-width: 1180px; margin: 0 auto 22px; display: flex; flex-direction: column; align-items: center; gap: 18px; }
-.lp-pie-marca { display: flex; align-items: center; gap: 10px; font-family: 'Playfair Display', serif; font-weight: 600; letter-spacing: 1px; }
+.lp-pie-marca { display: flex; align-items: center; gap: 10px; font-family: var(--fuente); font-weight: 600; letter-spacing: 1px; }
 .lp-pie-marca b { color: var(--amarillo); font-weight: 600; }
 .lp-redes { display: flex; gap: 12px; }
 .lp-redes a { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--panel); border: 1px solid var(--borde); transition: all 0.25s; }

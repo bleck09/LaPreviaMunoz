@@ -12,7 +12,7 @@
   justify-content: center;
   background-color: var(--bg-dark); 
   overflow: hidden;
-  font-family: 'Montserrat', sans-serif;
+  font-family: var(--fuente);
   color: var(--text-main);
 }
 
@@ -81,7 +81,7 @@
 }
 
 .welcome-title {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--fuente);
   font-size: 4rem;
   font-weight: 600;
   margin: 0;

@@ -147,7 +147,7 @@
 .pagina--angosta { max-width: 640px; margin: 0 auto; }
 .pagina--media { max-width: 900px; margin: 0 auto; }
 @media (max-width: 600px) { .pagina { padding: 14px 14px 24px; } }
-.pagina-titulo { margin: 0 0 16px; color: var(--text-main); font-size: 1.7rem; font-family: 'Playfair Display', serif; }
+.pagina-titulo { margin: 0 0 16px; color: var(--text-main); font-size: 1.7rem; font-family: var(--fuente); }
 
 /* ================= UTILIDADES ================= */
 .texto-tenue { color: var(--text-dim); }

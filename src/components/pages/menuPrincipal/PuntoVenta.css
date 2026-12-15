@@ -18,7 +18,7 @@
 }
 
 .catalog-header h2 {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--fuente);
   font-size: 1.8rem;
   margin: 0 0 15px 0;
   color: var(--text-main);
@@ -515,7 +515,7 @@
    El catálogo para buscar a mano es una hoja que se abre con "Buscar". */
 @media (max-width: 900px) {
   .pos-container {
-    height: calc(100dvh - 92px - env(safe-area-inset-bottom));
+    height: calc(100dvh - 92px - var(--topbar-h, 0px) - env(safe-area-inset-bottom));
     padding: 8px 10px 0;
     box-sizing: border-box;
     flex-direction: column;

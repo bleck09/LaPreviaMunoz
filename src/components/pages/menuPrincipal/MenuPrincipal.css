@@ -7,7 +7,7 @@
   display: flex;
   min-height: 100vh;
   background-color: var(--bg-dark);
-  font-family: 'Montserrat', sans-serif;
+  font-family: var(--fuente);
 }
 
 /* ================= SIDEBAR (MENÚ LATERAL) ================= */
