@@ -130,15 +130,24 @@ export const PasoCompra = ({ form, setForm, editando }) => {
               <div className="campo">
                 <label>{editando ? `¿Cuántas ${minus(nombreUnidades(n.nombre))} hay ahora?` : `¿Cuántas ${minus(nombreUnidades(n.nombre))} compraste?`}</label>
                 <input className="input" type="number" inputMode="numeric" min="0" step="1" placeholder="0" value={n.cant}
-                  onChange={(e) => cambiarNivel(setForm, editando, i, { cant: e.target.value })} />
+                  onChange={(e) => { const v = e.target.value; const c = parseFloat(v) || 0; cambiarNivel(setForm, editando, i, n.total && c > 0 ? { cant: v, costo: String(Math.round(parseFloat(n.total) / c * 10000) / 10000) } : { cant: v }); }} />
               </div>
             )}
             <div className="campo">
               <label>¿A cuánto compraste cada {minus(n.nombre)}? (Bs)</label>
               <input className="input" type="number" inputMode="decimal" step="0.01" min="0"
                 placeholder={costoBase > 0 ? (costoBase * fs[i]).toFixed(2) : "0.00"} value={n.costo}
-                onChange={(e) => cambiarNivel(setForm, editando, i, { costo: e.target.value })} />
+                onChange={(e) => cambiarNivel(setForm, editando, i, { costo: e.target.value, total: "" })} />
             </div>
+            {form.controlaStock && (
+              <div className="campo">
+                <label>O: total que pagaste por las {parseFloat(n.cant) > 0 ? n.cant : "…"} {minus(nombreUnidades(n.nombre))} (Bs)</label>
+                <input className="input" type="number" inputMode="decimal" step="0.01" min="0" placeholder="Total de la compra" disabled={!(parseFloat(n.cant) > 0)}
+                  value={n.total ? n.total : ((parseFloat(n.cant) > 0 && parseFloat(n.costo) > 0) ? String(Math.round(parseFloat(n.cant) * parseFloat(n.costo) * 100) / 100) : "")}
+                  onChange={(e) => { const v = e.target.value; const c = parseFloat(n.cant) || 0; cambiarNivel(setForm, editando, i, { total: v, costo: c > 0 && v !== "" ? String(Math.round(parseFloat(v) / c * 10000) / 10000) : "" }); }} />
+                <p className="texto-ayuda">Llena el costo de cada uno <b>o</b> el total de la compra: el otro se calcula solo.</p>
+              </div>
+            )}
             <div className="campo">
               <label>¿A cuánto vas a vender cada {minus(n.nombre)}? (Bs)</label>
               <input className="input price-input-highlight" type="number" inputMode="decimal" step="0.01" min="0" placeholder="Sin venta"
