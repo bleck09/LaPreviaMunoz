@@ -620,7 +620,7 @@ const Inventario = () => {
                 <div className="modal-actions"><button type="button" className="btn btn--fantasma" onClick={cerrarModal}>Cancelar</button></div>
               </div>
             ) : (
-            <form onSubmit={handleSubmit} className="modal-form" onKeyDown={teclaFormulario}>
+            <form onSubmit={handleSubmit} className="modal-form" onKeyDown={teclaFormulario} autoComplete="off">
               {editandoId ? (
                 <span className="tipo-actual"><cfg.Icono /> {cfg.etiqueta}</span>
               ) : (
