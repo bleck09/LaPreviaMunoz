@@ -355,14 +355,14 @@ const PuntoVenta = () => {
           </div>
 
           <div className="payment-methods">
-            <button className={`pay-btn ${metodoPago === "Efectivo" ? "active" : ""}`} onClick={() => cambiarMetodo("Efectivo")}>
-              <BsCashStack /> Efectivo
+            <button className={`pay-btn ${metodoPago === "Efectivo" ? "active" : ""}`} onClick={() => cambiarMetodo("Efectivo")} aria-label="Efectivo" title="Efectivo">
+              <BsCashStack /> <span className="solo-pc">Efectivo</span>
             </button>
-            <button className={`pay-btn ${metodoPago === "QR" ? "active" : ""}`} onClick={() => cambiarMetodo("QR")}>
-              <BsQrCode /> QR
+            <button className={`pay-btn ${metodoPago === "QR" ? "active" : ""}`} onClick={() => cambiarMetodo("QR")} aria-label="QR" title="QR">
+              <BsQrCode /> <span className="solo-pc">QR</span>
             </button>
-            <button className={`pay-btn ${metodoPago === "Mixto" ? "active" : ""}`} onClick={() => cambiarMetodo("Mixto")}>
-              Mixto
+            <button className={`pay-btn ${metodoPago === "Mixto" ? "active" : ""}`} onClick={() => cambiarMetodo("Mixto")} aria-label="Mixto" title="Mixto">
+              <BsCashStack /> <span className="mas">+</span> <BsQrCode /> <span className="solo-pc">Mixto</span>
             </button>
           </div>
 
