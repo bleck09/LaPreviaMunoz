@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { db } from "../../../firebase";
 import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, Timestamp, increment } from "firebase/firestore";
 import toast from "react-hot-toast";
-import { FiPlus, FiEdit2, FiTrash2, FiSearch, FiImage, FiUploadCloud, FiCheck, FiChevronLeft, FiChevronRight, FiX, FiTag, FiPackage } from "react-icons/fi";
+import { FiCamera, FiPlus, FiEdit2, FiTrash2, FiSearch, FiImage, FiUploadCloud, FiCheck, FiChevronLeft, FiChevronRight, FiX, FiTag, FiPackage } from "react-icons/fi";
 import { MdQrCodeScanner } from "react-icons/md";
 import EscanerCodigo from "../../utils/EscanerCodigo";
 import { comprimirImagen, quitarFondo } from "../../utils/imagenes";
@@ -67,6 +67,9 @@ const Inventario = () => {
   const [procesando, setProcesando] = useState(false);
   const [paso, setPaso] = useState(1);
   const cuerpoPaso = useRef(null);
+  const inputCamara = useRef(null);
+  const inputGaleria = useRef(null);
+  const [consejoFoto, setConsejoFoto] = useState(false); // guía de fondo antes de tomar la foto
   const [escaner, setEscaner] = useState(null); // null | "nuevo" | "buscar" | "unidad" | "caja"
   const [form, setForm] = useState(FORM_VACIO);
 
@@ -450,6 +453,28 @@ const Inventario = () => {
           extra={escaner === "nuevo" ? { texto: "Sin código / escribirlo", accion: () => { setEscaner(null); abrirNuevo(); } } : null}
         />}
 
+      {consejoFoto && (
+        <div className="cat-fondo" onClick={() => setConsejoFoto(false)}>
+          <div className="cat-hoja" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Consejos para la foto">
+            <h3 className="nr-titulo">📸 Foto para quitar el fondo</h3>
+            <p className="texto-tenue">Pon el producto sobre una cartulina o tela <strong>de un solo color</strong>. Así el fondo se borra solo y la foto queda limpia.</p>
+            <div className="fondos-rec">
+              <div className="fondo-op mejor"><i style={{ background: "#00b140" }} /><b>Verde</b><small>La mejor opción</small></div>
+              <div className="fondo-op"><i style={{ background: "#1e50d2" }} /><b>Azul</b><small>Muy buena</small></div>
+              <div className="fondo-op"><i style={{ background: "#ffffff", border: "1px solid #888" }} /><b>Blanco</b><small>Buena (sin sombras)</small></div>
+              <div className="fondo-op"><i style={{ background: "#d82020" }} /><b>Rojo</b><small>Solo si el producto no es rojo</small></div>
+            </div>
+            <ul className="consejos-foto">
+              <li>Elige un color <strong>distinto</strong> al del producto (botella verde → fondo blanco o azul).</li>
+              <li>Luz pareja, sin sombras fuertes ni reflejos de flash.</li>
+              <li>Producto centrado y entero, con un poco de fondo alrededor.</li>
+              <li>Cámara de frente y quieta. Después ajustas la <em>sensibilidad</em> si queda algo de fondo.</li>
+            </ul>
+            <button className="btn btn--primario btn--bloque btn--grande" onClick={() => { setConsejoFoto(false); inputCamara.current?.click(); }}><FiCamera /> Entendido, abrir cámara</button>
+          </div>
+        </div>
+      )}
+
       {verCategorias && (
         <GestorCategorias categorias={categorias} sinPermiso={sinPermiso} crear={crearCategoria} renombrar={renombrar} eliminar={eliminar} onClose={() => setVerCategorias(false)} />
       )}
@@ -507,16 +532,21 @@ const Inventario = () => {
                     ) : (
                       <div className="foto-empty">
                         <FiUploadCloud size={40} />
-                        <span>Tomar o subir foto</span>
+                        <span>Toca para elegir de la galería</span>
                       </div>
                     )}
                   </label>
-                  <input id="fotoInput" type="file" accept="image/*" onChange={handleFileChange} style={{ display: "none" }} />
+                  <input id="fotoInput" ref={inputGaleria} type="file" accept="image/*" onChange={handleFileChange} style={{ display: "none" }} />
+                  <input ref={inputCamara} type="file" accept="image/*" capture="environment" onChange={handleFileChange} style={{ display: "none" }} />
+                  <div className="foto-botones">
+                    <button type="button" className="btn btn--primario" onClick={() => setConsejoFoto(true)}><FiCamera /> Tomar foto</button>
+                    <button type="button" className="btn btn--fantasma" onClick={() => inputGaleria.current?.click()}><FiImage /> Galería</button>
+                  </div>
                   {fotoArchivo && (
                     <div className="foto-opciones">
                       <label className="foto-check">
                         <input type="checkbox" checked={sinFondo} onChange={(e) => setSinFondo(e.target.checked)} />
-                        Quitar fondo (blanco o rojo liso)
+                        Quitar el fondo de color liso
                       </label>
                       {sinFondo && (
                         <label className="foto-tol">

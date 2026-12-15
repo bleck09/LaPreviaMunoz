@@ -422,3 +422,12 @@
 .unidad-select.ancho { flex: 0 0 140px !important; }
 .unidades-otro { width: 88px !important; padding: 8px 10px; border-radius: 999px; text-align: center; }
 .inventario-header .inv-acciones { align-items: center; }
+
+.foto-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.fondos-rec { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; }
+.fondo-op { display: grid; grid-template-columns: 34px 1fr; column-gap: 10px; align-items: center; padding: 8px; border-radius: 12px; background: var(--panel); border: 1px solid var(--borde); }
+.fondo-op i { grid-row: span 2; width: 34px; height: 34px; border-radius: 8px; }
+.fondo-op b { font-size: 0.9rem; }
+.fondo-op small { color: var(--text-dim); font-size: 0.72rem; line-height: 1.2; }
+.fondo-op.mejor { border-color: var(--verde); box-shadow: 0 0 12px rgba(57,255,136,0.25); }
+.consejos-foto { margin: 0 0 16px; padding-left: 20px; color: var(--text-dim); font-size: 0.88rem; line-height: 1.55; }
