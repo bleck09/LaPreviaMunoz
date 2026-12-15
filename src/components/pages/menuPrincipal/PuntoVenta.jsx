@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import { FiSearch, FiShoppingCart, FiTrash2, FiPlus, FiMinus, FiCheckCircle, FiImage, FiCamera, FiCameraOff, FiX, FiMaximize2 } from "react-icons/fi";
 import { BsQrCode, BsCashStack } from "react-icons/bs";
 import { MdQrCodeScanner } from "react-icons/md";
+import { confirmar } from "../../utils/Confirmar";
 import EscanerCodigo from "../../utils/EscanerCodigo";
 import { agruparProductos, coincideBusqueda, etiquetaVariante, llevaStock, presentacionesDe } from "../../utils/productos";
 import "./PuntoVenta.css";
@@ -96,7 +97,7 @@ const PuntoVenta = () => {
       const hay = Number(producto.stockUnidades);
       toast.error(unidadesEnCarrito(producto.id) >= hay
         ? `Ya tienes en la orden todo el stock de ${producto.nombre} (${hay})`
-        : `Solo quedan ${hay - unidadesEnCarrito(producto.id)} unidades de ${producto.nombre} para esta presentación`, { id: `stock-${producto.id}` });
+        : `1 ${tipo.toLowerCase()} de ${producto.nombre} lleva ${factor} unidades y solo quedan ${hay - unidadesEnCarrito(producto.id)}.`, { id: `stock-${producto.id}` });
       return false;
     }
 
@@ -134,6 +135,15 @@ const PuntoVenta = () => {
   };
 
   const eliminarLinea = (key) => setCarrito(carrito.filter(l => l.key !== key));
+
+  const pedirVaciar = async () => {
+    if (await confirmar({ titulo: "¿Vaciar toda la orden?", mensaje: `Se quitarán los ${cantidadItems} productos de la orden. No se registra ninguna venta.`, textoOk: "Sí, vaciar", peligro: true })) vaciarCarrito();
+  };
+  const pedirQuitar = async (idProducto, nombre) => {
+    if (await confirmar({ titulo: "¿Quitar de la orden?", mensaje: `Se quitará «${nombre}» con todas sus presentaciones.`, textoOk: "Sí, quitar", peligro: true })) {
+      setCarrito(prev => prev.filter(l => l.id !== idProducto));
+    }
+  };
 
   const vaciarCarrito = () => {
     setCarrito([]);
@@ -396,7 +406,7 @@ const PuntoVenta = () => {
               {camara ? <FiCameraOff /> : <FiCamera />}
             </button>
             <button className="btn btn--fantasma btn--icono solo-movil" onClick={() => setVerCatalogo(true)} aria-label="Buscar producto"><FiSearch /></button>
-            <button className="btn btn--peligro btn--icono" onClick={vaciarCarrito} disabled={carrito.length === 0} aria-label="Vaciar orden" title="Vaciar orden"><FiTrash2 /></button>
+            <button className="btn btn--peligro btn--icono" onClick={pedirVaciar} disabled={carrito.length === 0} aria-label="Vaciar orden" title="Vaciar orden"><FiTrash2 /></button>
           </div>
         </div>
 
@@ -435,7 +445,7 @@ const PuntoVenta = () => {
                 <div key={lineas[0].id} className="cart-prod">
                   <div className="cart-prod-cab">
                     <b title={nombre}>{nombre}{detalle && <small> {detalle}</small>}</b>
-                    <button className="btn-remove" onClick={() => setCarrito(carrito.filter(l => l.id !== lineas[0].id))} aria-label="Quitar producto"><FiTrash2 /></button>
+                    <button className="btn-remove" onClick={() => pedirQuitar(lineas[0].id, nombre)} aria-label="Quitar producto"><FiTrash2 /></button>
                   </div>
                   <button type="button" className="cart-prod-foto" onClick={() => foto && setFotoGrande({ foto, nombre, detalle })} aria-label="Ver foto grande">
                     {foto ? <><img src={foto} alt={nombre} /><span className="lupa"><FiMaximize2 /></span></> : <FiImage />}
@@ -457,7 +467,7 @@ const PuntoVenta = () => {
                   {faltan.length > 0 && (
                     <div className="nivel-chips">
                       {faltan.map(x => (
-                        <button key={x.nombre} type="button" className="chip" onClick={() => agregar(prod, x.nombre)}>
+                        <button key={x.nombre} type="button" className="chip" disabled={llevaStock(prod) && quedan < (Number(x.factor) || 1)} onClick={() => agregar(prod, x.nombre)}>
                           <FiPlus /> {x.nombre}
                         </button>
                       ))}

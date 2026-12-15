@@ -699,3 +699,4 @@
 .cart-prod .nivel-chips { justify-content: flex-start; }
 .cart-prod .nivel-chips .chip { padding: 4px 9px; font-size: 0.72rem; }
 .cart-prod-total { margin-top: auto; text-align: right; font-size: 0.95rem; }
+.cart-prod .nivel-chips .chip:disabled { opacity: 0.35; }
