@@ -9,7 +9,7 @@ const CAMARA = { video: { facingMode: { ideal: "environment" } }, audio: false }
 // Escáner de códigos de barras con la cámara. Usa el detector nativo del navegador y,
 // si no existe (iPhone, Firefox), la librería ZXing. Los lectores USB/Bluetooth no lo necesitan:
 // escriben el código como un teclado en cualquier campo de texto.
-const EscanerCodigo = ({ onDetect, onClose, continuo = false, mensaje = "", extra = null, enLinea = false }) => {
+const EscanerCodigo = ({ onDetect, onClose, continuo = false, mensaje = "", extra = null, enLinea = false, pie = null }) => {
   const videoRef = useRef(null);
   const alDetectar = useRef(onDetect);
   const [error, setError] = useState("");
@@ -24,15 +24,22 @@ const EscanerCodigo = ({ onDetect, onClose, continuo = false, mensaje = "", extr
     let raf = 0;
     let controles = null;
 
-    let bloqueadoHasta = 0;
+    // En modo continuo la cámara sigue abierta: el mismo código solo cuenta otra vez
+    // cuando salió de la imagen (más de 1.2 s sin verlo). Así una etiqueta quieta suma 1, no 20.
+    let ultimo = "";
+    let ultimoVisto = 0;
     const terminar = (codigo) => {
       const ahora = Date.now();
-      if (!activo || !codigo || ahora < bloqueadoHasta) return;
+      if (!activo || !codigo) return;
+      const texto = String(codigo).trim();
+      if (continuo) {
+        const repetido = texto === ultimo && ahora - ultimoVisto < 1200;
+        ultimo = texto;
+        ultimoVisto = ahora;
+        if (repetido) return;
+      } else activo = false;
       if (navigator.vibrate) navigator.vibrate(80);
-      // En modo continuo la cámara sigue abierta; se ignora el mismo código durante 1.5 s
-      if (continuo) bloqueadoHasta = ahora + 1500;
-      else activo = false;
-      alDetectar.current(String(codigo).trim());
+      alDetectar.current(texto);
     };
 
     (async () => {
@@ -95,7 +102,7 @@ const EscanerCodigo = ({ onDetect, onClose, continuo = false, mensaje = "", extr
         <>
           <video ref={videoRef} className="escaner-video" playsInline muted />
           <div className="escaner-mira" />
-          <p className="escaner-ayuda">{mensaje || "Apunta al código de barras"}</p>
+          {pie ? <div className="escaner-pie">{pie}</div> : <p className="escaner-ayuda">{mensaje || "Apunta al código de barras"}</p>}
           {extra && (
             <button type="button" className="btn btn--fantasma escaner-extra" onClick={extra.accion}>{extra.texto}</button>
           )}
@@ -114,6 +121,7 @@ EscanerCodigo.propTypes = {
   continuo: PropTypes.bool,
   mensaje: PropTypes.string,
   enLinea: PropTypes.bool,
+  pie: PropTypes.node,
   extra: PropTypes.shape({ texto: PropTypes.string, accion: PropTypes.func }),
 };
 

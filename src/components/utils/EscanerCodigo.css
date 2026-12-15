@@ -63,3 +63,11 @@
 .escaner-overlay--linea .escaner-ayuda { bottom: 6px; font-size: 0.8rem; background: rgba(0,0,0,0.55); padding: 3px 10px; border-radius: 10px; max-width: 90%; text-align: center; }
 .escaner-overlay--linea .escaner-cerrar { top: 6px; right: 6px; width: 32px; height: 32px; }
 .escaner-overlay--linea .escaner-error { font-size: 0.85rem; padding: 10px; }
+
+.escaner-pie { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 6px; border-radius: 14px; background: rgba(8,12,20,0.88); backdrop-filter: blur(6px); color: #fff; max-width: calc(100% - 16px); }
+.escaner-pie img { width: 44px; height: 44px; object-fit: contain; border-radius: 10px; background: rgba(255,255,255,0.06); flex-shrink: 0; }
+.escaner-pie .pie-sin-foto { width: 44px; height: 44px; border-radius: 10px; background: rgba(255,255,255,0.08); flex-shrink: 0; }
+.escaner-pie div.pie-texto { display: flex; flex-direction: column; min-width: 0; text-align: left; }
+.escaner-pie b { font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.escaner-pie small { font-size: 0.78rem; color: #AEBFD1; }
+.escaner-pie.mal b { color: #FF8A9A; }

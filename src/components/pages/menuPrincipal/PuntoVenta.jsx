@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { auth, db } from "../../../firebase";
 import { collection, getDocs, getDoc, doc, writeBatch, increment, Timestamp } from "firebase/firestore";
 import toast from "react-hot-toast";
-import { FiSearch, FiShoppingCart, FiTrash2, FiPlus, FiMinus, FiCheckCircle, FiImage, FiCamera, FiCameraOff } from "react-icons/fi";
+import { FiSearch, FiShoppingCart, FiTrash2, FiPlus, FiMinus, FiCheckCircle, FiImage, FiCamera, FiCameraOff, FiX } from "react-icons/fi";
 import { BsQrCode, BsCashStack } from "react-icons/bs";
 import { MdQrCodeScanner } from "react-icons/md";
 import EscanerCodigo from "../../utils/EscanerCodigo";
@@ -34,9 +34,12 @@ const PuntoVenta = () => {
     return guardado === null ? window.innerWidth <= 900 : guardado === "1";
   });
   const [ultimoEscaneado, setUltimoEscaneado] = useState("");
+  const [ultimoItem, setUltimoItem] = useState(null); // lo último que se escaneó: foto, nombre y presentación
+  const [verCobro, setVerCobro] = useState(false); // hoja aparte para cobrar
   const [verCatalogo, setVerCatalogo] = useState(false); // en celular el catálogo es una hoja aparte
   const alternarCamara = () => {
     setUltimoEscaneado("");
+    setUltimoItem(null);
     setCamara(v => { localStorage.setItem("pos_camara", v ? "0" : "1"); return !v; });
   };
   const inputBusqueda = useRef(null);
@@ -89,7 +92,10 @@ const PuntoVenta = () => {
       return false;
     }
     if (llevaStock(producto) && unidadesEnCarrito(producto.id) + factor > Number(producto.stockUnidades)) {
-      toast.error(`Sin stock suficiente de ${producto.nombre} ${etiquetaVariante(producto)}`, { id: `stock-${producto.id}` });
+      const hay = Number(producto.stockUnidades);
+      toast.error(unidadesEnCarrito(producto.id) >= hay
+        ? `Ya tienes en la orden todo el stock de ${producto.nombre} (${hay})`
+        : `Solo quedan ${hay - unidadesEnCarrito(producto.id)} unidades de ${producto.nombre} para esta presentación`, { id: `stock-${producto.id}` });
       return false;
     }
 
@@ -126,10 +132,34 @@ const PuntoVenta = () => {
     setCarrito(carrito.map(l => (l.key === key ? { ...l, cantidad: nueva } : l)));
   };
 
+  // Cambia una línea de la orden a otra presentación (de unidad a cajetilla, etc.)
+  const cambiarNivelLinea = (key, nombreNivel) => {
+    const linea = carrito.find(l => l.key === key);
+    const producto = linea && productos.find(p => p.id === linea.id);
+    if (!linea || !producto || linea.tipo === nombreNivel) return;
+    const nivel = nivelDe(producto, nombreNivel);
+    const factor = Number(nivel.factor) || 1;
+    if (!(Number(nivel.precio) > 0)) return;
+    if (llevaStock(producto) && unidadesEnCarrito(linea.id) - linea.cantidad * linea.factor + linea.cantidad * factor > Number(producto.stockUnidades)) {
+      toast.error(`No alcanza el stock para vender ${linea.cantidad} por ${nivel.nombre.toLowerCase()}.`, { id: "stock-nivel" });
+      return;
+    }
+    const nuevaKey = `${linea.id}:${nivel.nombre}`;
+    const nueva = { ...linea, key: nuevaKey, tipo: nivel.nombre, factor, precio: Number(nivel.precio) };
+    setCarrito(prev => {
+      const sinEsta = prev.filter(l => l.key !== key);
+      const existente = sinEsta.find(l => l.key === nuevaKey);
+      if (existente) return sinEsta.map(l => (l.key === nuevaKey ? { ...l, cantidad: l.cantidad + linea.cantidad } : l));
+      return prev.map(l => (l.key === key ? nueva : l));
+    });
+  };
+
   const eliminarLinea = (key) => setCarrito(carrito.filter(l => l.key !== key));
 
   const vaciarCarrito = () => {
     setCarrito([]);
+    setVerCobro(false);
+    setUltimoItem(null);
     setMontoEfectivo("");
     setMontoQR("");
     setMetodoPago("Efectivo");
@@ -156,7 +186,7 @@ const PuntoVenta = () => {
     }
     estado.ultimo = "";
     const ok = agregar(producto, nivel.nombre);
-    setUltimoEscaneado(ok ? `✅ ${producto.nombre}${nivel.factor > 1 ? ` (${nivel.nombre.toLowerCase()})` : ""}` : `⚠️ ${producto.nombre}: sin stock`);
+    setUltimoItem({ key: `${producto.id}:${nivel.nombre}`, nombre: [producto.marca, producto.nombre].filter(Boolean).join(" "), foto: producto.fotoUrl || "", nivel: nivel.nombre, ok });
     return ok;
   };
 
@@ -386,6 +416,15 @@ const PuntoVenta = () => {
             enLinea
             continuo
             mensaje={ultimoEscaneado || "Apunta al código de barras de cada producto"}
+            pie={ultimoItem && (
+              <div className={`pie-contenido ${ultimoItem.ok ? "" : "mal"}`} style={{ display: "contents" }}>
+                {ultimoItem.foto ? <img src={ultimoItem.foto} alt="" /> : <span className="pie-sin-foto" />}
+                <div className="pie-texto">
+                  <b>{ultimoItem.nombre}</b>
+                  <small>{ultimoItem.ok ? `${ultimoItem.nivel} · en la orden: ${carrito.find(l => l.key === ultimoItem.key)?.cantidad ?? 0}` : "No hay más stock"}</small>
+                </div>
+              </div>
+            )}
             onDetect={procesarCodigo}
             onClose={alternarCamara}
           />
@@ -398,8 +437,8 @@ const PuntoVenta = () => {
             carrito.map(l => (
               <div key={l.key} className="cart-item">
                 <div className="item-details">
-                  <h5>{l.nombre}{l.presentacion && <span className="var-tag">{l.presentacion}</span>}{l.factor > 1 && <span className="tag-caja">{l.tipo.toUpperCase()} ×{l.factor}</span>}</h5>
-                  <p>Bs {l.precio.toFixed(2)} x {l.cantidad}</p>
+                  <h5>{l.nombre}{l.presentacion && <span className="var-tag">{l.presentacion}</span>}</h5>
+                  <p>Bs {l.precio.toFixed(2)} c/{l.tipo.toLowerCase()}{l.factor > 1 && ` (${l.factor} unidades)`}</p>
                 </div>
                 <div className="item-controls">
                   <button onClick={() => modificarCantidad(l.key, -1)} aria-label="Menos"><FiMinus /></button>
@@ -408,17 +447,47 @@ const PuntoVenta = () => {
                 </div>
                 <div className="item-subtotal">Bs {(l.precio * l.cantidad).toFixed(2)}</div>
                 <button className="btn-remove" onClick={() => eliminarLinea(l.key)} aria-label="Quitar"><FiTrash2 /></button>
+                {(() => {
+                  const prod = productos.find(p => p.id === l.id);
+                  const niveles = prod ? presentacionesDe(prod).filter(x => Number(x.precio) > 0) : [];
+                  return niveles.length > 1 && (
+                    <div className="nivel-chips" role="group" aria-label="Vender por">
+                      <span>Vender por:</span>
+                      {niveles.map(x => (
+                        <button key={x.nombre} type="button" className={`chip ${x.nombre === l.tipo ? "chip--activo" : ""}`} onClick={() => cambiarNivelLinea(l.key, x.nombre)}>
+                          {x.nombre} · Bs {Number(x.precio).toFixed(2)}
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })()}
               </div>
             ))
           )}
         </div>
 
-        <div className="checkout-summary">
-          <div className="total-row">
-            <span>TOTAL A COBRAR</span>
-            <span className="total-amount">Bs {totalVenta.toFixed(2)}</span>
+        <div className="barra-cobro">
+          <div className="barra-total">
+            <small>Total a cobrar</small>
+            <strong>Bs {totalVenta.toFixed(2)}</strong>
           </div>
+          <button className="btn-checkout" disabled={carrito.length === 0} onClick={() => setVerCobro(true)}>
+            <FiCheckCircle size={20} /> COBRAR
+          </button>
+        </div>
+      </div>
 
+      {verCobro && (
+        <div className="cobro-fondo" onClick={() => !procesando && setVerCobro(false)}>
+          <div className="cobro-hoja" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Cobrar">
+            <div className="cobro-cab">
+              <h3>Cobrar</h3>
+              <button type="button" className="btn btn--fantasma btn--icono" onClick={() => setVerCobro(false)} aria-label="Cerrar"><FiX /></button>
+            </div>
+            <div className="cobro-total">
+              <span>{cantidadItems} {cantidadItems === 1 ? "producto" : "productos"}</span>
+              <strong>Bs {totalVenta.toFixed(2)}</strong>
+            </div>
           <div className="payment-methods">
             <button className={`pay-btn ${metodoPago === "Efectivo" ? "active" : ""}`} onClick={() => cambiarMetodo("Efectivo")} aria-label="Efectivo" title="Efectivo">
               <BsCashStack /> <span className="solo-pc">Efectivo</span>
@@ -465,9 +534,9 @@ const PuntoVenta = () => {
           <button className="btn-checkout" disabled={!pagoValido || procesando} onClick={confirmarVenta}>
             {procesando ? "Procesando..." : <><FiCheckCircle size={20} /> CONFIRMAR VENTA</>}
           </button>
+          </div>
         </div>
-      </div>
-
+      )}
 
       {noRegistrado && (
         <div className="cat-fondo" onClick={cerrarNoRegistrado}>
