@@ -9,7 +9,7 @@ const CAMARA = { video: { facingMode: { ideal: "environment" } }, audio: false }
 // Escáner de códigos de barras con la cámara. Usa el detector nativo del navegador y,
 // si no existe (iPhone, Firefox), la librería ZXing. Los lectores USB/Bluetooth no lo necesitan:
 // escriben el código como un teclado en cualquier campo de texto.
-const EscanerCodigo = ({ onDetect, onClose, continuo = false, mensaje = "" }) => {
+const EscanerCodigo = ({ onDetect, onClose, continuo = false, mensaje = "", extra = null }) => {
   const videoRef = useRef(null);
   const alDetectar = useRef(onDetect);
   const [error, setError] = useState("");
@@ -96,8 +96,11 @@ const EscanerCodigo = ({ onDetect, onClose, continuo = false, mensaje = "" }) =>
           <video ref={videoRef} className="escaner-video" playsInline muted />
           <div className="escaner-mira" />
           <p className="escaner-ayuda">{mensaje || "Apunta al código de barras"}</p>
+          {extra && (
+            <button type="button" className="btn btn--fantasma escaner-extra" onClick={extra.accion}>{extra.texto}</button>
+          )}
           {continuo && (
-            <button type="button" className="escaner-listo" onClick={onClose}>Listo</button>
+            <button type="button" className="btn btn--primario btn--grande escaner-listo" onClick={onClose}>Listo</button>
           )}
         </>
       )}
@@ -110,6 +113,7 @@ EscanerCodigo.propTypes = {
   onClose: PropTypes.func.isRequired,
   continuo: PropTypes.bool,
   mensaje: PropTypes.string,
+  extra: PropTypes.shape({ texto: PropTypes.string, accion: PropTypes.func }),
 };
 
 export default EscanerCodigo;

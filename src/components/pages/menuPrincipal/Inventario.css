@@ -39,40 +39,6 @@
   margin-bottom: 25px;
 }
 
-.search-box {
-  position: relative;
-  max-width: 400px;
-  width: 100%;
-}
-
-.search-icon {
-  position: absolute;
-  left: 15px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--text-dim);
-}
-
-.search-box input {
-  width: 100%;
-  padding: 12px 15px 12px 45px;
-  background-color: var(--bg-card);
-  border: 1px solid var(--border-glass);
-  border-radius: 12px;
-  color: var(--text-main);
-  font-family: inherit;
-  font-size: 0.95rem;
-  backdrop-filter: blur(10px);
-  transition: all 0.3s ease;
-  box-sizing: border-box;
-}
-
-.search-box input:focus {
-  outline: none;
-  border-color: var(--primary);
-  box-shadow: 0 0 10px rgba(0, 229, 255, 0.15);
-}
-
 /* ================= TABLA DE DATOS ================= */
 .table-responsive {
   width: 100%;
@@ -166,32 +132,6 @@
   gap: 10px;
 }
 
-.btn-action {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border-glass);
-  color: var(--text-main);
-  width: 35px;
-  height: 35px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.btn-action.edit:hover {
-  background: var(--primary);
-  color: #000;
-  border-color: var(--primary);
-}
-
-.btn-action.delete:hover {
-  background: #ff4b4b;
-  color: #fff;
-  border-color: #ff4b4b;
-}
-
 /* ================= MODAL ================= */
 .modal-overlay {
   position: fixed;
@@ -234,49 +174,6 @@
   gap: 20px;
 }
 
-.form-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 15px;
-}
-
-.input-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.input-group label {
-  font-size: 0.85rem;
-  color: var(--text-dim);
-  font-weight: 500;
-}
-
-.input-group input, 
-.input-group select {
-  width: 100%;
-  padding: 12px 15px;
-  background-color: rgba(0, 0, 0, 0.4);
-  border: 1px solid var(--border-glass);
-  border-radius: 10px;
-  color: var(--text-main);
-  font-family: inherit;
-  font-size: 0.95ln;
-  box-sizing: border-box;
-}
-
-.input-group select option {
-  background-color: #0A0E17;
-  color: var(--text-main);
-}
-
-.input-group input:focus, 
-.input-group select:focus {
-  outline: none;
-  border-color: var(--primary);
-  box-shadow: 0 0 10px rgba(0, 229, 255, 0.15);
-}
-
 .helper-text {
   font-size: 0.75rem;
   color: var(--primary);
@@ -310,9 +207,6 @@
 
 /* Responsive */
 @media (max-width: 600px) {
-  .form-row {
-    grid-template-columns: 1fr;
-  }
   .inventario-container {
     padding: 15px;
   }
@@ -385,6 +279,11 @@
   gap: 15px;
 }
 
+.foto-opciones { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; font-size: 0.85rem; color: var(--text-dim); }
+.foto-check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.foto-tol { display: flex; flex-direction: column; gap: 4px; }
+.foto-tol input { width: 100%; }
+.foto-label-box { background-image: conic-gradient(#2a2f3a 25%, #1b1f29 0 50%, #2a2f3a 0 75%, #1b1f29 0); background-size: 16px 16px; }
 .foto-preview {
   width: 100%;
   height: 100%;
@@ -444,7 +343,6 @@
    ============================================================ */
 .inv-acciones { display: flex; gap: 10px; }
 
-.search-box { max-width: 100%; }
 
 .prod-grid {
   display: grid;
@@ -484,20 +382,6 @@
 .prod-caja { color: var(--text-dim); font-size: 0.8rem; }
 .prod-lado { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 
-.input-con-boton { display: flex; gap: 8px; }
-.input-con-boton input { flex: 1; min-width: 0; }
-.btn-escanear-campo {
-  flex: 0 0 48px;
-  border: 1px solid var(--border-glass);
-  background: rgba(0, 229, 255, 0.08);
-  color: var(--primary);
-  border-radius: 10px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 /* El formulario es largo: el fondo scrollea y el modal queda arriba */
 .modal-overlay { overflow-y: auto; align-items: flex-start; height: 100%; }
 .modal-content { margin: auto; }
@@ -511,5 +395,4 @@
   .prod-grid { grid-template-columns: 1fr; }
   .modal-actions { position: sticky; bottom: 0; background: #0A0E17; padding: 10px 0; }
   .modal-actions button { flex: 1; }
-  .input-group input, .input-group select { font-size: 16px; } /* evita el zoom automático en iPhone */
 }

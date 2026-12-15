@@ -1,0 +1,155 @@
+/* ============================================================
+   SISTEMA DE DISEÑO GLOBAL - La Previa Muñoz
+   Botones, campos, tarjetas, chips y páginas: se definen UNA vez aquí
+   y todas las pantallas los usan. Para cambiar el aspecto de todos los
+   botones de la app, se edita solo este archivo.
+
+   Botones:  <button className="btn btn--primario">
+             variantes: --primario  --fantasma  --peligro  --amarillo
+             tamaños:   --chico  --grande     forma: --icono  --bloque
+   Campos:   <div className="campo"><label/><input/></div>  (o className="input")
+   Chips:    <button className="chip chip--activo">
+   Página:   <div className="pagina">
+   ============================================================ */
+
+:root {
+  --rosa: #ff4fa3;
+  --amarillo: #ffd23f;
+  --verde: #39ff88;
+  --peligro: #ff5c5c;
+  --radio: 12px;
+  --radio-grande: 16px;
+  --panel: rgba(255, 255, 255, 0.04);
+  --borde: var(--border-glass);
+}
+
+/* ================= BOTONES ================= */
+.btn, .btn-cyan-glow, .btn-outline-glass {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: var(--radio);
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.3px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s, background 0.2s, border-color 0.2s, color 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:hover:not(:disabled), .btn-cyan-glow:hover:not(:disabled), .btn-outline-glass:hover:not(:disabled) { transform: translateY(-2px); }
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.btn--primario, .btn-cyan-glow {
+  background: var(--primary);
+  color: #000;
+  box-shadow: 0 0 15px rgba(0, 229, 255, 0.3);
+}
+.btn--primario:hover:not(:disabled), .btn-cyan-glow:hover:not(:disabled) { background: var(--primary-hover); box-shadow: 0 0 25px rgba(0, 229, 255, 0.6); }
+
+.btn--fantasma, .btn-outline-glass {
+  background: var(--panel);
+  color: var(--text-main);
+  border-color: var(--borde);
+  backdrop-filter: blur(5px);
+}
+.btn--fantasma:hover:not(:disabled), .btn-outline-glass:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+
+.btn--peligro { background: rgba(255, 92, 92, 0.08); color: var(--peligro); border-color: rgba(255, 92, 92, 0.4); }
+.btn--peligro:hover:not(:disabled) { background: rgba(255, 92, 92, 0.18); }
+
+.btn--amarillo { background: rgba(255, 210, 63, 0.12); color: var(--amarillo); border-color: var(--amarillo); }
+
+.btn--chico { padding: 7px 12px; font-size: 0.8rem; border-radius: 8px; }
+.btn--grande { padding: 16px 24px; font-size: 1.05rem; border-radius: var(--radio-grande); }
+.btn--bloque { width: 100%; }
+.btn--icono { width: 44px; height: 44px; padding: 0; flex: 0 0 auto; }
+.btn--icono.btn--chico { width: 36px; height: 36px; }
+.btn--icono svg { font-size: 1.25rem; }
+.btn--activo { background: rgba(0, 229, 255, 0.15); border-color: var(--primary); color: var(--primary); font-weight: 700; }
+
+/* ================= CAMPOS ================= */
+.campo, .input-group { display: flex; flex-direction: column; gap: 8px; }
+.campo label, .input-group label { font-size: 0.85rem; font-weight: 500; color: var(--text-dim); }
+
+.input,
+.campo input, .campo select, .campo textarea,
+.input-group input, .input-group select, .input-group textarea {
+  width: 100%;
+  padding: 12px 14px;
+  background-color: rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 1rem; /* 16 px: el iPhone no hace zoom al enfocar */
+  box-sizing: border-box;
+}
+.input:focus,
+.campo input:focus, .campo select:focus, .campo textarea:focus,
+.input-group input:focus, .input-group select:focus, .input-group textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.15);
+}
+.input::placeholder, .campo input::placeholder, .input-group input::placeholder { color: rgba(255, 255, 255, 0.3); }
+.campo select option, .input-group select option { background-color: #0A0E17; color: var(--text-main); }
+
+/* buscador con lupa (min-width:0 evita que desborde la pantalla dentro de un flex) */
+.buscador { position: relative; width: 100%; max-width: 420px; min-width: 0; }
+.buscador .search-icon { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--text-dim); pointer-events: none; }
+.buscador input {
+  width: 100%; padding: 12px 15px 12px 45px; background-color: var(--bg-card); border: 1px solid var(--borde);
+  border-radius: var(--radio); color: var(--text-main); font-family: inherit; font-size: 1rem; box-sizing: border-box;
+}
+.buscador input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 10px rgba(0,229,255,0.15); }
+.pos-buscar .buscador { max-width: none; }
+
+/* campo + botón al lado (ej. código de barras + cámara) */
+.campo-con-boton { display: flex; gap: 8px; }
+.campo-con-boton .input, .campo-con-boton input { flex: 1; min-width: 0; }
+
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+@media (max-width: 600px) { .form-row { grid-template-columns: 1fr; } }
+
+/* ================= TARJETAS, CHIPS, ETIQUETAS ================= */
+.tarjeta { background: var(--bg-card); border: 1px solid var(--borde); border-radius: var(--radio-grande); padding: 16px; }
+
+.chip, .filter-btn {
+  background: var(--panel);
+  border: 1px solid var(--borde);
+  color: var(--text-dim);
+  padding: 8px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: inherit;
+  font-size: 0.85rem;
+  transition: all 0.2s;
+}
+.chip:hover, .filter-btn:hover, .chip--activo, .filter-btn.active {
+  background: rgba(0, 229, 255, 0.12);
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
+.etiqueta-rol { color: var(--primary); text-transform: uppercase; font-weight: 700; letter-spacing: 1px; font-size: 0.72rem; }
+
+/* ================= PÁGINA ================= */
+/* Margen estándar de cualquier pantalla: cómodo en PC y sin pegarse al borde en celular */
+.pagina { padding: 24px 28px 40px; box-sizing: border-box; width: 100%; }
+.pagina--angosta { max-width: 640px; margin: 0 auto; }
+.pagina--media { max-width: 900px; margin: 0 auto; }
+@media (max-width: 600px) { .pagina { padding: 14px 14px 24px; } }
+.pagina-titulo { margin: 0 0 16px; color: var(--text-main); font-size: 1.7rem; font-family: 'Playfair Display', serif; }
+
+/* ================= UTILIDADES ================= */
+.texto-tenue { color: var(--text-dim); }
+.fila-flex { display: flex; align-items: center; gap: 10px; }
+.vacio { color: var(--text-dim); text-align: center; padding: 24px 0; margin: 0; }

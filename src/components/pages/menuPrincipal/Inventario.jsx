@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { db } from "../../../firebase";
 import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, Timestamp } from "firebase/firestore";
 import toast from "react-hot-toast";
 import { FiPlus, FiEdit2, FiTrash2, FiSearch, FiImage, FiUploadCloud } from "react-icons/fi";
 import { MdQrCodeScanner } from "react-icons/md";
 import EscanerCodigo from "../../utils/EscanerCodigo";
-import { comprimirImagen } from "../../utils/imagenes";
+import { comprimirImagen, quitarFondo } from "../../utils/imagenes";
 import "./Inventario.css";
 
 const FORM_VACIO = {
@@ -36,7 +36,11 @@ const Inventario = () => {
   const [guardando, setGuardando] = useState(false);
   const [fotoArchivo, setFotoArchivo] = useState(null);
   const [fotoPreview, setFotoPreview] = useState(null);
-  const [escaner, setEscaner] = useState(null); // null | "buscar" | "unidad" | "caja"
+  const [sinFondo, setSinFondo] = useState(true);   // quitar fondo liso de la foto nueva
+  const [tolerancia, setTolerancia] = useState(45);
+  const [fotoFinal, setFotoFinal] = useState(null);  // foto ya procesada (data URL) lista para guardar
+  const [procesando, setProcesando] = useState(false);
+  const [escaner, setEscaner] = useState(null); // null | "nuevo" | "buscar" | "unidad" | "caja"
   const [form, setForm] = useState(FORM_VACIO);
 
   const obtenerInventario = async () => {
@@ -91,7 +95,30 @@ const Inventario = () => {
       setFotoArchivo(file);
       setFotoPreview(URL.createObjectURL(file));
     }
+    e.target.value = ""; // permite volver a elegir la misma foto
   };
+
+  // Procesa la foto nueva (quita el fondo o solo la comprime) cada vez que cambia el archivo u opciones
+  const turno = useRef(0);
+  useEffect(() => {
+    if (!fotoArchivo) { setFotoFinal(null); return; }
+    const mio = ++turno.current;
+    setProcesando(true);
+    const t = setTimeout(async () => {
+      try {
+        const resultado = sinFondo ? await quitarFondo(fotoArchivo, tolerancia) : await comprimirImagen(fotoArchivo);
+        if (mio === turno.current) { setFotoFinal(resultado); setFotoPreview(resultado); }
+      } catch (err) {
+        if (mio === turno.current) {
+          toast.error(err.message || "No se pudo procesar la foto");
+          setFotoFinal(null);
+        }
+      } finally {
+        if (mio === turno.current) setProcesando(false);
+      }
+    }, 250);
+    return () => clearTimeout(t);
+  }, [fotoArchivo, sinFondo, tolerancia]);
 
   // ==========================================
   // CÓDIGOS DE BARRAS
@@ -103,6 +130,7 @@ const Inventario = () => {
     setEditandoId(null);
     setForm({ ...FORM_VACIO, codigoBarras });
     setFotoArchivo(null);
+    setFotoFinal(null);
     setFotoPreview(null);
     setModalAbierto(true);
   };
@@ -127,6 +155,8 @@ const Inventario = () => {
       fotoUrl: producto.fotoUrl || ""
     });
     setFotoArchivo(null);
+    setFotoArchivo(null);
+    setFotoFinal(null);
     setFotoPreview(producto.fotoUrl || null);
     setModalAbierto(true);
   };
@@ -134,7 +164,15 @@ const Inventario = () => {
   const alEscanear = (codigo) => {
     const modo = escaner;
     setEscaner(null);
-    if (modo === "buscar") {
+    if (modo === "nuevo") {
+      const existente = buscarPorCodigo(codigo);
+      if (existente) {
+        toast.success(`Ya existe: ${existente.nombre}`);
+        abrirEditar(existente);
+      } else {
+        abrirNuevo(codigo);
+      }
+    } else if (modo === "buscar") {
       const existente = buscarPorCodigo(codigo);
       if (existente) {
         toast.success(`Ya existe: ${existente.nombre}`);
@@ -193,7 +231,7 @@ const Inventario = () => {
     setGuardando(true);
     try {
       let imagen = form.fotoUrl;
-      if (fotoArchivo) imagen = await comprimirImagen(fotoArchivo);
+      if (fotoArchivo) imagen = fotoFinal || await comprimirImagen(fotoArchivo);
 
       const datosProducto = {
         nombre: form.nombre.trim(),
@@ -270,13 +308,13 @@ const Inventario = () => {
           <button className="btn-outline-glass" onClick={() => setEscaner("buscar")}>
             <MdQrCodeScanner size={20} /> Escanear
           </button>
-          <button className="btn-cyan-glow" onClick={() => abrirNuevo()}>
+          <button className="btn-cyan-glow" onClick={() => setEscaner("nuevo")}>
             <FiPlus size={18} /> Nuevo
           </button>
         </div>
       </div>
 
-      <div className="search-box mb-4">
+      <div className="buscador mb-4">
         <FiSearch className="search-icon" />
         <input
           type="text"
@@ -312,8 +350,8 @@ const Inventario = () => {
                 <div className="prod-lado">
                   <span className={`stock-badge ${bajo ? "low-stock" : "normal-stock"}`}>{p.stockUnidades}</span>
                   <div className="action-buttons">
-                    <button className="btn-action edit" onClick={() => abrirEditar(p)} aria-label="Editar"><FiEdit2 /></button>
-                    <button className="btn-action delete" onClick={() => eliminarProducto(p.id)} aria-label="Eliminar"><FiTrash2 /></button>
+                    <button className="btn btn--fantasma btn--icono btn--chico" onClick={() => abrirEditar(p)} aria-label="Editar"><FiEdit2 /></button>
+                    <button className="btn btn--peligro btn--icono btn--chico" onClick={() => eliminarProducto(p.id)} aria-label="Eliminar"><FiTrash2 /></button>
                   </div>
                 </div>
               </div>
@@ -322,7 +360,12 @@ const Inventario = () => {
         )}
       </div>
 
-      {escaner && <EscanerCodigo onDetect={alEscanear} onClose={() => setEscaner(null)} />}
+      {escaner && <EscanerCodigo
+          onDetect={alEscanear}
+          onClose={() => setEscaner(null)}
+          mensaje={escaner === "nuevo" ? "Escanea el código del producto nuevo" : ""}
+          extra={escaner === "nuevo" ? { texto: "Sin código / escribirlo", accion: () => { setEscaner(null); abrirNuevo(); } } : null}
+        />}
 
       {modalAbierto && (
         <div className="modal-overlay">
@@ -344,16 +387,31 @@ const Inventario = () => {
                     )}
                   </label>
                   <input id="fotoInput" type="file" accept="image/*" onChange={handleFileChange} style={{ display: "none" }} />
+                  {fotoArchivo && (
+                    <div className="foto-opciones">
+                      <label className="foto-check">
+                        <input type="checkbox" checked={sinFondo} onChange={(e) => setSinFondo(e.target.checked)} />
+                        Quitar fondo (blanco o rojo liso)
+                      </label>
+                      {sinFondo && (
+                        <label className="foto-tol">
+                          Sensibilidad
+                          <input type="range" min="10" max="120" value={tolerancia} onChange={(e) => setTolerancia(Number(e.target.value))} />
+                        </label>
+                      )}
+                      {procesando && <span className="texto-tenue">Procesando…</span>}
+                    </div>
+                  )}
                 </div>
 
                 {/* DATOS */}
                 <div className="datos-section">
                   <div className="input-group">
                     <label>Código de barras (unidad)</label>
-                    <div className="input-con-boton">
+                    <div className="campo-con-boton">
                       <input type="text" inputMode="numeric" name="codigoBarras" placeholder="Escanea o escribe el código"
                         value={form.codigoBarras} onChange={handleChange} onKeyDown={bloquearEnter} />
-                      <button type="button" className="btn-escanear-campo" onClick={() => setEscaner("unidad")} aria-label="Escanear con la cámara">
+                      <button type="button" className="btn btn--activo btn--icono" onClick={() => setEscaner("unidad")} aria-label="Escanear con la cámara">
                         <MdQrCodeScanner size={22} />
                       </button>
                     </div>
@@ -427,10 +485,10 @@ const Inventario = () => {
                       </div>
                       <div className="input-group">
                         <label>Código de barras de la caja</label>
-                        <div className="input-con-boton">
+                        <div className="campo-con-boton">
                           <input type="text" inputMode="numeric" name="codigoCaja" placeholder="Opcional"
                             value={form.codigoCaja} onChange={handleChange} onKeyDown={bloquearEnter} />
-                          <button type="button" className="btn-escanear-campo" onClick={() => setEscaner("caja")} aria-label="Escanear código de caja">
+                          <button type="button" className="btn btn--activo btn--icono" onClick={() => setEscaner("caja")} aria-label="Escanear código de caja">
                             <MdQrCodeScanner size={22} />
                           </button>
                         </div>

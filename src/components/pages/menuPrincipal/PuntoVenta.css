@@ -488,32 +488,9 @@
    ETAPA 3: escáner, venta por caja y diseño móvil
    ============================================================ */
 .pos-buscar { display: flex; gap: 10px; align-items: center; }
-.pos-buscar .search-box { flex: 1; max-width: none; }
-.btn-escanear {
-  flex: 0 0 50px;
-  height: 46px;
-  border-radius: 12px;
-  border: 1px solid var(--primary);
-  background: rgba(0, 229, 255, 0.1);
-  color: var(--primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
+.pos-buscar .buscador { flex: 1; }
 .card-fila-precio { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .card-fila-precio .card-price { margin-top: 0; }
-.btn-caja {
-  background: rgba(255, 210, 63, 0.15);
-  border: 1px solid #ffd23f;
-  color: #ffd23f;
-  border-radius: 8px;
-  padding: 4px 9px;
-  font-size: 0.72rem;
-  font-weight: bold;
-  cursor: pointer;
-}
 .tag-caja {
   margin-left: 6px;
   font-size: 0.62rem;
@@ -525,31 +502,18 @@
 }
 .item-details h5 { max-width: none; }
 
-.input-con-exacto { display: flex; gap: 8px; }
-.input-con-exacto input { flex: 1; min-width: 0; }
-.btn-exacto {
-  border: 1px solid var(--primary);
-  background: rgba(0, 229, 255, 0.1);
-  color: var(--primary);
-  border-radius: 6px;
-  padding: 0 12px;
-  cursor: pointer;
-  font-size: 0.8rem;
-}
-
 .pos-barra { display: none; }
 .checkout-header-acciones { display: flex; align-items: center; gap: 12px; }
 .btn-cerrar-cobro { display: none; background: transparent; border: none; color: var(--text-main); cursor: pointer; }
 
 @media (max-width: 900px) {
-  .pos-container { height: auto; padding-bottom: 96px; }
+  .pos-container { height: auto; padding: 14px 14px 96px; box-sizing: border-box; }
   .pos-catalog { max-height: none; overflow: visible; }
   .products-grid { overflow: visible; grid-template-columns: repeat(2, 1fr); gap: 10px; padding-right: 0; }
   .product-card { height: auto; min-height: 210px; }
   .card-img-container { height: 110px; }
   .catalog-header { position: sticky; top: 0; z-index: 5; background: var(--bg-dark); padding-bottom: 6px; }
   .catalog-header h2 { font-size: 1.4rem; margin-bottom: 8px; }
-  .search-box input { font-size: 16px; } /* evita el zoom automático en iPhone */
 
   .pos-barra {
     display: flex;

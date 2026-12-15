@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { auth, db } from "../../../firebase";
-import { doc, getDoc, updateDoc } from "firebase/firestore";
+import { doc, getDoc, updateDoc, collection, getDocs, getCountFromServer } from "firebase/firestore";
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "firebase/auth";
 import toast from "react-hot-toast";
-import { FiUser, FiLock, FiCamera } from "react-icons/fi";
+import { FiUser, FiLock, FiCamera, FiDatabase } from "react-icons/fi";
 import { MdFingerprint } from "react-icons/md";
 import { comprimirImagen } from "../../utils/imagenes";
 import { biometriaDisponible, huellaActiva, registrarHuella, quitarHuella, marcarSesionOk } from "../../utils/biometria";
@@ -23,6 +23,28 @@ const Configuracion = () => {
       getDoc(doc(db, "usuario", usuario.uid)).then(s => s.exists() && setPerfil(s.data())).catch(() => {});
     }
   }, [usuario]);
+
+  const [uso, setUso] = useState(null);
+  const [midiendo, setMidiendo] = useState(false);
+  const esGestor = perfil && ["ti", "administrador"].includes(perfil.rol);
+
+  // Estimación del espacio usado en Firestore (plan gratis: 1 GiB). Solo lee al pulsar el botón.
+  const medirUso = async () => {
+    setMidiendo(true);
+    try {
+      const inv = await getDocs(collection(db, "inventario"));
+      let bytesFotos = 0, conFoto = 0;
+      inv.forEach(d => { const f = d.data().fotoUrl; if (f) { bytesFotos += f.length; conFoto++; } });
+      const ventas = (await getCountFromServer(collection(db, "ventas"))).data().count;
+      const bytes = bytesFotos + inv.size * 1200 + ventas * 900;
+      setUso({ productos: inv.size, conFoto, ventas, bytesFotos, bytes });
+    } catch {
+      toast.error("No se pudo calcular el uso.");
+    } finally {
+      setMidiendo(false);
+    }
+  };
+  const mb = (b) => (b / 1048576).toFixed(b < 10485760 ? 2 : 1);
 
   const activarHuella = async () => {
     setTrabajando(true);
@@ -80,7 +102,7 @@ const Configuracion = () => {
   };
 
   return (
-    <div className="cfg">
+    <div className="cfg pagina pagina--angosta">
       <h2>Configuración</h2>
 
       <section className="cfg-bloque">
@@ -109,10 +131,10 @@ const Configuracion = () => {
           conHuella ? (
             <div className="cfg-fila">
               <span className="cfg-activa">✓ Activada en este dispositivo</span>
-              <button className="cfg-boton cfg-boton-claro" onClick={desactivarHuella}>Desactivar</button>
+              <button className="btn btn--fantasma" onClick={desactivarHuella}>Desactivar</button>
             </div>
           ) : (
-            <button className="cfg-boton" onClick={activarHuella} disabled={trabajando}>
+            <button className="btn btn--primario" onClick={activarHuella} disabled={trabajando}>
               <MdFingerprint size={22} /> Activar huella
             </button>
           )
@@ -124,16 +146,41 @@ const Configuracion = () => {
         )}
       </section>
 
+      {esGestor && (
+        <section className="cfg-bloque">
+          <h3><FiDatabase /> Uso de datos y fotos</h3>
+          <p className="cfg-ayuda">
+            Este proyecto está en el plan gratuito (Spark) y no tiene tarjeta: <strong>nunca se cobra ni se recarga nada</strong>.
+            Si algún día se llenara el límite gratis (1 GB guardado, 50 000 lecturas y 20 000 escrituras por día),
+            Firebase solo detiene las operaciones hasta el día siguiente o hasta que se libere espacio.
+          </p>
+          {uso ? (
+            <>
+              <div className="uso-barra" aria-label="Espacio usado"><div style={{ width: `${Math.max(1, Math.min(100, (uso.bytes / 1073741824) * 100))}%` }} /></div>
+              <p className="cfg-ayuda">
+                <strong>{mb(uso.bytes)} MB</strong> de 1024 MB (aprox. {((uso.bytes / 1073741824) * 100).toFixed(2)}%).<br />
+                {uso.productos} productos ({uso.conFoto} con foto, {mb(uso.bytesFotos)} MB en fotos) · {uso.ventas} ventas guardadas.<br />
+                Con fotos de ~30 KB caben unos {Math.floor((1073741824 * 0.8) / 30000).toLocaleString("es")} productos más.
+              </p>
+            </>
+          ) : null}
+          <button className="btn btn--fantasma" onClick={medirUso} disabled={midiendo}>
+            {midiendo ? "Calculando…" : uso ? "Volver a calcular" : "Calcular uso ahora"}
+          </button>
+          <p className="cfg-ayuda" style={{ marginTop: 12 }}>Cifras exactas del día: consola de Firebase → Firestore → pestaña «Uso».</p>
+        </section>
+      )}
+
       <section className="cfg-bloque">
         <h3><FiLock /> Cambiar contraseña</h3>
         <form onSubmit={cambiarClave} className="cfg-form">
-          <input type="password" placeholder="Contraseña actual" autoComplete="current-password" value={claves.actual}
+          <input className="input" type="password" placeholder="Contraseña actual" autoComplete="current-password" value={claves.actual}
             onChange={(e) => setClaves({ ...claves, actual: e.target.value })} required />
-          <input type="password" placeholder="Nueva contraseña (mínimo 6)" autoComplete="new-password" value={claves.nueva}
+          <input className="input" type="password" placeholder="Nueva contraseña (mínimo 6)" autoComplete="new-password" value={claves.nueva}
             onChange={(e) => setClaves({ ...claves, nueva: e.target.value })} required />
-          <input type="password" placeholder="Repite la nueva contraseña" autoComplete="new-password" value={claves.repetir}
+          <input className="input" type="password" placeholder="Repite la nueva contraseña" autoComplete="new-password" value={claves.repetir}
             onChange={(e) => setClaves({ ...claves, repetir: e.target.value })} required />
-          <button type="submit" className="cfg-boton" disabled={trabajando}>Guardar contraseña</button>
+          <button type="submit" className="btn btn--primario" disabled={trabajando}>Guardar contraseña</button>
         </form>
       </section>
     </div>

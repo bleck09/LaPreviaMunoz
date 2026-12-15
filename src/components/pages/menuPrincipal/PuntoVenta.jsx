@@ -234,7 +234,7 @@ const PuntoVenta = () => {
           <h2>Vender</h2>
 
           <div className="pos-buscar">
-            <div className="search-box">
+            <div className="buscador">
               <FiSearch className="search-icon" />
               <input
                 ref={inputBusqueda}
@@ -245,7 +245,7 @@ const PuntoVenta = () => {
                 onKeyDown={teclaBusqueda}
               />
             </div>
-            <button className="btn-escanear" onClick={() => { setUltimoEscaneado(""); setEscaneando(true); }} aria-label="Escanear con la cámara">
+            <button className="btn btn--activo btn--icono" onClick={() => { setUltimoEscaneado(""); setEscaneando(true); }} aria-label="Escanear con la cámara">
               <MdQrCodeScanner size={26} />
             </button>
           </div>
@@ -279,7 +279,7 @@ const PuntoVenta = () => {
                     <div className="card-fila-precio">
                       <span className="card-price">Bs {Number(p.precioVenta).toFixed(2)}</span>
                       {Number(p.precioCaja) > 0 && (
-                        <button className="btn-caja" onClick={(e) => { e.stopPropagation(); agregar(p, "caja"); }}>
+                        <button className="btn btn--amarillo btn--chico" onClick={(e) => { e.stopPropagation(); agregar(p, "caja"); }}>
                           Caja
                         </button>
                       )}
@@ -354,10 +354,10 @@ const PuntoVenta = () => {
             {(metodoPago === "Efectivo" || metodoPago === "Mixto") && (
               <div className="input-group">
                 <label>Efectivo recibido (Bs)</label>
-                <div className="input-con-exacto">
+                <div className="campo-con-boton">
                   <input type="number" inputMode="decimal" value={montoEfectivo} onChange={(e) => setMontoEfectivo(e.target.value)} placeholder="0.00" min="0" />
                   {metodoPago === "Efectivo" && (
-                    <button type="button" className="btn-exacto" onClick={() => setMontoEfectivo(totalVenta.toFixed(2))}>Exacto</button>
+                    <button type="button" className="btn btn--fantasma btn--chico" onClick={() => setMontoEfectivo(totalVenta.toFixed(2))}>Exacto</button>
                   )}
                 </div>
               </div>
