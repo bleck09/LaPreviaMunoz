@@ -16,10 +16,12 @@ const PASOS = [
     texto: "Así el producto sale entero.",
     escena: () => (
       <div className="gf-escena">
-        <div className="gf-giro">
-          <div className="gf-celular"><i /></div>
+        <div className="gf-envoltura">
+          <div className="gf-giro">
+            <div className="gf-celular"><i /></div>
+          </div>
+          <FiRotateCw className="gf-flecha" />
         </div>
-        <FiRotateCw className="gf-flecha" />
       </div>
     )
   },
@@ -40,11 +42,13 @@ const PASOS = [
     texto: "Sin sombras fuertes ni flash.",
     escena: () => (
       <div className="gf-escena">
-        <div className="gf-marco gf-fondo-verde">
-          <i className="esq a" /><i className="esq b" /><i className="esq c" /><i className="esq d" />
-          <Botella />
+        <div className="gf-envoltura">
+          <div className="gf-marco gf-fondo-verde">
+            <i className="esq a" /><i className="esq b" /><i className="esq c" /><i className="esq d" />
+            <Botella />
+          </div>
+          <FiSun className="gf-sol" />
         </div>
-        <FiSun className="gf-sol" />
       </div>
     )
   }
@@ -58,14 +62,21 @@ const GuiaFoto = ({ onDone }) => {
   const paso = PASOS[i];
 
   return (
-    <div className="cat-fondo" onClick={() => onDone(noMas)}>
-      <div className="cat-hoja gf-hoja" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Cómo tomar la foto">
+    <div className="gf" role="dialog" aria-modal="true" aria-label="Cómo tomar la foto">
+      <div className="gf-arriba">
+        <span className="gf-contador">{i + 1} / {PASOS.length}</span>
         <button type="button" className="gf-omitir" onClick={() => onDone(noMas)}>Omitir</button>
-        <div key={i} className="gf-paso">
-          {paso.escena()}
+      </div>
+
+      <div key={i} className="gf-paso">
+        {paso.escena()}
+        <div className="gf-textos">
           <h3>{paso.titulo}</h3>
           <p>{paso.texto}</p>
         </div>
+      </div>
+
+      <div className="gf-abajo">
         <div className="gf-puntos">
           {PASOS.map((_, n) => <button type="button" key={n} className={n === i ? "activo" : ""} onClick={() => setI(n)} aria-label={`Paso ${n + 1}`} />)}
         </div>

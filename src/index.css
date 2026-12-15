@@ -33,23 +33,15 @@ body {
   padding: 0;
 }
 
-/* 📜 Scrollbar Estilo Fuego */
-::-webkit-scrollbar {
-  width: 8px;
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--primary); /* El scroll ahora es naranja como el fuego */
-  border-radius: 10px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--primary-hover);
-}
-
-::-webkit-scrollbar-track {
-  background: #1e1e1e; /* Pista oscura para que resalte el naranja */
-}
+/* Scrollbar discreta: fina y translúcida (en celular casi no se nota) */
+* { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.18) transparent; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.3); }
+::-webkit-scrollbar-track { background: transparent; }
+/* En ventanas y hojas el scroll funciona pero no se dibuja la barra */
+.modal-overlay, .cat-hoja, .paso-cuerpo { scrollbar-width: none; }
+.modal-overlay::-webkit-scrollbar, .cat-hoja::-webkit-scrollbar, .paso-cuerpo::-webkit-scrollbar { display: none; }
 
 /* Tipografía dinámica para títulos */
 h1, h2, h3 {
