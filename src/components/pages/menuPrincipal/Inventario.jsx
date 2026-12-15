@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { db } from "../../../firebase";
 import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, Timestamp, increment } from "firebase/firestore";
 import toast from "react-hot-toast";
-import { FiCamera, FiPlus, FiEdit2, FiTrash2, FiSearch, FiImage, FiUploadCloud, FiCheck, FiChevronLeft, FiChevronRight, FiX, FiTag, FiPackage, FiCopy, FiHelpCircle } from "react-icons/fi";
+import { FiCamera, FiPlus, FiEdit2, FiTrash2, FiSearch, FiImage, FiUploadCloud, FiCheck, FiChevronLeft, FiChevronRight, FiX, FiTag, FiPackage, FiCopy, FiHelpCircle, FiMoreVertical } from "react-icons/fi";
 import { MdQrCodeScanner } from "react-icons/md";
 import { LuScanBarcode } from "react-icons/lu";
 import EscanerCodigo from "../../utils/EscanerCodigo";
@@ -55,6 +55,8 @@ const Inventario = () => {
   const [rep, setRep] = useState({ cant: {}, costo: {} }); // lo que llegó al reponer, por presentación
   const [productos, setProductos] = useState([]);
   const [busqueda, setBusqueda] = useState("");
+  const [filtroStock, setFiltroStock] = useState("todos"); // todos | bajo | agotado
+  const [menuProd, setMenuProd] = useState(null); // producto con el menú de acciones abierto
   const [cargando, setCargando] = useState(true);
 
   // Modal, escáner y formulario
@@ -440,7 +442,15 @@ const Inventario = () => {
     setForm(FORM_VACIO);
   };
 
-  const productosFiltrados = productos.filter(p => coincideBusqueda(p, busqueda));
+  const estadoStock = (p) => {
+    if (!llevaStock(p)) return "libre";
+    const n = Number(p.stockUnidades);
+    if (n <= 0) return "agotado";
+    return n <= Number(p.stockMinimo ?? 5) ? "bajo" : "ok";
+  };
+  const cuentaBajo = productos.filter(p => estadoStock(p) === "bajo").length;
+  const cuentaAgotado = productos.filter(p => estadoStock(p) === "agotado").length;
+  const productosFiltrados = productos.filter(p => coincideBusqueda(p, busqueda) && (filtroStock === "todos" || estadoStock(p) === filtroStock));
   const grupos = agruparProductos(productosFiltrados);
   const cfg = TIPOS[form.tipo] || TIPOS.otro;
   // Otros tamaños ya registrados con el mismo nombre (para avisar y no duplicar)
@@ -449,35 +459,20 @@ const Inventario = () => {
     : [];
 
   const tarjeta = (p, enGrupo) => {
-    const lleva = llevaStock(p);
-    const bajo = lleva && Number(p.stockUnidades) <= Number(p.stockMinimo ?? 5);
+    const est = estadoStock(p);
+    const precios = presentacionesDe(p).filter(x => Number(x.precio) > 0);
+    const principal = precios[0];
     return (
-      <div key={p.id} className="prod-card">
-        <div className="prod-foto">
-          {p.fotoUrl ? <img src={p.fotoUrl} alt={p.nombre} /> : <FiImage />}
-        </div>
-        <div className="prod-info">
-          <strong className="prod-nombre">{enGrupo ? etiquetaVariante(p) : `${p.marca ? `${p.marca} · ` : ""}${p.nombre}`}</strong>
-          <span className="prod-detalle">{enGrupo ? p.categoria : [p.categoria, [p.tamano, p.presentacion].filter(Boolean).join(" ")].filter(Boolean).join(" · ")}</span>
-          {p.codigoBarras && <span className="prod-codigo">{p.codigoBarras}</span>}
-          <div className="prod-precios">
-            {presentacionesDe(p).filter(x => Number(x.precio) > 0).map((x, i) => (
-              i === 0
-                ? <span key={x.nombre} className="precio-venta-cell">{x.nombre !== "Unidad" && `${x.nombre} `}Bs {Number(x.precio).toFixed(2)}</span>
-                : <span key={x.nombre} className="prod-caja">{x.nombre} Bs {Number(x.precio).toFixed(2)}</span>
-            ))}
-          </div>
-        </div>
-        <div className="prod-lado">
-          <span className={`stock-badge ${bajo ? "low-stock" : "normal-stock"}`}>{lleva ? p.stockUnidades : "∞"}</span>
-          <div className="action-buttons">
-            {lleva && <button className="btn btn--activo btn--icono btn--chico" onClick={() => abrirReponer(p)} aria-label="Reponer stock" title="Reponer stock"><FiPackage /></button>}
-            <button className="btn btn--fantasma btn--icono btn--chico" onClick={() => abrirOtroTamano(p)} aria-label="Crear otro tamaño" title="Crear otro tamaño"><FiCopy /></button>
-            <button className="btn btn--fantasma btn--icono btn--chico" onClick={() => abrirEditar(p)} aria-label="Editar"><FiEdit2 /></button>
-            <button className="btn btn--peligro btn--icono btn--chico" onClick={() => eliminarProducto(p.id)} aria-label="Eliminar"><FiTrash2 /></button>
-          </div>
-        </div>
-      </div>
+      <button type="button" key={p.id} className={`pc-card pc-${est}`} onClick={() => setMenuProd(p)} aria-label={`Opciones de ${p.nombre}`}>
+        <span className="pc-foto">
+          {p.fotoUrl ? <img src={p.fotoUrl} alt="" /> : <FiImage />}
+          <span className={`pc-stock pc-stock--${est}`}>{est === "libre" ? "∞" : est === "agotado" ? "Agotado" : p.stockUnidades}</span>
+          <span className="pc-mas"><FiMoreVertical /></span>
+        </span>
+        <strong className="pc-nombre">{enGrupo ? etiquetaVariante(p) : `${p.marca ? `${p.marca} ` : ""}${p.nombre}`}</strong>
+        <span className="pc-precio">{principal ? `${principal.nombre !== "Unidad" ? `${principal.nombre} ` : ""}Bs ${Number(principal.precio).toFixed(2)}` : "Sin precio"}</span>
+        {precios.length > 1 && <span className="pc-otros">+{precios.length - 1} presentación{precios.length > 2 ? "es" : ""}</span>}
+      </button>
     );
   };
 
@@ -515,6 +510,12 @@ const Inventario = () => {
         </button>
       </div>
 
+      <div className="cat-chips filtros-stock">
+        <button type="button" className={`chip ${filtroStock === "todos" ? "chip--activo" : ""}`} onClick={() => setFiltroStock("todos")}>Todos ({productos.length})</button>
+        <button type="button" className={`chip chip-aviso ${filtroStock === "bajo" ? "chip--activo" : ""}`} onClick={() => setFiltroStock("bajo")}>Stock bajo ({cuentaBajo})</button>
+        <button type="button" className={`chip chip-peligro ${filtroStock === "agotado" ? "chip--activo" : ""}`} onClick={() => setFiltroStock("agotado")}>Agotados ({cuentaAgotado})</button>
+      </div>
+
       <div className="prod-grid">
         {cargando ? (
           <p className="prod-vacio">Cargando datos...</p>
@@ -540,6 +541,30 @@ const Inventario = () => {
           onClose={() => setEscaner(null)}
           mensaje={escaner === "nuevo" ? "Escanea el código del producto nuevo" : ""}
         />}
+
+      {menuProd && (
+        <div className="cat-fondo" onClick={() => setMenuProd(null)}>
+          <div className="cat-hoja" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Acciones del producto">
+            <div className="acc-cab">
+              <span className="acc-foto">{menuProd.fotoUrl ? <img src={menuProd.fotoUrl} alt="" /> : <FiImage />}</span>
+              <div>
+                <strong>{[menuProd.marca, menuProd.nombre].filter(Boolean).join(" ")}</strong>
+                <small>{[menuProd.categoria, [menuProd.tamano, menuProd.presentacion].filter(Boolean).join(" ")].filter(Boolean).join(" · ")}</small>
+                <small>{llevaStock(menuProd) ? `Stock: ${menuProd.stockUnidades} unidades` : "Sin control de stock"}{menuProd.codigoBarras ? ` · ${menuProd.codigoBarras}` : ""}</small>
+              </div>
+            </div>
+            <div className="acc-precios">
+              {presentacionesDe(menuProd).filter(x => Number(x.precio) > 0).map(x => <span key={x.nombre}>{x.nombre} <b>Bs {Number(x.precio).toFixed(2)}</b></span>)}
+            </div>
+            <div className="acc-lista">
+              {llevaStock(menuProd) && <button type="button" onClick={() => { const p = menuProd; setMenuProd(null); abrirReponer(p); }}><FiPackage /> Reponer stock</button>}
+              <button type="button" onClick={() => { const p = menuProd; setMenuProd(null); abrirEditar(p); }}><FiEdit2 /> Editar producto</button>
+              <button type="button" onClick={() => { const p = menuProd; setMenuProd(null); abrirOtroTamano(p); }}><FiCopy /> Crear otro tamaño</button>
+              <button type="button" className="acc-peligro" onClick={() => { const id = menuProd.id; setMenuProd(null); eliminarProducto(id); }}><FiTrash2 /> Eliminar</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {editorArchivo && <EditorFoto archivo={editorArchivo} onListo={fotoLista} onCancelar={cerrarEditor} />}
 
