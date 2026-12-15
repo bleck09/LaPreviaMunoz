@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { auth, db } from "../../../firebase";
 import { collection, getDocs, getDoc, doc, writeBatch, increment, Timestamp } from "firebase/firestore";
 import toast from "react-hot-toast";
-import { FiSearch, FiShoppingCart, FiTrash2, FiPlus, FiMinus, FiCheckCircle, FiImage, FiCamera, FiCameraOff, FiX } from "react-icons/fi";
+import { FiSearch, FiShoppingCart, FiTrash2, FiPlus, FiMinus, FiCheckCircle, FiImage, FiCamera, FiCameraOff, FiX, FiMaximize2 } from "react-icons/fi";
 import { BsQrCode, BsCashStack } from "react-icons/bs";
 import { MdQrCodeScanner } from "react-icons/md";
 import EscanerCodigo from "../../utils/EscanerCodigo";
@@ -35,6 +35,7 @@ const PuntoVenta = () => {
   });
   const [ultimoEscaneado, setUltimoEscaneado] = useState("");
   const [ultimoItem, setUltimoItem] = useState(null); // lo último que se escaneó: foto, nombre y presentación
+  const [fotoGrande, setFotoGrande] = useState(null); // { foto, nombre, detalle }: para que el cliente confirme cuál es
   const [verCobro, setVerCobro] = useState(false); // hoja aparte para cobrar
   const [verCatalogo, setVerCatalogo] = useState(false); // en celular el catálogo es una hoja aparte
   const alternarCamara = () => {
@@ -293,6 +294,7 @@ const PuntoVenta = () => {
       <div key={p.id} className={`product-card ${sinStock ? "out-of-stock" : ""}`} onClick={() => agregar(p)}>
         <div className="card-img-container">
           {p.fotoUrl ? <img src={p.fotoUrl} alt={p.nombre} className="product-image" /> : <div className="no-image-placeholder"><FiImage size={28} /></div>}
+          {p.fotoUrl && <button type="button" className="btn-lupa" aria-label="Ver foto grande" onClick={(e) => { e.stopPropagation(); setFotoGrande({ foto: p.fotoUrl, nombre: [p.marca, p.nombre].filter(Boolean).join(" "), detalle: [p.tamano, p.presentacion].filter(Boolean).join(" · ") }); }}><FiMaximize2 /></button>}
           {lleva && <span className="stock-indicator">Stock: {p.stockUnidades}</span>}
         </div>
         <div className="card-info">
@@ -354,7 +356,7 @@ const PuntoVenta = () => {
             grupos.map(g => g.items.length === 1 ? tarjetaProducto(g.items[0]) : (
               <div key={g.clave} className="grupo-card">
                 <div className="grupo-cab">
-                  <div className="grupo-foto">
+                  <div className="grupo-foto" onClick={() => { const f = g.items.find(p => p.fotoUrl); if (f) setFotoGrande({ foto: f.fotoUrl, nombre: `${g.marca ? `${g.marca} ` : ""}${g.nombre}`, detalle: "" }); }}>
                     {g.items.find(p => p.fotoUrl) ? <img src={g.items.find(p => p.fotoUrl).fotoUrl} alt={g.nombre} /> : <FiImage />}
                   </div>
                   <div className="grupo-titulo">
@@ -430,38 +432,37 @@ const PuntoVenta = () => {
               const subtotal = lineas.reduce((a, l) => a + l.precio * l.cantidad, 0);
               return (
                 <div key={lineas[0].id} className="cart-prod">
-                  <div className="cart-prod-cab">
-                    <div className="cart-prod-foto">{foto ? <img src={foto} alt="" /> : <FiImage />}</div>
-                    <div className="cart-prod-titulo">
-                      <b>{nombre}</b>
-                      {detalle && <small>{detalle}</small>}
-                    </div>
-                    <strong className="cart-prod-total">Bs {subtotal.toFixed(2)}</strong>
-                    <button className="btn-remove" onClick={() => setCarrito(carrito.filter(l => l.id !== lineas[0].id))} aria-label="Quitar producto"><FiTrash2 /></button>
+                  <button className="btn-remove cart-prod-quitar" onClick={() => setCarrito(carrito.filter(l => l.id !== lineas[0].id))} aria-label="Quitar producto"><FiTrash2 /></button>
+                  <button type="button" className="cart-prod-foto" onClick={() => foto && setFotoGrande({ foto, nombre, detalle })} aria-label="Ver foto grande">
+                    {foto ? <><img src={foto} alt={nombre} /><span className="lupa"><FiMaximize2 /></span></> : <FiImage />}
+                  </button>
+                  <div className="cart-prod-titulo">
+                    <b>{nombre}</b>
+                    {detalle && <small>{detalle}</small>}
                   </div>
                   {lineas.map(l => (
                     <div key={l.key} className="cart-nivel">
                       <div className="cart-nivel-info">
                         <span>{l.tipo}</span>
-                        <small>Bs {l.precio.toFixed(2)} c/u{l.factor > 1 && ` · ${l.factor} unid.`}</small>
+                        <small>Bs {l.precio.toFixed(2)}{l.factor > 1 && ` · ${l.factor} unid.`}</small>
                       </div>
                       <div className="item-controls">
                         <button onClick={() => modificarCantidad(l.key, -1)} aria-label={`Menos ${l.tipo}`}><FiMinus /></button>
                         <span>{l.cantidad}</span>
                         <button onClick={() => modificarCantidad(l.key, 1)} aria-label={`Más ${l.tipo}`}><FiPlus /></button>
                       </div>
-                      <span className="cart-nivel-sub">Bs {(l.precio * l.cantidad).toFixed(2)}</span>
                     </div>
                   ))}
                   {faltan.length > 0 && (
                     <div className="nivel-chips">
                       {faltan.map(x => (
                         <button key={x.nombre} type="button" className="chip" onClick={() => agregar(prod, x.nombre)}>
-                          <FiPlus /> {x.nombre} · Bs {Number(x.precio).toFixed(2)}
+                          <FiPlus /> {x.nombre}
                         </button>
                       ))}
                     </div>
                   )}
+                  <div className="cart-prod-total">Bs {subtotal.toFixed(2)}</div>
                 </div>
               );
             })
@@ -537,6 +538,14 @@ const PuntoVenta = () => {
             {procesando ? "Procesando..." : <><FiCheckCircle size={20} /> CONFIRMAR VENTA</>}
           </button>
           </div>
+        </div>
+      )}
+
+      {fotoGrande && (
+        <div className="foto-grande-fondo" onClick={() => setFotoGrande(null)} role="dialog" aria-label="Foto del producto">
+          <button type="button" className="btn btn--fantasma btn--icono foto-grande-cerrar" onClick={() => setFotoGrande(null)} aria-label="Cerrar"><FiX /></button>
+          <img src={fotoGrande.foto} alt={fotoGrande.nombre} onClick={(e) => e.stopPropagation()} />
+          <div className="foto-grande-pie"><b>{fotoGrande.nombre}</b>{fotoGrande.detalle && <small>{fotoGrande.detalle}</small>}</div>
         </div>
       )}
 
