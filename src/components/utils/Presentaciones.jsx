@@ -125,7 +125,7 @@ export const PasoCompra = ({ form, setForm, editando }) => {
             {i > 0 && <span className="seccion-nota">1 = {fs[i]} {nombreUnidades(base)}</span>}
           </div>
           {form.niveles.length > 1 && i === 0 && <p className="seccion-sub">Solo las que tienes sueltas, sin contar las que vienen dentro de {form.niveles.slice(1).map(x => nombreUnidades(x.nombre)).join(" ni ")}.</p>}
-          <div className="form-row">
+          <div className="campos-col">
             {form.controlaStock && (
               <div className="campo">
                 <label>{editando ? `¿Cuántas ${minus(nombreUnidades(n.nombre))} hay ahora?` : `¿Cuántas ${minus(nombreUnidades(n.nombre))} compraste?`}</label>
@@ -138,6 +138,12 @@ export const PasoCompra = ({ form, setForm, editando }) => {
               <input className="input" type="number" inputMode="decimal" step="0.01" min="0"
                 placeholder={costoBase > 0 ? (costoBase * fs[i]).toFixed(2) : "0.00"} value={n.costo}
                 onChange={(e) => cambiarNivel(setForm, editando, i, { costo: e.target.value })} />
+            </div>
+            <div className="campo">
+              <label>¿A cuánto vas a vender cada {minus(n.nombre)}? (Bs)</label>
+              <input className="input price-input-highlight" type="number" inputMode="decimal" step="0.01" min="0" placeholder="Sin venta"
+                value={n.precio} onChange={(e) => cambiarNivel(setForm, editando, i, { precio: e.target.value, precioEditado: true })} />
+              {(() => { const c = (parseFloat(n.costo) || 0) > 0 ? parseFloat(n.costo) : costoBase * fs[i]; const v = parseFloat(n.precio) || 0; return v > 0 && c > 0 ? <p className="resumen-total">Ganas <b>Bs {(v - c).toFixed(2)}</b> por cada {minus(n.nombre)}</p> : null; })()}
             </div>
           </div>
         </section>

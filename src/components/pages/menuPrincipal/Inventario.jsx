@@ -303,6 +303,7 @@ const Inventario = () => {
   // ==========================================
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (paso < PASOS.length) { siguiente(); return; } // nunca guardar antes del último paso
     // Sin código de barras: se asigna un código interno para que el producto igual se pueda buscar y escanear
     const escrito = form.codigoBarras.trim();
     const codigoBarras = form.sinCodigo
@@ -756,9 +757,9 @@ const Inventario = () => {
                   {paso === 1 ? "Cancelar" : <><FiChevronLeft /> Atrás</>}
                 </button>
                 {paso < PASOS.length ? (
-                  <button type="button" className="btn btn--primario" onClick={siguiente}>Siguiente <FiChevronRight /></button>
+                  <button key="sig" type="button" className="btn btn--primario" onClick={siguiente}>Siguiente <FiChevronRight /></button>
                 ) : (
-                  <button type="submit" className="btn btn--primario" disabled={guardando}>
+                  <button key="guardar" type="submit" className="btn btn--primario" disabled={guardando}>
                     {guardando ? "Guardando..." : <><FiCheck /> Guardar</>}
                   </button>
                 )}

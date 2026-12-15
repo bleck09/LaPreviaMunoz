@@ -539,3 +539,4 @@ button.tipo-actual { cursor: pointer; }
 .resumen-fila:first-of-type { border-top: 0; }
 .resumen-fila b { grid-column: 1 / -1; color: #fff; font-size: 0.95rem; }
 .resumen-fila .gana { color: var(--cyan, #00E5FF); font-weight: 700; }
+.campos-col { display: flex; flex-direction: column; gap: 14px; }
