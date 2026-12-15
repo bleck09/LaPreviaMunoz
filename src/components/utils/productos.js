@@ -8,7 +8,7 @@ export const TIPOS = {
     etiqueta: "Licor / Vino", Icono: LuWine, ejemplo: "whisky, ron, singani, vino",
     medida: "volumen", unidad: "ml", envases: ["Botella", "Botellín", "Garrafa", "Tetra Pak", "Lata", "Otro"], envase: "Botella",
     niveles: ["Unidad", "Pack", "Caja"], nivelesDefecto: ["Unidad", "Caja"], comunes: [6, 12], categoria: "",
-    tamanos: false, ejemploNombre: "Ej. Abuelo Añejo"
+    tamanos: false, ejemploNombre: "Ej. Etiqueta Roja", ejemploMarca: "Ej. Johnnie Walker", claseEtiqueta: "¿Qué clase de licor es?", claseAyuda: "Es el tipo de bebida (Whisky, Ron, Vino…). Sirve para ordenar y buscar.", nombreEtiqueta: "Nombre o variedad", nombreAyuda: "Lo que dice la etiqueta, sin la clase ni el tamaño. Si no tiene, repite la marca."
   },
   cerveza: {
     etiqueta: "Cerveza", Icono: LuBeer, ejemplo: "Paceña, Huari, Corona",

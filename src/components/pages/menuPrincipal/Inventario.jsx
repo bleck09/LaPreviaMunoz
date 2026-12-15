@@ -31,7 +31,8 @@ const FORM_VACIO = {
   codigoBarras: "", // código de la unidad base (los de las presentaciones mayores van en niveles)
   costoUnitario: "0.00", // costo promedio por unidad base (se calcula)
   margen: "20", // 20% por defecto
-  stockMinimo: "5", // Aviso de stock bajo
+  stockMinimo: "5", // Aviso de stock bajo (en la presentación de avisoEn)
+  avisoEn: "", // vacío = unidad base
   fotoUrl: ""
 };
 
@@ -184,7 +185,8 @@ const Inventario = () => {
       })),
       margen: String(p.margen ?? 20),
       controlaStock: llevaStock(p),
-      stockMinimo: String(p.stockMinimo ?? 5)
+      stockMinimo: String(p.avisoCant ?? p.stockMinimo ?? 5),
+      avisoEn: p.avisoEn || ""
     });
     setFotoArchivo(null);
     setFotoFinal(null);
@@ -230,7 +232,8 @@ const Inventario = () => {
           }))
         };
       })(),
-      stockMinimo: producto.stockMinimo ?? "5",
+      stockMinimo: producto.avisoCant ?? producto.stockMinimo ?? "5",
+      avisoEn: producto.avisoEn || "",
       fotoUrl: producto.fotoUrl || ""
     });
     setFotoArchivo(null);
@@ -361,7 +364,9 @@ const Inventario = () => {
         precioVenta: presentaciones[0].precio,
         precioCaja: alta?.precio || 0,
         stockUnidades: stockFinal,
-        stockMinimo: parseInt(form.stockMinimo) || 0,
+        stockMinimo: Math.round((parseFloat(form.stockMinimo) || 0) * (fs[Math.max(0, form.niveles.findIndex(n => n.nombre === form.avisoEn))])),
+        avisoEn: form.niveles.some(n => n.nombre === form.avisoEn) ? form.avisoEn : form.niveles[0].nombre,
+        avisoCant: parseFloat(form.stockMinimo) || 0,
         fotoUrl: imagen,
         actualizado: Timestamp.now()
       };
@@ -675,28 +680,29 @@ const Inventario = () => {
                 )}
                 {paso === 2 && (
                   <div className="datos-section">
-                    <div className="form-row">
+                    {!cfg.categoriaAuto && (
                       <div className="campo">
-                        <label>Nombre</label>
-                        <input className="input" type="text" name="nombre" placeholder={cfg.ejemploNombre} value={form.nombre} onChange={handleChange} required />
+                        <label>{cfg.claseEtiqueta || "Categoría"} {cfg.categoria && <small>(opcional)</small>}</label>
+                        <SelectorCategoria valor={form.categoria} categorias={categorias} crear={crearCategoria} tipo={form.tipo}
+                          onChange={(v) => setForm(prev => ({ ...prev, categoria: v }))} onAdministrar={() => setVerCategorias(true)} />
+                        {cfg.claseAyuda && <p className="texto-ayuda">{cfg.claseAyuda}</p>}
                       </div>
-                      <div className="campo">
-                        <label>Marca <small>(opcional)</small></label>
-                        <input className="input" type="text" name="marca" placeholder="Ej. Coca-Cola" value={form.marca} onChange={handleChange} />
-                      </div>
+                    )}
+                    <div className="campo">
+                      <label>Marca <small>(opcional)</small></label>
+                      <input className="input" type="text" name="marca" placeholder={cfg.ejemploMarca || "Ej. Coca-Cola"} value={form.marca} onChange={handleChange} />
                     </div>
-                    <p className="texto-ayuda">Escribe solo el nombre, sin el tamaño. Los tamaños del mismo nombre se agrupan solos.</p>
+                    <div className="campo">
+                      <label>{cfg.nombreEtiqueta || "Nombre del producto"}</label>
+                      <input className="input" type="text" name="nombre" placeholder={cfg.ejemploNombre} value={form.nombre} onChange={handleChange} required />
+                      <p className="texto-ayuda">{cfg.nombreAyuda || "Escribe solo el nombre, sin el tamaño. Los tamaños del mismo nombre se agrupan solos."}</p>
+                    </div>
+                    {form.nombre.trim() && (
+                      <div className="vista-nombre">Así se verá: <b>{[form.marca.trim(), form.nombre.trim()].filter(Boolean).join(" ")}</b></div>
+                    )}
                     {hermanos.length > 0 && (
                       <div className="aviso-familia">
                         <b>Ya tienes «{hermanos[0].nombre}»:</b> {hermanos.map(h => etiquetaVariante(h)).join(", ")}. Este será otro tamaño de la misma familia.
-                      </div>
-                    )}
-
-                    {!cfg.categoriaAuto && (
-                      <div className="campo">
-                        <label>Categoría {cfg.categoria && <small>(opcional)</small>}</label>
-                        <SelectorCategoria valor={form.categoria} categorias={categorias} crear={crearCategoria} tipo={form.tipo}
-                          onChange={(v) => setForm(prev => ({ ...prev, categoria: v }))} onAdministrar={() => setVerCategorias(true)} />
                       </div>
                     )}
 

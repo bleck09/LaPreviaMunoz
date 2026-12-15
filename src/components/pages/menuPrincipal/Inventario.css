@@ -530,3 +530,6 @@ button.tipo-actual { cursor: pointer; }
 .chip-check { display: inline-flex; align-items: center; gap: 6px; }
 .trae-unidad { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 .seccion-nota { font-size: 0.8rem; color: var(--text-dim); margin: 6px 0 0; line-height: 1.4; }
+.vista-nombre { font-size: 0.85rem; color: var(--text-dim); background: rgba(0,229,255,0.06); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; }
+.vista-nombre b { color: #fff; }
+.unidad-fija { align-self: center; color: var(--text-dim); padding: 0 8px; white-space: nowrap; }

@@ -136,8 +136,17 @@ export const PasoCompra = ({ form, setForm, editando }) => {
         <p className="resumen-total">Costo promedio por {minus(base)}: <b>Bs {form.costoUnitario}</b></p>
         {form.controlaStock && (
           <div className="campo">
-            <label>Avisar cuando queden <small>({nombreUnidades(base)} o menos)</small></label>
-            <input className="input" type="number" inputMode="numeric" min="0" value={form.stockMinimo} onChange={(e) => setForm(prev => ({ ...prev, stockMinimo: e.target.value }))} />
+            <label>Avisarme cuando queden</label>
+            <div className="campo-con-boton">
+              <input className="input" type="number" inputMode="numeric" min="0" value={form.stockMinimo} onChange={(e) => setForm(prev => ({ ...prev, stockMinimo: e.target.value }))} />
+              {form.niveles.length > 1 ? (
+                <select className="input unidad-select" value={form.niveles.some(n => n.nombre === form.avisoEn) ? form.avisoEn : base}
+                  onChange={(e) => setForm(prev => ({ ...prev, avisoEn: e.target.value }))}>
+                  {form.niveles.map(n => <option key={n.nombre} value={n.nombre}>{nombreUnidades(n.nombre)}</option>)}
+                </select>
+              ) : <span className="unidad-fija">{nombreUnidades(base)}</span>}
+            </div>
+            <p className="texto-ayuda">Elige en qué te conviene el aviso: por ejemplo, cajetillas en vez de cigarros sueltos.</p>
           </div>
         )}
       </section>
