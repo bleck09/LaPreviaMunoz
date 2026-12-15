@@ -156,3 +156,20 @@
 
 .solo-movil { display: none !important; }
 @media (max-width: 900px) { .solo-movil { display: inline-flex !important; } .solo-pc { display: none !important; } }
+
+/* Botón flotante "+" (acción principal de una pantalla), por encima de la barra inferior */
+.fab {
+  position: fixed; right: 16px; bottom: calc(104px + env(safe-area-inset-bottom)); z-index: 900;
+  width: 58px; height: 58px; border-radius: 50%; border: none; cursor: pointer;
+  align-items: center; justify-content: center;
+  background: linear-gradient(135deg, var(--primary), var(--rosa)); color: #000;
+  box-shadow: 0 8px 22px rgba(0, 229, 255, 0.35), 0 0 0 4px rgba(10, 14, 23, 0.9);
+  transition: transform 0.15s;
+}
+.fab:active { transform: scale(0.92); }
+
+/* buscador con un botón de acción dentro (ej. escanear) */
+.buscador--accion input { padding-right: 52px; }
+.buscador-accion { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); }
+
+.insignia { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--primary); color: #000; font-size: 0.75rem; font-weight: 700; }

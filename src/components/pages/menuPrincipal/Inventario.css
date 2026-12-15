@@ -396,3 +396,24 @@
   .modal-actions { position: sticky; bottom: 0; background: #0A0E17; padding: 10px 0; }
   .modal-actions button { flex: 1; }
 }
+
+/* ============ Asistente por pasos ============ */
+.modal-titulo { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.modal-titulo h3 { margin: 0 !important; }
+.pasos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 18px; }
+.paso { display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: none; color: var(--text-dim); font-family: inherit; font-size: 0.78rem; cursor: pointer; position: relative; padding: 0; }
+.paso span { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid var(--borde); font-weight: 700; background: var(--bg-dark); z-index: 1; }
+.paso::before { content: ""; position: absolute; top: 14px; right: 50%; width: 100%; height: 2px; background: var(--borde); }
+.paso:first-child::before { display: none; }
+.paso.hecho::before, .paso.activo::before { background: var(--primary); }
+.paso.activo { color: var(--primary); font-weight: 700; }
+.paso.activo span { border-color: var(--primary); color: var(--primary); box-shadow: 0 0 10px rgba(0,229,255,0.35); }
+.paso.hecho span { background: var(--primary); border-color: var(--primary); color: #000; }
+.paso-cuerpo { min-height: 240px; }
+.modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+.modal-actions .btn { flex: 1; max-width: 220px; }
+.foto-label-box { height: 200px; }
+@media (max-width: 600px) {
+  .modal-actions .btn { max-width: none; }
+  .modal-actions { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+}

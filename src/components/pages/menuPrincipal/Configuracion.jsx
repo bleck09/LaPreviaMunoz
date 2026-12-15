@@ -3,7 +3,7 @@ import { auth, db } from "../../../firebase";
 import { doc, getDoc, updateDoc, collection, getDocs, getCountFromServer } from "firebase/firestore";
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "firebase/auth";
 import toast from "react-hot-toast";
-import { FiUser, FiLock, FiCamera, FiDatabase } from "react-icons/fi";
+import { FiUser, FiLock, FiCamera, FiDatabase, FiDownload } from "react-icons/fi";
 import { MdFingerprint } from "react-icons/md";
 import { comprimirImagen } from "../../utils/imagenes";
 import { biometriaDisponible, huellaActiva, registrarHuella, quitarHuella, marcarSesionOk } from "../../utils/biometria";
@@ -23,6 +23,23 @@ const Configuracion = () => {
       getDoc(doc(db, "usuario", usuario.uid)).then(s => s.exists() && setPerfil(s.data())).catch(() => {});
     }
   }, [usuario]);
+
+  const [puedeInstalar, setPuedeInstalar] = useState(!!window.__instalarPwa);
+  const instalada = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+  const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  useEffect(() => {
+    const alCambiar = () => setPuedeInstalar(!!window.__instalarPwa);
+    window.addEventListener("pwa-lista", alCambiar);
+    return () => window.removeEventListener("pwa-lista", alCambiar);
+  }, []);
+  const instalarApp = async () => {
+    const evento = window.__instalarPwa;
+    if (!evento) return;
+    evento.prompt();
+    await evento.userChoice;
+    window.__instalarPwa = null;
+    setPuedeInstalar(false);
+  };
 
   const [uso, setUso] = useState(null);
   const [midiendo, setMidiendo] = useState(false);
@@ -145,6 +162,22 @@ const Configuracion = () => {
           </p>
         )}
       </section>
+
+      {!instalada && (
+        <section className="cfg-bloque">
+          <h3><FiDownload /> Instalar la app</h3>
+          {puedeInstalar ? (
+            <>
+              <p className="cfg-ayuda">Agrégala a tu pantalla de inicio: abre como una app, sin barra del navegador.</p>
+              <button className="btn btn--primario" onClick={instalarApp}><FiDownload /> Instalar ahora</button>
+            </>
+          ) : esIOS ? (
+            <p className="cfg-ayuda">En iPhone: toca <strong>Compartir</strong> (el cuadro con flecha) y luego <strong>Agregar a pantalla de inicio</strong>.</p>
+          ) : (
+            <p className="cfg-ayuda">Abre el menú ⋮ del navegador y elige <strong>Instalar app</strong> o <strong>Agregar a pantalla de inicio</strong>. Debe estar abierta en la dirección https de la app, no dentro de otra aplicación.</p>
+          )}
+        </section>
+      )}
 
       {esGestor && (
         <section className="cfg-bloque">

@@ -306,13 +306,13 @@ const PuntoVenta = () => {
       {/* ============ TICKET Y COBRO ============ */}
       <div className="pos-checkout glass-card">
         <div className="checkout-header">
-          <h3><FiShoppingCart /> Orden actual</h3>
+          <h3><FiShoppingCart /> Orden {cantidadItems > 0 && <span className="insignia">{cantidadItems}</span>}</h3>
           <div className="checkout-header-acciones">
-            <button className={`btn btn--chico ${camara ? "btn--activo" : "btn--fantasma"}`} onClick={alternarCamara}>
-              {camara ? <FiCameraOff /> : <FiCamera />} {camara ? "Ocultar" : "Cámara"}
+            <button className={`btn btn--icono ${camara ? "btn--activo" : "btn--fantasma"}`} onClick={alternarCamara} aria-label={camara ? "Ocultar cámara" : "Abrir cámara"} title={camara ? "Ocultar cámara" : "Abrir cámara"}>
+              {camara ? <FiCameraOff /> : <FiCamera />}
             </button>
-            <button className="btn btn--fantasma btn--chico solo-movil" onClick={() => setVerCatalogo(true)}><FiSearch /> Buscar</button>
-            <button className="btn btn--peligro btn--chico" onClick={vaciarCarrito} disabled={carrito.length === 0}>Vaciar</button>
+            <button className="btn btn--fantasma btn--icono solo-movil" onClick={() => setVerCatalogo(true)} aria-label="Buscar producto"><FiSearch /></button>
+            <button className="btn btn--peligro btn--icono" onClick={vaciarCarrito} disabled={carrito.length === 0} aria-label="Vaciar orden" title="Vaciar orden"><FiTrash2 /></button>
           </div>
         </div>
 

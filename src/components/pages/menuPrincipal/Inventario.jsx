@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { db } from "../../../firebase";
 import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, Timestamp } from "firebase/firestore";
 import toast from "react-hot-toast";
-import { FiPlus, FiEdit2, FiTrash2, FiSearch, FiImage, FiUploadCloud } from "react-icons/fi";
+import { FiPlus, FiEdit2, FiTrash2, FiSearch, FiImage, FiUploadCloud, FiCheck, FiChevronLeft, FiChevronRight, FiX } from "react-icons/fi";
 import { MdQrCodeScanner } from "react-icons/md";
 import EscanerCodigo from "../../utils/EscanerCodigo";
 import { comprimirImagen, quitarFondo } from "../../utils/imagenes";
@@ -40,6 +40,8 @@ const Inventario = () => {
   const [tolerancia, setTolerancia] = useState(45);
   const [fotoFinal, setFotoFinal] = useState(null);  // foto ya procesada (data URL) lista para guardar
   const [procesando, setProcesando] = useState(false);
+  const [paso, setPaso] = useState(1);
+  const cuerpoPaso = useRef(null);
   const [escaner, setEscaner] = useState(null); // null | "nuevo" | "buscar" | "unidad" | "caja"
   const [form, setForm] = useState(FORM_VACIO);
 
@@ -126,7 +128,22 @@ const Inventario = () => {
   const buscarPorCodigo = (codigo) =>
     productos.find(p => p.codigoBarras === codigo || p.codigoCaja === codigo);
 
+  const PASOS = ["Producto", "Detalles", "Precios"];
+  // Valida los campos obligatorios del paso actual antes de avanzar
+  const pasoValido = () => {
+    const campos = cuerpoPaso.current?.querySelectorAll("input, select") || [];
+    for (const c of campos) if (!c.checkValidity()) { c.reportValidity(); return false; }
+    return true;
+  };
+  const siguiente = () => { if (pasoValido()) setPaso(p => Math.min(3, p + 1)); };
+  const irAPaso = (n) => { if (n <= paso || pasoValido()) setPaso(n); };
+  // Enter avanza de paso (y no guarda por error) hasta llegar al último
+  const teclaFormulario = (e) => {
+    if (e.key === "Enter" && e.target.tagName === "INPUT" && paso < 3) { e.preventDefault(); siguiente(); }
+  };
+
   const abrirNuevo = (codigoBarras = "") => {
+    setPaso(1);
     setEditandoId(null);
     setForm({ ...FORM_VACIO, codigoBarras });
     setFotoArchivo(null);
@@ -136,6 +153,7 @@ const Inventario = () => {
   };
 
   const abrirEditar = (producto) => {
+    setPaso(1);
     setEditandoId(producto.id);
     setForm({
       ...FORM_VACIO,
@@ -304,7 +322,7 @@ const Inventario = () => {
           <h2>Productos y <span>Stock</span></h2>
           <p>{productos.length} productos registrados</p>
         </div>
-        <div className="inv-acciones">
+        <div className="inv-acciones solo-pc">
           <button className="btn-outline-glass" onClick={() => setEscaner("buscar")}>
             <MdQrCodeScanner size={20} /> Escanear
           </button>
@@ -314,15 +332,18 @@ const Inventario = () => {
         </div>
       </div>
 
-      <div className="buscador mb-4">
+      <div className="buscador buscador--accion mb-4">
         <FiSearch className="search-icon" />
         <input
           type="text"
-          placeholder="Buscar nombre, categoría o escanear código..."
+          placeholder="Buscar producto o código"
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
           onKeyDown={teclaBusqueda}
         />
+        <button type="button" className="btn btn--activo btn--icono btn--chico buscador-accion solo-movil" onClick={() => setEscaner("buscar")} aria-label="Escanear para buscar">
+          <MdQrCodeScanner size={20} />
+        </button>
       </div>
 
       <div className="prod-grid">
@@ -360,6 +381,8 @@ const Inventario = () => {
         )}
       </div>
 
+      <button type="button" className="fab solo-movil" onClick={() => setEscaner("nuevo")} aria-label="Nuevo producto"><FiPlus size={28} /></button>
+
       {escaner && <EscanerCodigo
           onDetect={alEscanear}
           onClose={() => setEscaner(null)}
@@ -370,11 +393,23 @@ const Inventario = () => {
       {modalAbierto && (
         <div className="modal-overlay">
           <div className="modal-content glass-card large-modal">
-            <h3>{editandoId ? "Editar Producto" : "Registrar Producto"}</h3>
+            <div className="modal-titulo">
+              <h3>{editandoId ? "Editar producto" : "Nuevo producto"}</h3>
+              <button type="button" className="btn btn--fantasma btn--icono btn--chico" onClick={cerrarModal} aria-label="Cerrar"><FiX /></button>
+            </div>
 
-            <form onSubmit={handleSubmit} className="modal-form">
-              <div className="form-grid-layout">
-                {/* FOTO */}
+            <form onSubmit={handleSubmit} className="modal-form" onKeyDown={teclaFormulario}>
+              <div className="pasos">
+                {PASOS.map((nombre, i) => (
+                  <button type="button" key={nombre} className={`paso ${paso === i + 1 ? "activo" : ""} ${paso > i + 1 ? "hecho" : ""}`} onClick={() => irAPaso(i + 1)}>
+                    <span>{paso > i + 1 ? <FiCheck /> : i + 1}</span>{nombre}
+                  </button>
+                ))}
+              </div>
+
+              <div className="paso-cuerpo" ref={cuerpoPaso}>
+                {paso === 1 && (
+                  <div className="datos-section">
                 <div className="foto-upload-section">
                   <label htmlFor="fotoInput" className="foto-label-box">
                     {fotoPreview ? (
@@ -404,8 +439,6 @@ const Inventario = () => {
                   )}
                 </div>
 
-                {/* DATOS */}
-                <div className="datos-section">
                   <div className="input-group">
                     <label>Código de barras (unidad)</label>
                     <div className="campo-con-boton">
@@ -417,6 +450,10 @@ const Inventario = () => {
                     </div>
                   </div>
 
+                  </div>
+                )}
+                {paso === 2 && (
+                  <div className="datos-section">
                   <div className="form-row">
                     <div className="input-group">
                       <label>Nombre del Producto</label>
@@ -447,6 +484,10 @@ const Inventario = () => {
                     <input type="number" inputMode="numeric" name="stockMinimo" value={form.stockMinimo} onChange={handleChange} />
                   </div>
 
+                  </div>
+                )}
+                {paso === 3 && (
+                  <div className="datos-section">
                   <div className="box-resaltada">
                     <h4>Compra (mayorista)</h4>
                     <div className="form-row">
@@ -495,14 +536,21 @@ const Inventario = () => {
                       </div>
                     </div>
                   </div>
-                </div>
+                  </div>
+                )}
               </div>
 
               <div className="modal-actions">
-                <button type="button" className="btn-outline-glass" onClick={cerrarModal} disabled={guardando}>Cancelar</button>
-                <button type="submit" className="btn-cyan-glow" disabled={guardando}>
-                  {guardando ? "Guardando..." : "Guardar Producto"}
+                <button type="button" className="btn btn--fantasma" onClick={paso === 1 ? cerrarModal : () => setPaso(paso - 1)} disabled={guardando}>
+                  {paso === 1 ? "Cancelar" : <><FiChevronLeft /> Atrás</>}
                 </button>
+                {paso < 3 ? (
+                  <button type="button" className="btn btn--primario" onClick={siguiente}>Siguiente <FiChevronRight /></button>
+                ) : (
+                  <button type="submit" className="btn btn--primario" disabled={guardando}>
+                    {guardando ? "Guardando..." : <><FiCheck /> Guardar</>}
+                  </button>
+                )}
               </div>
             </form>
           </div>

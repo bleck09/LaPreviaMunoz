@@ -502,7 +502,8 @@
 }
 .item-details h5 { max-width: none; }
 
-.checkout-header-acciones { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.checkout-header-acciones { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; justify-content: flex-end; }
+.checkout-header { gap: 10px; flex-wrap: nowrap; }
 .catalog-titulo { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .billetes { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
 .billetes .chip { padding: 7px 12px; }

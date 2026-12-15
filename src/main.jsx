@@ -15,3 +15,11 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
     navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});
   });
 }
+
+// Guarda el aviso de instalación del navegador para ofrecerlo desde Configuración
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  window.__instalarPwa = e;
+  window.dispatchEvent(new Event('pwa-lista'));
+});
+window.addEventListener('appinstalled', () => { window.__instalarPwa = null; window.dispatchEvent(new Event('pwa-lista')); });
