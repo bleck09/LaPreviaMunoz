@@ -5,6 +5,7 @@
 .login-page-container {
   position: relative;
   min-height: 100vh;
+  min-height: 100dvh; /* se ajusta cuando aparece el teclado */
   width: 100%;
   display: flex;
   align-items: center;
@@ -347,4 +348,51 @@
   .welcome-title {
     font-size: 3rem;
   }
+}
+
+/* Los estilos de Inventario son globales y pisaban el relleno de estos campos:
+   los iconos quedaban encima del texto. Más especificidad para que gane el del login. */
+.login-form .modern-input {
+  padding: 14px 46px 14px 46px;
+  font-size: 1rem;
+}
+.login-form .input-wrapper .input-icon { z-index: 1; pointer-events: none; }
+
+.login-volver {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 22px;
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+.login-volver:hover { color: var(--primary); }
+
+/* ================= CELULAR: todo el login en una sola pantalla ================= */
+@media (max-width: 900px) {
+  .login-content-wrapper {
+    min-height: 0;
+    padding: 18px 16px 24px;
+    gap: 0;
+  }
+  .login-left-side { margin-bottom: 14px; }
+  .login-logo { margin-bottom: 0; }
+  .login-logo img { max-width: 150px !important; }
+  /* El bloque de bienvenida solo se ve en pantallas grandes */
+  .welcome-title, .title-divider, .welcome-text { display: none; }
+
+  .glass-card { padding: 22px 20px 18px; border-radius: 18px; }
+  .glass-card-title { font-size: 1.4rem; margin-bottom: 22px; }
+  .login-form { gap: 14px; }
+  .login-form .input-group { gap: 6px; }
+  .submit-btn { margin-top: 6px; padding: 15px; }
+  .login-volver { margin-top: 14px; }
+}
+
+/* Teclado abierto o pantalla baja: se oculta el logo para ganar espacio */
+@media (max-width: 900px) and (max-height: 620px) {
+  .login-left-side { display: none; }
+  .login-page-container { align-items: flex-start; }
 }

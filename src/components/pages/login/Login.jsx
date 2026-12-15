@@ -1,20 +1,25 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { auth, db } from "../../../firebase"; 
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import toast, { Toaster } from "react-hot-toast";
 
 // Iconos
-import { FiEye, FiEyeOff, FiMail, FiLock, FiLogIn } from "react-icons/fi";
+import { FiEye, FiEyeOff, FiMail, FiLock, FiLogIn, FiArrowLeft } from "react-icons/fi";
 import logo from "../../../assets/logo.svg";
-import { FaFacebookF, FaInstagram, FaTiktok } from "react-icons/fa";
 import "./Login.css";
 
 const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+
+  // En celular el teclado cubre la parte baja: al enfocar un campo se centra en pantalla
+  const alEnfocar = (e) => {
+    const campo = e.target;
+    setTimeout(() => campo.scrollIntoView({ block: "center", behavior: "smooth" }), 300);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -102,12 +107,9 @@ const Login = () => {
           <h1 className="welcome-title">Bienvenido!</h1>
           <div className="title-divider"></div>
           <p className="welcome-text">
-            Ingresa a la plataforma administrativa de La Previa Muñoz. 
-            Gestiona el inventario, controla las ventas y descubre las métricas de tu catálogo premium.
+            Ingresa a la plataforma administrativa de La Previa Muñoz.
+            Gestiona el inventario, registra las ventas y mira cómo va tu negocio.
           </p>
-          <button className="btn-outline-glass login-learn-more">
-            Saber Más
-          </button>
         </div>
 
         {/* Lado Derecho: Tarjeta Formulario Glassmorphism */}
@@ -126,7 +128,13 @@ const Login = () => {
                     id="email"
                     type="email" 
                     name="email"
-                    placeholder="ejemplo@lacasadelron.com" 
+                    placeholder="tucorreo@ejemplo.com"
+                    autoComplete="username"
+                    inputMode="email"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    onFocus={alEnfocar}
                     required
                     disabled={loading}
                     className="modern-input"
@@ -143,7 +151,9 @@ const Login = () => {
                     id="password"
                     type={showPassword ? "text" : "password"} 
                     name="password"
-                    placeholder="••••••••" 
+                    placeholder="••••••••"
+                    autoComplete="current-password"
+                    onFocus={alEnfocar}
                     required
                     disabled={loading}
                     className="modern-input"
@@ -177,13 +187,8 @@ const Login = () => {
               </button>
             </form>
 
-            {/* Redes Sociales Decorativas */}
-            <div className="login-socials">
-              <FaFacebookF className="social-icon" />
-              <FaInstagram className="social-icon" />
-              <FaTiktok className="social-icon" />
-            </div>
-            
+            <Link to="/" className="login-volver"><FiArrowLeft /> Volver al inicio</Link>
+
           </div>
         </div>
 
