@@ -327,6 +327,19 @@ const PuntoVenta = () => {
     );
   };
 
+  // Una venta se lee como una tabla de cuatro cuadros: cantidad, tipo, precio de cada uno y subtotal
+  const lineaDetalle = (key, nombre, presentacion, tipo, cantidad, precio) => (
+    <div key={key} className="det-linea">
+      <div className="det-nombre">{nombre}{presentacion && <small> {presentacion}</small>}</div>
+      <div className="det-cuadros">
+        <div><small>Cantidad</small><b>{cantidad}</b></div>
+        <div><small>Tipo</small><b className="det-tipo">{tipo}</b></div>
+        <div><small>Precio c/u</small><b>Bs {precio.toFixed(2)}</b></div>
+        <div className="det-sub"><small>Subtotal</small><b>Bs {(precio * cantidad).toFixed(2)}</b></div>
+      </div>
+    </div>
+  );
+
   return (
     <div className="pos-container">
       {/* ============ CATÁLOGO ============ */}
@@ -479,13 +492,7 @@ const PuntoVenta = () => {
               <button type="button" className="btn btn--fantasma btn--icono" onClick={() => setVerCobro(false)} aria-label="Cerrar"><FiX /></button>
             </div>
             <div className="cobro-lista" aria-label="Detalle de la venta">
-              {carrito.map(l => (
-                <div key={l.key} className="cobro-linea">
-                  <span className="cl-cant">{l.cantidad}×</span>
-                  <span className="cl-nombre">{l.nombre} <small>{l.tipo}</small></span>
-                  <span className="cl-sub">Bs {(l.precio * l.cantidad).toFixed(2)}</span>
-                </div>
-              ))}
+              {carrito.map(l => lineaDetalle(l.key, l.nombre, l.presentacion, l.tipo, l.cantidad, l.precio))}
             </div>
             <div className="cobro-total">
               <span>{cantidadItems} {cantidadItems === 1 ? "producto" : "productos"} · total a cobrar</span>
@@ -546,13 +553,7 @@ const PuntoVenta = () => {
           <div className="cobro-hoja">
             <div className="recibo-ok"><FiCheckCircle size={34} /><h3>Venta registrada</h3><small>Comprobante {recibo.numero}</small></div>
             <div className="cobro-lista recibo-lista">
-              {recibo.items.map((i, k) => (
-                <div key={k} className="cobro-linea">
-                  <span className="cl-cant">{i.cantidad}×</span>
-                  <span className="cl-nombre">{i.nombre} <small>{i.tipo}</small></span>
-                  <span className="cl-sub">Bs {(i.precio * i.cantidad).toFixed(2)}</span>
-                </div>
-              ))}
+              {recibo.items.map((i, k) => lineaDetalle(k, i.nombre, i.presentacion, i.tipo, i.cantidad, i.precio))}
             </div>
             <div className="recibo-totales">
               <div><span>Total</span><b>Bs {recibo.total.toFixed(2)}</b></div>

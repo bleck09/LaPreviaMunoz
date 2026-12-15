@@ -744,3 +744,16 @@
 .recibo-totales { display: flex; flex-direction: column; gap: 4px; }
 .recibo-totales div { display: flex; justify-content: space-between; color: var(--text-dim); }
 .recibo-totales div:first-child b { color: var(--primary); font-size: 1.3rem; } .recibo-totales b { color: #fff; }
+
+/* Detalle de venta en cuadros */
+.cobro-lista { border: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 38vh; }
+.det-linea { background: rgba(255,255,255,0.04); border: 1px solid var(--border-glass); border-radius: 12px; padding: 8px; }
+.det-nombre { color: #fff; font-weight: 700; font-size: 0.95rem; margin-bottom: 6px; }
+.det-nombre small { color: var(--text-dim); font-weight: 500; }
+.det-cuadros { display: grid; grid-template-columns: 0.8fr 1.1fr 1fr 1.1fr; gap: 6px; }
+.det-cuadros > div { display: flex; flex-direction: column; gap: 2px; background: rgba(0,0,0,0.35); border-radius: 8px; padding: 6px 7px; min-width: 0; }
+.det-cuadros small { font-size: 0.62rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.03em; }
+.det-cuadros b { font-size: 0.88rem; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.det-tipo { color: #FFC857 !important; }
+.det-sub { background: rgba(0,229,255,0.12) !important; }
+.det-sub b { color: var(--primary) !important; }
