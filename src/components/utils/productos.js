@@ -23,10 +23,11 @@ export const TIPOS = {
     tamanos: true, ejemploNombre: "Ej. Fanta"
   },
   cigarro: {
-    etiqueta: "Cigarros", Icono: LuCigarette, ejemplo: "cajetilla o suelto",
-    medida: "ninguna", unidad: "", envases: [], envase: "",
-    paquetes: ["Cajetilla", "Cartón", "Caja"], paquete: "Cajetilla", comunes: [20, 10], categoria: "",
-    tamanos: false, categoriaAuto: "Cigarros", ejemploNombre: "Ej. Marlboro", ayudaPaquete: "Para vender sueltos: la cajetilla es el paquete y cada cigarro la unidad. Si solo vendes cajetillas enteras, pon 1."
+    etiqueta: "Cigarros", Icono: LuCigarette, ejemplo: "cajetillas y cartones",
+    medida: "ninguna", unidad: "", envases: [], envase: "", unidadPlural: "cajetillas",
+    paquetes: ["Cartón", "Caja"], paquete: "Cartón", comunes: [10, 20], categoria: "",
+    tamanos: false, categoriaAuto: "Cigarros", ejemploNombre: "Ej. Marlboro",
+    ayudaPaquete: "La unidad es la cajetilla; un cartón trae 10. Para vender cigarros sueltos, crea otro producto «cigarro suelto»."
   },
   snack: {
     etiqueta: "Snacks / Dulces", Icono: LuCandy, ejemplo: "papas, chicles, galletas",
@@ -54,6 +55,9 @@ export const CATEGORIAS_SUGERIDAS = {
 // Categorías antiguas (sin tipo guardado) se asignan por su nombre; "Otros" sirve para cualquier tipo
 const TIPO_ANTIGUO = { licores: "licor", vinos: "licor", singani: "licor", whisky: "licor", ron: "licor", vodka: "licor", cervezas: "cerveza", snacks: "snack" };
 export const tipoDeCategoria = (c) => c.tipo || TIPO_ANTIGUO[sinAcentos(c.nombre)] || "todos";
+
+// Plural de «Caja», «Cartón», «Pack»… para los textos del formulario
+export const plural = (t = "") => (/ón$/i.test(t) ? t.replace(/ón$/i, "ones") : /z$/i.test(t) ? t.replace(/z$/i, "ces") : `${t}s`);
 
 export const TAMANOS = ["Pequeña", "Mediana", "Grande", "Familiar"];
 

@@ -500,3 +500,28 @@ button.tipo-actual { cursor: pointer; }
 }
 .foto-botones { grid-template-columns: 1fr 1fr; width: min(100%, 300px); margin: 10px auto 0; }
 .foto-editar { position: absolute; top: 8px; left: 8px; width: 32px; height: 32px; padding: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; color: #000; background: var(--rosa); border: 0; border-radius: 50%; }
+
+/* ============ Paso Compra: secciones con aire ============ */
+.seccion { display: flex; flex-direction: column; gap: 18px; padding: 18px 16px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-glass); border-radius: 16px; }
+.seccion h4 { margin: 0; font-size: 1.02rem; color: var(--text-main); }
+.seccion h4 small { font-weight: 400; color: var(--text-dim); }
+.seccion .texto-ayuda { margin: 0; line-height: 1.45; color: var(--text-dim); }
+.seccion .cat-chips { gap: 10px; }
+.seccion-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.seccion-sub { margin: -6px 0 0; font-size: .85rem; line-height: 1.4; color: var(--text-dim); }
+.resumen-total { margin: 0; padding: 10px 14px; font-size: .9rem; color: var(--text-dim); background: rgba(0,229,255,0.06); border-radius: 10px; }
+.resumen-total b { color: var(--primary); font-size: 1.02rem; }
+.datos-section { gap: 18px; }
+.reponer-campos { display: flex; flex-direction: column; gap: 14px; margin: 12px 0 18px; }
+.reponer-campos h4 { margin: 6px 0 0; font-size: .98rem; color: var(--text-main); }
+.reponer-campos h4 small { font-weight: 400; color: var(--text-dim); }
+.reponer-campos .texto-ayuda { margin: 0; color: var(--text-dim); }
+
+/* Interruptor (switch) */
+.interruptor { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: .82rem; font-weight: 600; color: var(--text-dim); white-space: nowrap; }
+.interruptor input { position: absolute; opacity: 0; pointer-events: none; }
+.interruptor i { position: relative; width: 40px; height: 22px; border-radius: 999px; background: rgba(255,255,255,0.15); transition: background .15s; flex: 0 0 auto; }
+.interruptor i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.interruptor input:checked + i { background: var(--rosa); }
+.interruptor input:checked + i::after { transform: translateX(18px); }
+.interruptor input:focus-visible + i { outline: 2px solid var(--primary); outline-offset: 2px; }
