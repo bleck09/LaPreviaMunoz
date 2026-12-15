@@ -7,13 +7,13 @@ export const TIPOS = {
   licor: {
     etiqueta: "Licor / Vino", Icono: LuWine, ejemplo: "whisky, ron, singani, vino",
     medida: "volumen", unidad: "ml", envases: ["Botella", "Botellín", "Garrafa", "Tetra Pak", "Lata", "Otro"], envase: "Botella",
-    paquetes: ["Caja", "Pack"], paquete: "Caja", comunes: [6, 12], categoria: "Licores",
+    paquetes: ["Caja", "Pack"], paquete: "Caja", comunes: [6, 12], categoria: "",
     tamanos: false, ejemploNombre: "Ej. Abuelo Añejo"
   },
   cerveza: {
     etiqueta: "Cerveza", Icono: LuBeer, ejemplo: "Paceña, Huari, Corona",
     medida: "volumen", unidad: "ml", envases: ["Botella", "Lata", "Botellín", "Barril", "Otro"], envase: "Botella",
-    paquetes: ["Caja", "Cartón", "Bandeja", "Pack"], paquete: "Caja", comunes: [12, 6, 24], categoria: "Cervezas",
+    paquetes: ["Caja", "Cartón", "Bandeja", "Pack"], paquete: "Caja", comunes: [12, 6, 24], categoria: "",
     tamanos: true, ejemploNombre: "Ej. Paceña"
   },
   sinalcohol: {
@@ -26,12 +26,12 @@ export const TIPOS = {
     etiqueta: "Cigarros", Icono: LuCigarette, ejemplo: "cajetilla o suelto",
     medida: "ninguna", unidad: "", envases: [], envase: "",
     paquetes: ["Cajetilla", "Cartón", "Caja"], paquete: "Cajetilla", comunes: [20, 10], categoria: "",
-    tamanos: false, ejemploNombre: "Ej. Marlboro", ayudaPaquete: "Para vender sueltos: la cajetilla es el paquete y cada cigarro la unidad. Si solo vendes cajetillas enteras, pon 1."
+    tamanos: false, categoriaAuto: "Cigarros", ejemploNombre: "Ej. Marlboro", ayudaPaquete: "Para vender sueltos: la cajetilla es el paquete y cada cigarro la unidad. Si solo vendes cajetillas enteras, pon 1."
   },
   snack: {
     etiqueta: "Snacks / Dulces", Icono: LuCandy, ejemplo: "papas, chicles, galletas",
     medida: "opcional", unidad: "g", envases: ["Bolsa", "Paquete", "Caja", "Lata", "Otro"], envase: "",
-    paquetes: ["Caja", "Paquete", "Bolsa"], paquete: "Caja", comunes: [6, 12, 24], categoria: "Snacks",
+    paquetes: ["Caja", "Paquete", "Bolsa"], paquete: "Caja", comunes: [6, 12, 24], categoria: "",
     tamanos: false, ejemploNombre: "Ej. Papas Lays"
   },
   otro: {
@@ -41,6 +41,19 @@ export const TIPOS = {
     tamanos: false, ejemploNombre: "Ej. Trago de la casa", sinStockPorDefecto: true
   }
 };
+
+// Categorías que se sugieren según el tipo (se crean al elegirlas si todavía no existen)
+export const CATEGORIAS_SUGERIDAS = {
+  licor: ["Whisky", "Ron", "Singani", "Vodka", "Vino", "Espumante", "Tequila", "Gin", "Licor"],
+  cerveza: ["Nacional", "Importada", "Artesanal"],
+  sinalcohol: ["Gaseosas", "Aguas", "Jugos", "Energizantes", "Hielo"],
+  snack: ["Dulces", "Chocolates", "Galletas", "Papas y snacks", "Chicles"],
+  cigarro: [],
+  otro: ["Tragos preparados", "Combos", "Otros"]
+};
+// Categorías antiguas (sin tipo guardado) se asignan por su nombre; "Otros" sirve para cualquier tipo
+const TIPO_ANTIGUO = { licores: "licor", vinos: "licor", singani: "licor", whisky: "licor", ron: "licor", vodka: "licor", cervezas: "cerveza", snacks: "snack" };
+export const tipoDeCategoria = (c) => c.tipo || TIPO_ANTIGUO[sinAcentos(c.nombre)] || "todos";
 
 export const TAMANOS = ["Pequeña", "Mediana", "Grande", "Familiar"];
 

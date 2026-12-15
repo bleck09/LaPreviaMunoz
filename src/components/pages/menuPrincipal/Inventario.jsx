@@ -194,7 +194,7 @@ const Inventario = () => {
       unidadMedida: c.unidad || "ml",
       envase: c.envase,
       tipoPaquete: c.paquete,
-      categoria: prev.categoria || (categorias.some(x => x.nombre === c.categoria) ? c.categoria : ""),
+      categoria: c.categoriaAuto || c.categoria || "", // cigarros y «otro» ya traen su categoría; el resto la elige
       controlaStock: !c.sinStockPorDefecto,
       compraModo: "paquete",
       tamano: ""
@@ -683,11 +683,13 @@ const Inventario = () => {
                       </div>
                     )}
 
-                    <div className="campo">
-                      <label>Categoría</label>
-                      <SelectorCategoria valor={form.categoria} categorias={categorias} crear={crearCategoria}
-                        onChange={(v) => setForm(prev => ({ ...prev, categoria: v }))} onAdministrar={() => setVerCategorias(true)} />
-                    </div>
+                    {!cfg.categoriaAuto && (
+                      <div className="campo">
+                        <label>Categoría {cfg.categoria && <small>(opcional)</small>}</label>
+                        <SelectorCategoria valor={form.categoria} categorias={categorias} crear={crearCategoria} tipo={form.tipo}
+                          onChange={(v) => setForm(prev => ({ ...prev, categoria: v }))} onAdministrar={() => setVerCategorias(true)} />
+                      </div>
+                    )}
 
                     {cfg.tamanos && (
                       <div className="campo">

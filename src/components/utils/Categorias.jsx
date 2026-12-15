@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import PropTypes from "prop-types";
 import toast from "react-hot-toast";
-import { FiPlus, FiEdit2, FiTrash2, FiCheck, FiX, FiSettings, FiSearch, FiChevronDown } from "react-icons/fi";
+import { FiPlus, FiEdit2, FiTrash2, FiCheck, FiX, FiSettings, FiSearch } from "react-icons/fi";
+import { TIPOS, CATEGORIAS_SUGERIDAS, tipoDeCategoria } from "./productos";
 import "./Categorias.css";
 
 const intentar = async (accion, exito) => {
@@ -17,43 +18,65 @@ const intentar = async (accion, exito) => {
 
 const sinAcentos = (t = "") => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 const MAX_OPCIONES = 30;
+const MAX_CHIPS = 8;
 
-// Selector con buscador: sirve igual con 5 categorías que con 1000. Escribes, eliges o creas al momento.
-export const SelectorCategoria = ({ valor, onChange, categorias, crear, onAdministrar }) => {
-  const [abierto, setAbierto] = useState(false);
+// Categoría del producto, filtrada por el tipo elegido (licor → Whisky, Ron…; sin alcohol → Gaseosas, Aguas…).
+// Pocas opciones salen como botones; con muchas hay buscador. Las sugeridas se crean al elegirlas.
+export const SelectorCategoria = ({ valor, onChange, categorias, crear, onAdministrar, tipo }) => {
+  const [panel, setPanel] = useState(false);
   const [texto, setTexto] = useState("");
+  const [verTodas, setVerTodas] = useState(false);
 
-  const q = sinAcentos(texto);
-  const coinciden = categorias.filter(c => !q || sinAcentos(c.nombre).includes(q));
-  const visibles = coinciden.slice(0, MAX_OPCIONES);
-  const exacta = categorias.some(c => sinAcentos(c.nombre) === q);
+  const existentes = new Set(categorias.map(c => sinAcentos(c.nombre)));
+  const propias = categorias.filter(c => { const t = tipoDeCategoria(c); return t === tipo || t === "todos"; });
+  const sugeridas = (CATEGORIAS_SUGERIDAS[tipo] || []).filter(n => !existentes.has(sinAcentos(n))).map(n => ({ id: `sug-${n}`, nombre: n, sugerida: true }));
+  const base = [...propias, ...sugeridas];
+  const lista = verTodas ? [...base, ...categorias.filter(c => !propias.includes(c))] : base;
 
-  const elegir = (nombre) => { onChange(nombre); setTexto(""); setAbierto(false); };
+  // Elegir una sugerida la crea; si no hay permiso para crear, igual queda elegida en el producto
+  const elegir = async (c) => {
+    if (c.sugerida) { try { await crear(c.nombre, tipo); } catch { /* se usa igual solo en el producto */ } }
+    onChange(c.nombre);
+    setTexto(""); setPanel(false); setVerTodas(false);
+  };
   const crearNueva = async () => {
     let creada = "";
-    const ok = await intentar(async () => { creada = await crear(texto); });
-    if (ok) elegir(creada);
+    const ok = await intentar(async () => { creada = await crear(texto, tipo); });
+    if (ok) { onChange(creada); setTexto(""); setPanel(false); setVerTodas(false); }
   };
 
-  if (!abierto) {
+  if (!panel) {
+    const actual = valor && !base.some(c => c.nombre === valor) ? [{ id: "actual", nombre: valor }] : [];
+    const chips = [...actual, ...base].slice(0, MAX_CHIPS + actual.length);
     return (
       <div className="cat-selector">
-        <button type="button" className={`cat-valor ${valor ? "" : "vacio"}`} onClick={() => setAbierto(true)}>
-          <span>{valor || "Elegir categoría"}</span><FiChevronDown />
-        </button>
+        <div className="cat-chips">
+          {chips.map(c => (
+            <button type="button" key={c.id} className={`chip ${valor === c.nombre ? "chip--activo" : ""}`} onClick={() => elegir(c)}>{c.nombre}</button>
+          ))}
+          <button type="button" className="chip chip-nueva" onClick={() => setPanel(true)}>
+            <FiSearch /> {base.length > MAX_CHIPS ? `Más (${base.length - MAX_CHIPS})` : "Buscar o crear"}
+          </button>
+        </div>
       </div>
     );
   }
+
+  const q = sinAcentos(texto);
+  const coinciden = lista.filter(c => !q || sinAcentos(c.nombre).includes(q));
+  const visibles = coinciden.slice(0, MAX_OPCIONES);
+  const exacta = lista.some(c => sinAcentos(c.nombre) === q);
+  const ejemplos = (CATEGORIAS_SUGERIDAS[tipo] || []).slice(0, 2).join(", ");
 
   return (
     <div className="cat-selector">
       <div className="buscador">
         <FiSearch className="search-icon" />
-        <input autoFocus type="text" placeholder="Buscar o crear categoría" value={texto} maxLength={30}
+        <input autoFocus type="text" placeholder={`Buscar o crear${ejemplos ? ` (ej. ${ejemplos})` : ""}`} value={texto} maxLength={30}
           onChange={(e) => setTexto(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); if (visibles.length === 1) elegir(visibles[0].nombre); else if (texto.trim() && !exacta) crearNueva(); }
-            if (e.key === "Escape") { e.stopPropagation(); setAbierto(false); }
+            if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); if (visibles.length === 1) elegir(visibles[0]); else if (texto.trim() && !exacta) crearNueva(); }
+            if (e.key === "Escape") { e.stopPropagation(); setPanel(false); }
           }} />
       </div>
       <ul className="cat-opciones">
@@ -61,13 +84,14 @@ export const SelectorCategoria = ({ valor, onChange, categorias, crear, onAdmini
           <li><button type="button" className="cat-crear" onClick={crearNueva}><FiPlus /> Crear «{texto.trim()}»</button></li>
         )}
         {visibles.map(c => (
-          <li key={c.id}><button type="button" className={valor === c.nombre ? "activa" : ""} onClick={() => elegir(c.nombre)}>{c.nombre}{valor === c.nombre && <FiCheck />}</button></li>
+          <li key={c.id}><button type="button" className={valor === c.nombre ? "activa" : ""} onClick={() => elegir(c)}>{c.nombre}{valor === c.nombre && <FiCheck />}</button></li>
         ))}
         {visibles.length === 0 && !texto.trim() && <li className="cat-vacio">Aún no hay categorías. Escribe una para crearla.</li>}
         {coinciden.length > MAX_OPCIONES && <li className="cat-vacio">{coinciden.length - MAX_OPCIONES} más… sigue escribiendo para filtrar</li>}
       </ul>
       <div className="cat-pie">
-        <button type="button" className="cat-admin" onClick={() => setAbierto(false)}><FiX /> Cerrar</button>
+        <button type="button" className="cat-admin" onClick={() => setPanel(false)}><FiX /> Cerrar</button>
+        <button type="button" className="cat-admin" onClick={() => setVerTodas(v => !v)}>{verTodas ? "Solo de este tipo" : "Ver todas"}</button>
         {onAdministrar && <button type="button" className="cat-admin" onClick={onAdministrar}><FiSettings /> Administrar</button>}
       </div>
     </div>
@@ -75,7 +99,7 @@ export const SelectorCategoria = ({ valor, onChange, categorias, crear, onAdmini
 };
 SelectorCategoria.propTypes = {
   valor: PropTypes.string, onChange: PropTypes.func.isRequired, categorias: PropTypes.array.isRequired,
-  crear: PropTypes.func.isRequired, onAdministrar: PropTypes.func,
+  crear: PropTypes.func.isRequired, onAdministrar: PropTypes.func, tipo: PropTypes.string,
 };
 
 // Pantalla para crear, renombrar y borrar categorías
@@ -110,7 +134,7 @@ export const GestorCategorias = ({ categorias, sinPermiso, crear, renombrar, eli
                 </>
               ) : (
                 <>
-                  <span>{c.nombre}</span>
+                  <span>{c.nombre} <small className="cat-tipo">{TIPOS[tipoDeCategoria(c)]?.etiqueta || "Todos los tipos"}</small></span>
                   <button className="btn btn--fantasma btn--icono btn--chico" aria-label={`Renombrar ${c.nombre}`} onClick={() => { setEditando(c.id); setTexto(c.nombre); }}><FiEdit2 /></button>
                   <button className="btn btn--peligro btn--icono btn--chico" aria-label={`Eliminar ${c.nombre}`}
                     onClick={() => window.confirm(`¿Eliminar la categoría "${c.nombre}"?`) && intentar(() => eliminar(c), "Categoría eliminada")}><FiTrash2 /></button>
