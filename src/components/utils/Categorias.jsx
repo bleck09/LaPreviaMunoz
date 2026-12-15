@@ -1,3 +1,4 @@
+import { confirmar } from "./Confirmar";
 import React, { useState } from "react";
 import PropTypes from "prop-types";
 import toast from "react-hot-toast";
@@ -137,7 +138,7 @@ export const GestorCategorias = ({ categorias, sinPermiso, crear, renombrar, eli
                   <span>{c.nombre} <small className="cat-tipo">{TIPOS[tipoDeCategoria(c)]?.etiqueta || "Todos los tipos"}</small></span>
                   <button className="btn btn--fantasma btn--icono btn--chico" aria-label={`Renombrar ${c.nombre}`} onClick={() => { setEditando(c.id); setTexto(c.nombre); }}><FiEdit2 /></button>
                   <button className="btn btn--peligro btn--icono btn--chico" aria-label={`Eliminar ${c.nombre}`}
-                    onClick={() => window.confirm(`¿Eliminar la categoría "${c.nombre}"?`) && intentar(() => eliminar(c), "Categoría eliminada")}><FiTrash2 /></button>
+                    onClick={async () => (await confirmar({ titulo: "¿Eliminar la categoría?", mensaje: `«${c.nombre}» se quitará de la lista. Los productos no se borran.`, textoOk: "Sí, eliminar", peligro: true })) && intentar(() => eliminar(c), "Categoría eliminada")}><FiTrash2 /></button>
                 </>
               )}
             </li>

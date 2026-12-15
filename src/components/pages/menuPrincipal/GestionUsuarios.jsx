@@ -1,3 +1,4 @@
+import { confirmar } from "../../utils/Confirmar";
 import React, { useState, useEffect } from "react";
 import { auth, db, crearCuentaAuth } from "../../../firebase";
 import { collection, getDocs, setDoc, updateDoc, doc, Timestamp } from "firebase/firestore";
@@ -93,7 +94,7 @@ const GestionUsuarios = () => {
       return;
     }
     const activar = usuario.estadoActivo === false;
-    if (!window.confirm(activar ? `¿Reactivar a ${usuario.nombre}?` : `¿Desactivar a ${usuario.nombre}? No podrá usar el sistema.`)) return;
+    if (!(await confirmar(activar ? { titulo: "¿Reactivar usuario?", mensaje: `${usuario.nombre} podrá volver a entrar al sistema.`, textoOk: "Sí, reactivar" } : { titulo: "¿Desactivar usuario?", mensaje: `${usuario.nombre} no podrá usar el sistema hasta que lo reactives.`, textoOk: "Sí, desactivar", peligro: true }))) return;
     try {
       await updateDoc(doc(db, "usuario", usuario.id), { estadoActivo: activar });
       toast.success(activar ? "Usuario reactivado." : "Usuario desactivado.");

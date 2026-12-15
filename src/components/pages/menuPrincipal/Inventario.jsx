@@ -1,3 +1,4 @@
+import { confirmar } from "../../utils/Confirmar";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { db } from "../../../firebase";
 import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, Timestamp, increment } from "firebase/firestore";
@@ -420,7 +421,7 @@ const Inventario = () => {
   };
 
   const eliminarProducto = async (id) => {
-    if (window.confirm("¿Eliminar este producto permanentemente?")) {
+    if (await confirmar({ titulo: "¿Eliminar este producto?", mensaje: "Se borrará del inventario para siempre. Esto no se puede deshacer.", textoOk: "Sí, eliminar", peligro: true })) {
       try {
         await deleteDoc(doc(db, "inventario", id));
         toast.success("Producto eliminado");

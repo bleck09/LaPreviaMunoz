@@ -1,0 +1,9 @@
+.confirmar-fondo { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(3, 6, 12, 0.72); backdrop-filter: blur(4px); animation: confirmar-in 0.15s ease-out; }
+.confirmar-caja { width: 100%; max-width: 360px; text-align: center; background: #0E1420; border: 1px solid var(--border-glass); border-radius: 18px; padding: 24px 20px 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
+.confirmar-icono { width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 50%; display: grid; place-items: center; font-size: 1.5rem; color: var(--primary); background: rgba(0,229,255,0.1); }
+.confirmar-icono.peligro { color: #FF5C7A; background: rgba(255,92,122,0.12); }
+.confirmar-caja h3 { margin: 0 0 8px; font-size: 1.1rem; color: #fff; }
+.confirmar-caja p { margin: 0 0 18px; color: var(--text-dim); font-size: 0.92rem; line-height: 1.45; }
+.confirmar-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.confirmar-botones .btn--peligro { background: #E5484D; color: #fff; border: 0; border-radius: 12px; font-weight: 700; font-family: inherit; padding: 12px; cursor: pointer; }
+@keyframes confirmar-in { from { opacity: 0; } to { opacity: 1; } }

@@ -540,3 +540,15 @@ button.tipo-actual { cursor: pointer; }
 .resumen-fila b { grid-column: 1 / -1; color: #fff; font-size: 0.95rem; }
 .resumen-fila .gana { color: var(--cyan, #00E5FF); font-weight: 700; }
 .campos-col { display: flex; flex-direction: column; gap: 14px; }
+
+/* Acordeón de presentaciones */
+.acordeon { padding: 0; overflow: hidden; }
+.acordeon-cab { width: 100%; display: flex; align-items: center; gap: 10px; padding: 16px; background: none; border: 0; color: inherit; font-family: inherit; cursor: pointer; text-align: left; }
+.acordeon-titulo { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.acordeon-titulo b { font-size: 1.05rem; color: #fff; text-transform: capitalize; }
+.acordeon-titulo small { color: var(--text-dim); font-size: 0.78rem; }
+.acordeon-resumen { font-size: 0.78rem; color: var(--primary); text-align: right; max-width: 45%; }
+.acordeon-flecha { flex-shrink: 0; color: var(--text-dim); transition: transform 0.2s; }
+.acordeon.abierto .acordeon-flecha { transform: rotate(180deg); }
+.acordeon-cuerpo { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+.acordeon-sig { width: 100%; }

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import PropTypes from "prop-types";
-import { FiPlus, FiCheck } from "react-icons/fi";
+import { FiPlus, FiCheck, FiChevronDown } from "react-icons/fi";
 import { MdQrCodeScanner } from "react-icons/md";
 import { armarNiveles, factoresDe, recalcularNiveles, nombreUnidades } from "./productos";
 
@@ -98,6 +98,7 @@ PasoPresentaciones.propTypes = { cfg: PropTypes.object.isRequired, form: PropTyp
 
 // ---------------------------------------------------------------- 4. COMPRA
 export const PasoCompra = ({ form, setForm, editando }) => {
+  const [abierto, setAbierto] = useState(0);
   const fs = factoresDe(form.niveles);
   const base = form.niveles[0]?.nombre || "Unidad";
   const total = form.niveles.reduce((a, n, i) => a + (parseFloat(n.cant) || 0) * fs[i], 0);
@@ -119,11 +120,20 @@ export const PasoCompra = ({ form, setForm, editando }) => {
       </section>
 
       {form.niveles.map((n, i) => (
-        <section className="seccion" key={n.nombre}>
-          <div className="seccion-cab">
-            <h4>{nombreUnidades(n.nombre)}</h4>
-            {i > 0 && <span className="seccion-nota">1 = {fs[i]} {nombreUnidades(base)}</span>}
-          </div>
+        <section className={`seccion acordeon ${abierto === i ? "abierto" : ""}`} key={n.nombre}>
+          <button type="button" className="acordeon-cab" onClick={() => setAbierto(abierto === i ? -1 : i)} aria-expanded={abierto === i}>
+            <span className="acordeon-titulo">
+              <b>{nombreUnidades(n.nombre)}</b>
+              {i > 0 && <small>1 = {fs[i]} {nombreUnidades(base)}</small>}
+            </span>
+            {abierto !== i && (
+              <span className="acordeon-resumen">
+                {[parseFloat(n.cant) > 0 && `${n.cant} compradas`, parseFloat(n.precio) > 0 && `vende Bs ${parseFloat(n.precio).toFixed(2)}`].filter(Boolean).join(" · ") || "Toca para llenar"}
+              </span>
+            )}
+            <FiChevronDown className="acordeon-flecha" />
+          </button>
+          {abierto === i && <div className="acordeon-cuerpo">
           {form.niveles.length > 1 && i === 0 && <p className="seccion-sub">Solo las que tienes sueltas, sin contar las que vienen dentro de {form.niveles.slice(1).map(x => nombreUnidades(x.nombre)).join(" ni ")}.</p>}
           <div className="campos-col">
             {form.controlaStock && (
@@ -155,6 +165,10 @@ export const PasoCompra = ({ form, setForm, editando }) => {
               {(() => { const c = (parseFloat(n.costo) || 0) > 0 ? parseFloat(n.costo) : costoBase * fs[i]; const v = parseFloat(n.precio) || 0; return v > 0 && c > 0 ? <p className="resumen-total">Ganas <b>Bs {(v - c).toFixed(2)}</b> por cada {minus(n.nombre)}</p> : null; })()}
             </div>
           </div>
+          {i < form.niveles.length - 1 && (
+            <button type="button" className="btn btn--fantasma acordeon-sig" onClick={() => setAbierto(i + 1)}>Siguiente: {minus(nombreUnidades(form.niveles[i + 1].nombre))}</button>
+          )}
+          </div>}
         </section>
       ))}
 

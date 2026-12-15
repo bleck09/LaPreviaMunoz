@@ -1,3 +1,4 @@
+import { confirmar } from "../../utils/Confirmar";
 import React, { useState, useEffect } from 'react';
 import { db } from '../../../firebase'; 
 import { collection, getDocs, addDoc, doc, updateDoc } from 'firebase/firestore';
@@ -88,7 +89,7 @@ const GastosYResultados = () => {
   };
 
   const pagarGasto = async (gasto) => {
-    if (!window.confirm(`¿Confirmas el pago de ${gasto.monto.toFixed(2)} Bs por concepto de ${gasto.concepto}?`)) return;
+    if (!(await confirmar({ titulo: "¿Confirmar el pago?", mensaje: `Se registrará el pago de ${gasto.monto.toFixed(2)} Bs por ${gasto.concepto}.`, textoOk: "Sí, pagar" }))) return;
     if (!usuarioActual) return toast.error("Sesión requerida.");
 
     setProcesando(true);

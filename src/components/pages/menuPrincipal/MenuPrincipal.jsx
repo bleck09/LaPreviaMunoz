@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast, { Toaster } from "react-hot-toast";
+import { ConfirmHost } from "../../utils/Confirmar";
 
 // Firebase
 import { auth, db } from "../../../firebase";
@@ -210,6 +211,7 @@ const MenuPrincipal = () => {
 
   return (
     <div className="dashboard-container">
+      <ConfirmHost />
       <Toaster position="top-center" toastOptions={{ style: { background: '#0A0E17', color: '#F0F4F8', border: '1px solid #00E5FF' } }} />
 
       {bloqueado && <BloqueoHuella nombre={userName} onVerificar={verificar} onSalir={handleLogout} />}
