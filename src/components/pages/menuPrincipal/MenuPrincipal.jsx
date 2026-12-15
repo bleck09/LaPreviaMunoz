@@ -22,6 +22,7 @@ import GastosYResultados from './GastosYResultados';
 import GestionUsuarios from './GestionUsuarios';
 import Configuracion from './Configuracion';
 import BloqueoHuella from './BloqueoHuella';
+import PantallaCarga from '../../utils/PantallaCarga';
 import { huellaActiva, verificarHuella, marcarSesionOk, sesionOk, limpiarSesionOk } from '../../utils/biometria';
 import logo from '../../../assets/logo.svg';
 import iconoMarca from '../../../assets/icono.svg';
@@ -204,7 +205,7 @@ const MenuPrincipal = () => {
   );
 
   if (cargando) {
-    return <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', background: 'var(--bg-dark)', color: 'var(--primary)' }}><h2>Iniciando sistema...</h2></div>;
+    return <PantallaCarga />;
   }
 
   return (
