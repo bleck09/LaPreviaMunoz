@@ -11,7 +11,8 @@ import EditorFoto from "../../utils/EditorFoto";
 import { useCategorias } from "../../utils/useCategorias";
 import { SelectorCategoria, GestorCategorias } from "../../utils/Categorias";
 import GuiaFoto from "../../utils/GuiaFoto";
-import { TIPOS, TAMANOS, plural, inferirTipo, claveFamilia, etiquetaVariante, coincideBusqueda, agruparProductos, llevaStock, generarCodigoInterno } from "../../utils/productos";
+import { PasoPresentaciones, PasoCompra, PasoPrecios } from "../../utils/Presentaciones";
+import { TIPOS, TAMANOS, presentacionesDe, factoresDe, armarNiveles, recalcularNiveles, descomponerStock, nombreUnidades, inferirTipo, claveFamilia, etiquetaVariante, coincideBusqueda, agruparProductos, llevaStock, generarCodigoInterno } from "../../utils/productos";
 import "./Inventario.css";
 
 const FORM_VACIO = {
@@ -19,7 +20,7 @@ const FORM_VACIO = {
   tipo: "", // licor | cerveza | sinalcohol | cigarro | snack | otro (se elige al empezar)
   tamano: "", // Pequeña | Mediana | Grande (opcional)
   controlaStock: true,
-  costoSuelta: "", // costo de cada unidad suelta comprada (si cuesta distinto al del paquete)
+  niveles: [], // presentaciones: Unidad, Cajetilla, Cartón, Caja… cada una con trae, cant, costo, precio, codigo
   nombre: "",
   marca: "",
   categoria: "",
@@ -27,17 +28,9 @@ const FORM_VACIO = {
   unidadMedida: "ml", // ml, L, cl, g, kg
   envase: "Botella", // uno de la lista del tipo, o "Otro" + texto libre
   envaseOtro: "", // nombre del envase cuando eliges "Otro"
-  tipoPaquete: "Caja", // Caja, Pack, Bandeja...
-  stockPaquetes: "", // cuántos paquetes completos hay/compraste
-  stockSueltas: "", // más las unidades sueltas
-  codigoBarras: "", // código de la unidad
-  codigoCaja: "", // código de la caja/paquete (opcional)
-  costoPaquete: "", // Cuánto costó la caja/docena
-  unidadesPaquete: "1", // Cuántas unidades trae (por defecto 1)
-  costoUnitario: "0.00",
+  codigoBarras: "", // código de la unidad base (los de las presentaciones mayores van en niveles)
+  costoUnitario: "0.00", // costo promedio por unidad base (se calcula)
   margen: "20", // 20% por defecto
-  precioVenta: "0.00", // precio por unidad
-  precioCaja: "", // precio de venta por caja (mayor, opcional)
   stockMinimo: "5", // Aviso de stock bajo
   fotoUrl: ""
 };
@@ -57,7 +50,7 @@ const Inventario = () => {
   const { categorias, sinPermiso, crear: crearCategoria, renombrar, eliminar } = useCategorias();
   const [verCategorias, setVerCategorias] = useState(false);
   const [reponiendo, setReponiendo] = useState(null); // producto al que se le suma stock
-  const [rep, setRep] = useState({ paq: "", sue: "", costoPaq: "", costoSue: "" }); // lo que llegó al reponer
+  const [rep, setRep] = useState({ cant: {}, costo: {} }); // lo que llegó al reponer, por presentación
   const [productos, setProductos] = useState([]);
   const [busqueda, setBusqueda] = useState("");
   const [cargando, setCargando] = useState(true);
@@ -101,45 +94,9 @@ const Inventario = () => {
     obtenerInventario();
   }, []);
 
-  // ==========================================
-  // MOTOR MATEMÁTICO DE PRECIOS
-  // ==========================================
-  const calcularPrecios = (campo, valor, estadoActual) => {
-    const nuevoEstado = { ...estadoActual, [campo]: valor };
-    if (!["costoPaquete", "costoSuelta", "stockPaquetes", "stockSueltas", "unidadesPaquete", "margen", "precioVenta"].includes(campo)) return nuevoEstado;
-
-    const upp = parseFloat(nuevoEstado.unidadesPaquete) || 1;
-    const margen = parseFloat(nuevoEstado.margen) || 0;
-    const precioManual = parseFloat(nuevoEstado.precioVenta) || 0;
-    const costoPaq = parseFloat(nuevoEstado.costoPaquete) || 0;
-
-    // Costo por unidad = promedio de lo que pagaste: paquetes a su precio y sueltas al suyo (si no lo pones, igual que dentro del paquete)
-    let costoUni;
-    if (upp <= 1) {
-      costoUni = costoPaq;
-    } else {
-      const porUnidadPaquete = costoPaq / upp;
-      const N = parseFloat(nuevoEstado.stockPaquetes) || 0;
-      const M = parseFloat(nuevoEstado.stockSueltas) || 0;
-      const costoSuelta = nuevoEstado.costoSuelta === "" ? porUnidadPaquete : (parseFloat(nuevoEstado.costoSuelta) || 0);
-      const unidades = N * upp + M;
-      costoUni = unidades > 0 ? (N * costoPaq + M * costoSuelta) / unidades : porUnidadPaquete;
-    }
-    nuevoEstado.costoUnitario = costoUni.toFixed(2);
-
-    if (campo !== "precioVenta") {
-      nuevoEstado.precioVenta = Math.ceil(costoUni + costoUni * (margen / 100)).toFixed(2);
-    } else if (costoUni > 0) {
-      nuevoEstado.margen = (((precioManual - costoUni) / costoUni) * 100).toFixed(2);
-    }
-    return nuevoEstado;
-  };
-
   const handleChange = (e) => {
     const { name, value } = e.target;
-    // Al editar un producto, cambiar el stock no debe recalcular su costo promedio ni su precio
-    if (editandoId && ["stockPaquetes", "stockSueltas", "costoSuelta"].includes(name)) { setForm(prev => ({ ...prev, [name]: value })); return; }
-    setForm(prev => calcularPrecios(name, value, prev));
+    setForm(prev => ({ ...prev, [name]: value }));
   };
 
   const handleFileChange = (e) => {
@@ -162,9 +119,9 @@ const Inventario = () => {
   // CÓDIGOS DE BARRAS
   // ==========================================
   const buscarPorCodigo = (codigo) =>
-    productos.find(p => p.codigoBarras === codigo || p.codigoCaja === codigo);
+    productos.find(p => presentacionesDe(p).some(x => x.codigo === codigo));
 
-  const PASOS = ["Producto", "Detalles", "Compra", "Precios"];
+  const PASOS = ["Producto", "Detalles", "Presentación", "Compra", "Precios"];
   // Valida los campos obligatorios del paso actual antes de avanzar
   const pasoValido = () => {
     const campos = cuerpoPaso.current?.querySelectorAll("input, select") || [];
@@ -172,11 +129,11 @@ const Inventario = () => {
     if (paso === 2 && !form.categoria) { toast.error("Elige una categoría o crea una nueva."); return false; }
     return true;
   };
-  const siguiente = () => { if (pasoValido()) setPaso(p => Math.min(4, p + 1)); };
+  const siguiente = () => { if (pasoValido()) setPaso(p => Math.min(PASOS.length, p + 1)); };
   const irAPaso = (n) => { if (n <= paso || pasoValido()) setPaso(n); };
   // Enter avanza de paso (y no guarda por error) hasta llegar al último
   const teclaFormulario = (e) => {
-    if (e.key === "Enter" && e.target.tagName === "INPUT" && paso < 4) { e.preventDefault(); siguiente(); }
+    if (e.key === "Enter" && e.target.tagName === "INPUT" && paso < PASOS.length) { e.preventDefault(); siguiente(); }
   };
 
   const abrirNuevo = (codigoBarras = "") => {
@@ -192,14 +149,14 @@ const Inventario = () => {
   // Al elegir el tipo se cargan sus valores por defecto (envase, paquete, categoría…)
   const elegirTipo = (t) => {
     const c = TIPOS[t];
-    setForm(prev => calcularPrecios("unidadesPaquete", String(c.comunes[0]), {
+    setForm(prev => recalcularNiveles({
       ...prev,
       tipo: t,
       unidadMedida: c.unidad || "ml",
       envase: c.envase,
-      tipoPaquete: c.paquete,
       categoria: c.categoriaAuto || c.categoria || "", // cigarros y «otro» ya traen su categoría; el resto la elige
       controlaStock: !c.sinStockPorDefecto,
+      niveles: armarNiveles(c.nivelesDefecto, [], c.comunes),
       tamano: ""
     }));
     setPaso(1);
@@ -221,8 +178,10 @@ const Inventario = () => {
         const e = p.envase || "";
         return !e || lista.includes(e) || !lista.length ? { envase: e, envaseOtro: "" } : { envase: "Otro", envaseOtro: e };
       })(),
-      tipoPaquete: p.tipoPaquete || "Caja",
-      unidadesPaquete: String(p.unidadesPaquete || 1),
+      niveles: presentacionesDe(p).map((x, i, arr) => ({
+        nombre: x.nombre, antes: i ? arr[i - 1].nombre : "", trae: i ? String(Math.round(x.factor / arr[i - 1].factor)) : "",
+        cant: "", costo: "", precio: "", precioEditado: false, codigo: ""
+      })),
       margen: String(p.margen ?? 20),
       controlaStock: llevaStock(p),
       stockMinimo: String(p.stockMinimo ?? 5)
@@ -258,18 +217,18 @@ const Inventario = () => {
         const e = producto.envase ?? "Botella";
         return !e || lista.includes(e) || !lista.length ? { envase: e, envaseOtro: "" } : { envase: "Otro", envaseOtro: e };
       })(),
-      tipoPaquete: producto.tipoPaquete || "Caja",
-      codigoBarras: producto.codigoBarras || "",
-      codigoCaja: producto.codigoCaja || "",
-      costoPaquete: producto.costoPaquete ?? "",
-      unidadesPaquete: producto.unidadesPaquete || "1",
+      codigoBarras: presentacionesDe(producto)[0].codigo || "",
       costoUnitario: producto.costoUnitario ?? "0.00",
       margen: producto.margen ?? "20",
-      precioVenta: producto.precioVenta ?? "0.00",
-      precioCaja: producto.precioCaja ?? "",
       ...(() => {
-        const u = Number(producto.unidadesPaquete) || 1, st = Math.max(0, Number(producto.stockUnidades) || 0);
-        return u > 1 ? { stockPaquetes: String(Math.floor(st / u)), stockSueltas: String(st % u) } : { stockPaquetes: "", stockSueltas: String(st) };
+        const pres = presentacionesDe(producto);
+        const cants = descomponerStock(producto.stockUnidades, pres.map(x => x.factor));
+        return {
+          niveles: pres.map((x, i) => ({
+            nombre: x.nombre, antes: i ? pres[i - 1].nombre : "", trae: i ? String(Math.round(x.factor / pres[i - 1].factor)) : "",
+            cant: String(cants[i]), costo: x.costo > 0 ? String(x.costo) : "", precio: x.precio > 0 ? String(x.precio) : "", precioEditado: true, codigo: x.codigo || ""
+          }))
+        };
       })(),
       stockMinimo: producto.stockMinimo ?? "5",
       fotoUrl: producto.fotoUrl || ""
@@ -309,8 +268,11 @@ const Inventario = () => {
         return;
       }
       setForm(prev => ({ ...prev, codigoBarras: codigo }));
-    } else if (modo === "caja") {
-      setForm(prev => ({ ...prev, codigoCaja: codigo }));
+    } else if (modo?.startsWith("nivel:")) {
+      const i = Number(modo.split(":")[1]);
+      const existente = buscarPorCodigo(codigo);
+      if (existente && existente.id !== editandoId) { toast.error(`Ese código ya es de «${existente.nombre}»`); return; }
+      setForm(prev => ({ ...prev, niveles: prev.niveles.map((n, j) => (j === i ? { ...n, codigo } : n)) }));
     }
   };
 
@@ -343,18 +305,23 @@ const Inventario = () => {
     const codigoBarras = form.sinCodigo
       ? (escrito.startsWith("LPM-") ? escrito : generarCodigoInterno(productos.map(p => p.codigoBarras)))
       : escrito || generarCodigoInterno(productos.map(p => p.codigoBarras));
-    const codigoCaja = form.codigoCaja.trim();
+    const codigosAltos = form.niveles.slice(1).map(n => n.codigo.trim());
+    const todos = [codigoBarras, ...codigosAltos].filter(Boolean);
 
-    if (codigoBarras && codigoBarras === codigoCaja) {
-      toast.error("El código de la unidad y el de la caja deben ser distintos.");
+    if (new Set(todos).size !== todos.length) {
+      toast.error("Cada presentación debe tener un código distinto.");
       return;
     }
     const repetido = productos.find(p =>
-      p.id !== editandoId &&
-      [codigoBarras, codigoCaja].filter(Boolean).some(c => p.codigoBarras === c || p.codigoCaja === c)
+      p.id !== editandoId && presentacionesDe(p).some(x => x.codigo && todos.includes(x.codigo))
     );
     if (repetido) {
       toast.error(`Ese código ya está en "${repetido.nombre}".`);
+      return;
+    }
+    if (!form.niveles.some(n => parseFloat(n.precio) > 0)) {
+      toast.error("Pon el precio de venta de al menos una presentación.");
+      setPaso(5);
       return;
     }
 
@@ -365,7 +332,13 @@ const Inventario = () => {
 
       const conStock = form.controlaStock;
       const tieneMedida = TIPOS[form.tipo]?.medida !== "ninguna" && parseFloat(form.contenido) > 0;
-      const stockFinal = !conStock ? 0 : Math.round(unidadesTotales);
+      const fs = factoresDe(form.niveles);
+      const presentaciones = form.niveles.map((n, i) => ({
+        nombre: n.nombre, factor: fs[i], trae: i ? Math.max(1, parseInt(n.trae) || 1) : 0,
+        costo: parseFloat(n.costo) || 0, precio: parseFloat(n.precio) || 0, codigo: i === 0 ? codigoBarras : n.codigo.trim()
+      }));
+      const alta = presentaciones[1]; // el primer nivel mayor sigue guardándose en los campos de siempre (Resumen y reportes)
+      const stockFinal = !conStock ? 0 : Math.round(form.niveles.reduce((a, n, i) => a + (parseFloat(n.cant) || 0) * fs[i], 0));
       const datosProducto = {
         nombre: form.nombre.trim(),
         marca: form.marca.trim(),
@@ -376,16 +349,17 @@ const Inventario = () => {
         contenido: tieneMedida ? parseFloat(form.contenido) : 0,
         unidadMedida: tieneMedida ? form.unidadMedida : "",
         envase: form.envase === "Otro" ? (form.envaseOtro.trim() || "Otro") : form.envase,
-        tipoPaquete: form.tipoPaquete,
         presentacion: tieneMedida ? `${parseFloat(form.contenido)} ${form.unidadMedida}` : "",
+        presentaciones,
         codigoBarras,
-        codigoCaja,
-        costoPaquete: parseFloat(form.costoPaquete) || 0,
-        unidadesPaquete: parseInt(form.unidadesPaquete) || 1,
+        codigoCaja: alta?.codigo || "",
+        tipoPaquete: alta?.nombre || "",
+        costoPaquete: alta?.costo || 0,
+        unidadesPaquete: alta?.factor || 1,
         costoUnitario: parseFloat(form.costoUnitario) || 0,
         margen: parseFloat(form.margen) || 0,
-        precioVenta: parseFloat(form.precioVenta) || 0,
-        precioCaja: parseFloat(form.precioCaja) || 0,
+        precioVenta: presentaciones[0].precio,
+        precioCaja: alta?.precio || 0,
         stockUnidades: stockFinal,
         stockMinimo: parseInt(form.stockMinimo) || 0,
         fotoUrl: imagen,
@@ -410,29 +384,28 @@ const Inventario = () => {
     }
   };
 
-  const abrirReponer = (p) => { setReponiendo(p); setRep({ paq: "", sue: "", costoPaq: "", costoSue: "" }); };
+  const abrirReponer = (p) => { setReponiendo(p); setRep({ cant: {}, costo: {} }); };
   const confirmarReponer = async () => {
-    const u = Number(reponiendo.unidadesPaquete) || 1;
-    const N = u > 1 ? parseFloat(rep.paq) || 0 : 0;
-    const M = parseFloat(rep.sue) || 0;
-    const unidades = Math.round(N * u + M);
+    const pres = presentacionesDe(reponiendo);
+    const unidades = Math.round(pres.reduce((a, x, i) => a + (parseFloat(rep.cant[i]) || 0) * x.factor, 0));
     if (!(unidades > 0)) { toast.error("Escribe cuánto llegó."); return; }
     const cambios = { stockUnidades: increment(unidades), actualizado: Timestamp.now() };
     // Si pones lo que pagaste, el costo por unidad pasa a ser el promedio entre lo que había y lo que llegó
-    const cp = parseFloat(rep.costoPaq), cs = parseFloat(rep.costoSue);
-    const hayCosto = (N > 0 && !isNaN(cp)) || (M > 0 && !isNaN(cs)) || (M > 0 && u === 1 && !isNaN(cp));
+    const costoViejo = Number(reponiendo.costoUnitario) || 0;
+    let gasto = 0, hayCosto = false;
+    pres.forEach((x, i) => {
+      const q = parseFloat(rep.cant[i]) || 0, c = parseFloat(rep.costo[i]);
+      if (q > 0) { if (!isNaN(c) && c > 0) { gasto += q * c; hayCosto = true; } else gasto += q * x.factor * costoViejo; }
+    });
     if (hayCosto) {
-      const costoViejo = Number(reponiendo.costoUnitario) || 0;
-      const porUnidad = (x) => (u > 1 ? x / u : x);
-      const gastoPaq = N * (!isNaN(cp) ? cp : costoViejo * u);
-      const gastoSue = M * (!isNaN(cs) ? cs : (!isNaN(cp) ? porUnidad(cp) : costoViejo));
       const hay = Math.max(0, Number(reponiendo.stockUnidades) || 0);
-      cambios.costoUnitario = Number((((hay * costoViejo) + gastoPaq + gastoSue) / (hay + unidades)).toFixed(2));
-      if (!isNaN(cp)) cambios.costoPaquete = cp;
+      cambios.costoUnitario = Number((((hay * costoViejo) + gasto) / (hay + unidades)).toFixed(2));
+      cambios.presentaciones = pres.map((x, i) => { const c = parseFloat(rep.costo[i]); return !isNaN(c) && c > 0 ? { ...x, costo: c } : x; });
+      if (pres[1] && parseFloat(rep.costo[1]) > 0) cambios.costoPaquete = parseFloat(rep.costo[1]);
     }
     try {
       await updateDoc(doc(db, "inventario", reponiendo.id), cambios);
-      toast.success(`+${unidades} unidades de ${reponiendo.nombre}`);
+      toast.success(`+${unidades} ${nombreUnidades(pres[0].nombre)} de ${reponiendo.nombre}`);
       setReponiendo(null);
       obtenerInventario();
     } catch {
@@ -468,13 +441,6 @@ const Inventario = () => {
     ? productos.filter(p => p.id !== editandoId && claveFamilia(p) === claveFamilia({ nombre: form.nombre, marca: form.marca }))
     : [];
 
-  // Paquetes y sueltas del formulario → unidades totales
-  const upp = parseInt(form.unidadesPaquete) || 1;
-  const conPaquete = upp > 1;
-  const unidadesTotales = (conPaquete ? (parseFloat(form.stockPaquetes) || 0) * upp : 0) + (parseFloat(form.stockSueltas) || 0);
-  const nombrePaquete = form.tipoPaquete.toLowerCase();
-  const unidadPlural = cfg.unidadPlural || "unidades";
-
   const tarjeta = (p, enGrupo) => {
     const lleva = llevaStock(p);
     const bajo = lleva && Number(p.stockUnidades) <= Number(p.stockMinimo ?? 5);
@@ -488,8 +454,11 @@ const Inventario = () => {
           <span className="prod-detalle">{enGrupo ? p.categoria : [p.categoria, [p.tamano, p.presentacion].filter(Boolean).join(" ")].filter(Boolean).join(" · ")}</span>
           {p.codigoBarras && <span className="prod-codigo">{p.codigoBarras}</span>}
           <div className="prod-precios">
-            <span className="precio-venta-cell">Bs {Number(p.precioVenta).toFixed(2)}</span>
-            {Number(p.precioCaja) > 0 && <span className="prod-caja">{p.tipoPaquete || "Caja"} Bs {Number(p.precioCaja).toFixed(2)}</span>}
+            {presentacionesDe(p).filter(x => Number(x.precio) > 0).map((x, i) => (
+              i === 0
+                ? <span key={x.nombre} className="precio-venta-cell">{x.nombre !== "Unidad" && `${x.nombre} `}Bs {Number(x.precio).toFixed(2)}</span>
+                : <span key={x.nombre} className="prod-caja">{x.nombre} Bs {Number(x.precio).toFixed(2)}</span>
+            ))}
           </div>
         </div>
         <div className="prod-lado">
@@ -588,29 +557,27 @@ const Inventario = () => {
             </div>
             <p className="texto-tenue">{reponiendo.nombre} · hay {reponiendo.stockUnidades} unidades</p>
             {(() => {
-              const u = Number(reponiendo.unidadesPaquete) || 1;
-              const paq = (reponiendo.tipoPaquete || "Caja").toLowerCase();
-              const total = Math.round((u > 1 ? (parseFloat(rep.paq) || 0) * u : 0) + (parseFloat(rep.sue) || 0));
-              const campo = (clave, etiqueta, ph = "0", dec = false) => (
-                <div className="campo">
-                  <label>{etiqueta}</label>
-                  <input className="input" type="number" inputMode={dec ? "decimal" : "numeric"} step={dec ? "0.01" : "1"} min="0" placeholder={ph} value={rep[clave]} onChange={(e) => setRep(prev => ({ ...prev, [clave]: e.target.value }))} />
-                </div>
-              );
+              const pres = presentacionesDe(reponiendo);
+              const total = Math.round(pres.reduce((a, x, i) => a + (parseFloat(rep.cant[i]) || 0) * x.factor, 0));
               return (
                 <div className="reponer-campos">
-                  <h4>¿Qué llegó?</h4>
-                  <div className="form-row">
-                    {u > 1 && campo("paq", plural(reponiendo.tipoPaquete || "Caja"))}
-                    {campo("sue", u > 1 ? "Unidades sueltas" : "Cantidad")}
-                  </div>
-                  {total > 0 && <p className="resumen-total">Total: <b>{total}</b> unidades</p>}
-                  <h4>¿A cuánto lo compraste? <small>(opcional)</small></h4>
-                  <div className="form-row">
-                    {u > 1 && campo("costoPaq", `Por ${paq} (Bs)`, "0.00", true)}
-                    {campo(u > 1 ? "costoSue" : "costoPaq", u > 1 ? "Por unidad suelta (Bs)" : "Por unidad (Bs)", "0.00", true)}
-                  </div>
-                  <p className="texto-ayuda">Si lo llenas, el costo por unidad se actualiza con el promedio entre lo que había y lo nuevo.</p>
+                  <h4>¿Qué llegó? <small>y a cuánto lo compraste (opcional)</small></h4>
+                  {pres.map((x, i) => (
+                    <div className="form-row" key={x.nombre}>
+                      <div className="campo">
+                        <label>{x.nombre}{i > 0 && ` (${x.factor})`}</label>
+                        <input className="input" type="number" inputMode="numeric" min="0" step="1" placeholder="0" value={rep.cant[i] ?? ""}
+                          onChange={(e) => setRep(prev => ({ ...prev, cant: { ...prev.cant, [i]: e.target.value } }))} />
+                      </div>
+                      <div className="campo">
+                        <label>Costo c/u (Bs)</label>
+                        <input className="input" type="number" inputMode="decimal" step="0.01" min="0" placeholder="0.00" value={rep.costo[i] ?? ""}
+                          onChange={(e) => setRep(prev => ({ ...prev, costo: { ...prev.costo, [i]: e.target.value } }))} />
+                      </div>
+                    </div>
+                  ))}
+                  {total > 0 && <p className="resumen-total">Total: <b>{total}</b> {nombreUnidades(pres[0].nombre)}</p>}
+                  <p className="texto-ayuda">Si pones el costo, el costo por unidad se actualiza con el promedio entre lo que había y lo nuevo.</p>
                 </div>
               );
             })()}
@@ -773,138 +740,16 @@ const Inventario = () => {
                   </div>
                 )}
 
-                {paso === 3 && (
-                  <div className="datos-section">
-                    <section className="seccion">
-                      <h4>¿Cómo viene?</h4>
-                      <div className="campo">
-                        <label>Se compra en</label>
-                        <div className="cat-chips">
-                          {cfg.paquetes.map(t => (
-                            <button type="button" key={t} className={`chip ${form.tipoPaquete === t ? "chip--activo" : ""}`} onClick={() => setForm(prev => ({ ...prev, tipoPaquete: t }))}>{t}</button>
-                          ))}
-                        </div>
-                      </div>
-                      <div className="campo">
-                        <label>{conPaquete ? `Cuántas ${unidadPlural} trae cada ${nombrePaquete}` : `Cuántas ${unidadPlural} por paquete`}</label>
-                        <div className="cat-chips">
-                          {[...new Set([1, ...cfg.comunes])].sort((a, b) => a - b).map(n => (
-                            <button type="button" key={n} className={`chip ${String(form.unidadesPaquete) === String(n) ? "chip--activo" : ""}`}
-                              onClick={() => setForm(prev => calcularPrecios("unidadesPaquete", String(n), prev))}>{n === 1 ? "No viene en paquete" : n}</button>
-                          ))}
-                          <input className="input unidades-otro" type="number" inputMode="numeric" min="1" name="unidadesPaquete" value={form.unidadesPaquete} onChange={handleChange} required aria-label="Otra cantidad" />
-                        </div>
-                        <p className="texto-ayuda">{cfg.ayudaPaquete || `Ej. una caja de Coca-Cola trae 6 botellas. Así podrás comprar y vender por ${conPaquete ? nombrePaquete : "paquete"} o por unidad.`}</p>
-                      </div>
-                    </section>
-
-                    <section className="seccion">
-                      <div className="seccion-cab">
-                        <h4>{editandoId ? "Stock actual" : "¿Cuánto compraste?"}</h4>
-                        <label className="interruptor">
-                          <input type="checkbox" checked={form.controlaStock} onChange={(e) => setForm(prev => ({ ...prev, controlaStock: e.target.checked }))} />
-                          <i /> <span>Controlar stock</span>
-                        </label>
-                      </div>
-
-                      {form.controlaStock ? (
-                        <>
-                          {conPaquete ? (
-                            <>
-                              <p className="seccion-sub">Puedes mezclar: por ejemplo 5 {plural(nombrePaquete)} y 3 {unidadPlural} sueltas.</p>
-                              <div className="form-row">
-                                <div className="campo">
-                                  <label>{plural(form.tipoPaquete)}</label>
-                                  <input className="input" type="number" inputMode="numeric" min="0" name="stockPaquetes" placeholder="0" value={form.stockPaquetes} onChange={handleChange} />
-                                </div>
-                                <div className="campo">
-                                  <label>{unidadPlural[0].toUpperCase() + unidadPlural.slice(1)} sueltas</label>
-                                  <input className="input" type="number" inputMode="numeric" min="0" name="stockSueltas" placeholder="0" value={form.stockSueltas} onChange={handleChange} />
-                                </div>
-                              </div>
-                              <p className="resumen-total">Total: <b>{Math.round(unidadesTotales)}</b> {unidadPlural}</p>
-                            </>
-                          ) : (
-                            <div className="campo">
-                              <label>Cantidad</label>
-                              <input className="input" type="number" inputMode="numeric" min="0" name="stockSueltas" placeholder="0" value={form.stockSueltas} onChange={handleChange} />
-                            </div>
-                          )}
-                          <div className="campo">
-                            <label>Avisar cuando queden <small>(o menos)</small></label>
-                            <input className="input" type="number" inputMode="numeric" min="0" name="stockMinimo" value={form.stockMinimo} onChange={handleChange} />
-                          </div>
-                        </>
-                      ) : (
-                        <p className="seccion-sub">No se llevará la cuenta de cuántos hay: siempre se podrá vender.</p>
-                      )}
-                    </section>
-
-                    <section className="seccion">
-                      <h4>{editandoId ? "Costo" : "¿Cuánto pagaste?"}</h4>
-                      <div className="campo">
-                        <label>{conPaquete ? `Costo de cada ${nombrePaquete} (Bs)` : "Costo por unidad (Bs)"}</label>
-                        <input className="input" type="number" inputMode="decimal" step="0.01" min="0" name="costoPaquete" placeholder="0.00" value={form.costoPaquete} onChange={handleChange} required />
-                      </div>
-                      {!editandoId && conPaquete && form.controlaStock && (parseFloat(form.stockSueltas) || 0) > 0 && (
-                        <div className="campo">
-                          <label>Costo de cada unidad suelta (Bs) <small>(si cuesta distinto)</small></label>
-                          <input className="input" type="number" inputMode="decimal" step="0.01" min="0" name="costoSuelta" placeholder={(((parseFloat(form.costoPaquete) || 0) / upp) || 0).toFixed(2)} value={form.costoSuelta} onChange={handleChange} />
-                        </div>
-                      )}
-                      <p className="resumen-total">Costo promedio por unidad: <b>Bs {form.costoUnitario}</b></p>
-                    </section>
-                  </div>
-                )}
-
-                {paso === 4 && (
-                  <div className="datos-section">
-                    <div className="box-resaltada ganancia-box">
-                      <h4>Precio por unidad</h4>
-                      <div className="form-row">
-                        <div className="campo">
-                          <label>Margen (%)</label>
-                          <input className="input" type="number" inputMode="decimal" step="0.01" name="margen" value={form.margen} onChange={handleChange} required />
-                        </div>
-                        <div className="campo">
-                          <label>Precio de venta (Bs)</label>
-                          <input className="input price-input-highlight" type="number" inputMode="decimal" step="0.01" name="precioVenta" value={form.precioVenta} onChange={handleChange} required />
-                        </div>
-                      </div>
-                      <p className="texto-ayuda">Ganas <span className="highlight-text">Bs {((parseFloat(form.precioVenta) || 0) - (parseFloat(form.costoUnitario) || 0)).toFixed(2)}</span> por unidad.</p>
-                    </div>
-
-                    {(parseInt(form.unidadesPaquete) || 1) > 1 && (
-                      <div className="box-resaltada">
-                        <h4>Venta por {form.tipoPaquete.toLowerCase()} <small>(opcional)</small></h4>
-                        <div className="campo">
-                          <label>Precio del {form.tipoPaquete.toLowerCase()} (Bs)</label>
-                          <div className="campo-con-boton">
-                            <input className="input" type="number" inputMode="decimal" step="0.01" name="precioCaja" placeholder="Vacío si no vende por paquete" value={form.precioCaja} onChange={handleChange} />
-                            <button type="button" className="btn btn--fantasma" onClick={() => setForm(prev => ({ ...prev, precioCaja: Math.ceil((parseFloat(prev.costoPaquete) || 0) * (1 + (parseFloat(prev.margen) || 0) / 100)).toFixed(2) }))}>Sugerir</button>
-                          </div>
-                        </div>
-                        <div className="campo">
-                          <label>Código de barras del {form.tipoPaquete.toLowerCase()}</label>
-                          <div className="campo-con-boton">
-                            <input className="input" type="text" inputMode="numeric" name="codigoCaja" placeholder="Opcional"
-                              value={form.codigoCaja} onChange={handleChange} onKeyDown={bloquearEnter} />
-                            <button type="button" className="btn btn--activo btn--icono" onClick={() => setEscaner("caja")} aria-label="Escanear código del paquete">
-                              <MdQrCodeScanner size={22} />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
+                {paso === 3 && <PasoPresentaciones cfg={cfg} form={form} setForm={setForm} editando={Boolean(editandoId)} />}
+                {paso === 4 && <PasoCompra form={form} setForm={setForm} editando={Boolean(editandoId)} />}
+                {paso === 5 && <PasoPrecios form={form} setForm={setForm} editando={Boolean(editandoId)} onEscanear={(i) => setEscaner(`nivel:${i}`)} />}
               </div>
 
               <div className="modal-actions">
                 <button type="button" className="btn btn--fantasma" onClick={paso === 1 ? cerrarModal : () => setPaso(paso - 1)} disabled={guardando}>
                   {paso === 1 ? "Cancelar" : <><FiChevronLeft /> Atrás</>}
                 </button>
-                {paso < 4 ? (
+                {paso < PASOS.length ? (
                   <button type="button" className="btn btn--primario" onClick={siguiente}>Siguiente <FiChevronRight /></button>
                 ) : (
                   <button type="submit" className="btn btn--primario" disabled={guardando}>

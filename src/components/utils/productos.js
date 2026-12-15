@@ -7,38 +7,38 @@ export const TIPOS = {
   licor: {
     etiqueta: "Licor / Vino", Icono: LuWine, ejemplo: "whisky, ron, singani, vino",
     medida: "volumen", unidad: "ml", envases: ["Botella", "Botellín", "Garrafa", "Tetra Pak", "Lata", "Otro"], envase: "Botella",
-    paquetes: ["Caja", "Pack"], paquete: "Caja", comunes: [6, 12], categoria: "",
+    niveles: ["Unidad", "Pack", "Caja"], nivelesDefecto: ["Unidad", "Caja"], comunes: [6, 12], categoria: "",
     tamanos: false, ejemploNombre: "Ej. Abuelo Añejo"
   },
   cerveza: {
     etiqueta: "Cerveza", Icono: LuBeer, ejemplo: "Paceña, Huari, Corona",
     medida: "volumen", unidad: "ml", envases: ["Botella", "Lata", "Botellín", "Barril", "Otro"], envase: "Botella",
-    paquetes: ["Caja", "Cartón", "Bandeja", "Pack"], paquete: "Caja", comunes: [12, 6, 24], categoria: "",
+    niveles: ["Unidad", "Pack", "Bandeja", "Cartón", "Caja", "Cajón"], nivelesDefecto: ["Unidad", "Caja"], comunes: [12, 6, 24], categoria: "",
     tamanos: true, ejemploNombre: "Ej. Paceña"
   },
   sinalcohol: {
     etiqueta: "Sin alcohol", Icono: LuCupSoda, ejemplo: "Coca, Fanta, agua, jugo",
     medida: "volumen", unidad: "ml", envases: ["Botella", "Lata", "Botellín", "Garrafón", "Tetra Pak", "Bolsa", "Otro"], envase: "Botella",
-    paquetes: ["Caja", "Pack", "Bandeja", "Paquete"], paquete: "Pack", comunes: [6, 12, 24], categoria: "",
+    niveles: ["Unidad", "Pack", "Bandeja", "Caja"], nivelesDefecto: ["Unidad", "Pack"], comunes: [6, 12, 24], categoria: "",
     tamanos: true, ejemploNombre: "Ej. Fanta"
   },
   cigarro: {
     etiqueta: "Cigarros", Icono: LuCigarette, ejemplo: "cajetillas y cartones",
-    medida: "ninguna", unidad: "", envases: [], envase: "", unidadPlural: "cajetillas",
-    paquetes: ["Cartón", "Caja"], paquete: "Cartón", comunes: [10, 20], categoria: "",
+    medida: "ninguna", unidad: "", envases: [], envase: "",
+    niveles: ["Unidad", "Cajetilla", "Cartón", "Caja"], nivelesDefecto: ["Cajetilla", "Cartón"], comunes: [20, 10], categoria: "",
     tamanos: false, categoriaAuto: "Cigarros", ejemploNombre: "Ej. Marlboro",
-    ayudaPaquete: "La unidad es la cajetilla; un cartón trae 10. Para vender cigarros sueltos, crea otro producto «cigarro suelto»."
+    ayudaNiveles: "«Unidad» es el cigarro suelto. Marca solo lo que vendas o compres."
   },
   snack: {
     etiqueta: "Snacks / Dulces", Icono: LuCandy, ejemplo: "papas, chicles, galletas",
     medida: "opcional", unidad: "g", envases: ["Bolsa", "Paquete", "Caja", "Lata", "Otro"], envase: "",
-    paquetes: ["Caja", "Paquete", "Bolsa"], paquete: "Caja", comunes: [6, 12, 24], categoria: "",
+    niveles: ["Unidad", "Paquete", "Caja"], nivelesDefecto: ["Unidad", "Caja"], comunes: [6, 12, 24], categoria: "",
     tamanos: false, ejemploNombre: "Ej. Papas Lays"
   },
   otro: {
     etiqueta: "Otro / Propio", Icono: LuSparkles, ejemplo: "trago preparado, combo, hielo",
     medida: "ninguna", unidad: "", envases: [], envase: "",
-    paquetes: ["Caja", "Pack", "Paquete"], paquete: "Caja", comunes: [1, 6, 12], categoria: "Otros",
+    niveles: ["Unidad", "Pack", "Caja"], nivelesDefecto: ["Unidad"], comunes: [6, 12], categoria: "Otros",
     tamanos: false, ejemploNombre: "Ej. Trago de la casa", sinStockPorDefecto: true
   }
 };
@@ -91,7 +91,7 @@ const enMl = (p) => {
 export const coincideBusqueda = (p, texto) => {
   const tokens = sinAcentos(texto).split(/\s+/).filter(Boolean);
   if (!tokens.length) return true;
-  const paja = sinAcentos([p.nombre, p.marca, p.categoria, p.tamano, p.presentacion, p.envase, p.codigoBarras, p.codigoCaja].filter(Boolean).join(" "));
+  const paja = sinAcentos([p.nombre, p.marca, p.categoria, p.tamano, p.presentacion, p.envase, ...presentacionesDe(p).map(x => x.codigo)].filter(Boolean).join(" "));
   const compacta = paja.replace(/\s/g, "");
   return tokens.every(t => paja.includes(t) || compacta.includes(t));
 };
@@ -121,3 +121,83 @@ export const generarCodigoInterno = (existentes = []) => {
   } while (existentes.includes(codigo));
   return codigo;
 };
+
+
+// ============================================================
+// PRESENTACIONES: Unidad → Pack/Cajetilla → Cartón → Caja → Cajón…
+// El stock siempre se guarda en la unidad más chica que el producto maneja (la «base»).
+// ============================================================
+export const NIVELES_ORDEN = ["Unidad", "Pack", "Cajetilla", "Bandeja", "Paquete", "Cartón", "Caja", "Cajón"];
+export const ordenNivel = (n) => { const i = NIVELES_ORDEN.indexOf(n); return i === -1 ? 99 : i; };
+
+// Cuántos trae normalmente un nivel respecto al anterior (solo sugerencias)
+const TRAE = {
+  "Unidad>Pack": 6, "Unidad>Cajetilla": 20, "Unidad>Bandeja": 12, "Unidad>Paquete": 12, "Unidad>Cartón": 12, "Unidad>Caja": 12, "Unidad>Cajón": 24,
+  "Pack>Caja": 4, "Pack>Cartón": 4, "Cajetilla>Cartón": 10, "Cajetilla>Caja": 50, "Bandeja>Caja": 2, "Cartón>Caja": 6, "Caja>Cajón": 4, "Cartón>Cajón": 4
+};
+const traeDefecto = (nombre, antes, comunes = []) => TRAE[`${antes}>${nombre}`] ?? (antes === "Unidad" && comunes[0] ? comunes[0] : 6);
+
+const nivelVacio = (nombre, antes, comunes) => ({
+  nombre, antes: antes || "", trae: antes ? String(traeDefecto(nombre, antes, comunes)) : "",
+  cant: "", costo: "", precio: "", precioEditado: false, codigo: ""
+});
+
+// Ordena de menor a mayor los niveles marcados y conserva lo ya escrito
+export const armarNiveles = (nombres, actuales = [], comunes = []) => {
+  const ordenados = [...new Set(nombres)].sort((a, b) => ordenNivel(a) - ordenNivel(b));
+  return ordenados.map((nombre, i) => {
+    const antes = i === 0 ? "" : ordenados[i - 1];
+    const previo = actuales.find(n => n.nombre === nombre);
+    if (!previo) return nivelVacio(nombre, antes, comunes);
+    return previo.antes === antes ? previo : { ...previo, antes, trae: antes ? String(traeDefecto(nombre, antes, comunes)) : "" };
+  });
+};
+
+// Cuántas unidades base vale cada nivel: [1, 20, 200]
+export const factoresDe = (niveles) => {
+  const f = [];
+  niveles.forEach((n, i) => f.push(i === 0 ? 1 : f[i - 1] * Math.max(1, parseInt(n.trae) || 1)));
+  return f;
+};
+
+// Presentaciones de un producto guardado (los productos antiguos solo tenían unidad y caja)
+export const presentacionesDe = (p) => {
+  if (Array.isArray(p.presentaciones) && p.presentaciones.length) return p.presentaciones;
+  const base = { nombre: "Unidad", factor: 1, trae: 0, costo: Number(p.costoUnitario) || 0, precio: Number(p.precioVenta) || 0, codigo: p.codigoBarras || "" };
+  const upp = Number(p.unidadesPaquete) || 1;
+  if (upp > 1) return [base, { nombre: p.tipoPaquete || "Caja", factor: upp, trae: upp, costo: Number(p.costoPaquete) || 0, precio: Number(p.precioCaja) || 0, codigo: p.codigoCaja || "" }];
+  return [base];
+};
+
+// Reparte un stock en niveles, de mayor a menor: 53 unidades → 0 cartones, 2 cajetillas, 13 unidades
+export const descomponerStock = (stock, factores) => {
+  let resto = Math.max(0, Math.round(Number(stock) || 0));
+  const cants = factores.map(() => 0);
+  for (let i = factores.length - 1; i >= 0; i--) { cants[i] = Math.floor(resto / factores[i]); resto -= cants[i] * factores[i]; }
+  return cants;
+};
+
+// Costo por unidad base y precios sugeridos a partir de lo escrito en el formulario.
+// - Creando: el costo es el promedio de lo que pagaste (cantidad × costo de cada nivel).
+// - Editando: se toma el costo del nivel más grande, sin mover por cambiar el stock.
+export const recalcularNiveles = (f, editando = false) => {
+  const fs = factoresDe(f.niveles);
+  let gasto = 0, unidades = 0, mejor = 0, mejorF = 0;
+  f.niveles.forEach((n, i) => {
+    const c = parseFloat(n.costo) || 0, q = parseFloat(n.cant) || 0;
+    if (c > 0) {
+      if (fs[i] >= mejorF) { mejorF = fs[i]; mejor = c / fs[i]; }
+      if (q > 0) { gasto += q * c; unidades += q * fs[i]; }
+    }
+  });
+  const costoBase = !editando && unidades > 0 ? gasto / unidades : mejor;
+  const margen = parseFloat(f.margen) || 0;
+  const niveles = f.niveles.map((n, i) => {
+    if (n.precioEditado) return n;
+    const c = (parseFloat(n.costo) || 0) > 0 ? parseFloat(n.costo) : costoBase * fs[i];
+    return { ...n, precio: c > 0 ? Math.ceil(c * (1 + margen / 100)).toFixed(2) : "" };
+  });
+  return { ...f, niveles, costoUnitario: costoBase.toFixed(2) };
+};
+
+export const nombreUnidades = (nivel) => (nivel === "Unidad" ? "unidades" : plural(nivel).toLowerCase());

@@ -6,7 +6,7 @@ import { FiSearch, FiShoppingCart, FiTrash2, FiPlus, FiMinus, FiCheckCircle, FiI
 import { BsQrCode, BsCashStack } from "react-icons/bs";
 import { MdQrCodeScanner } from "react-icons/md";
 import EscanerCodigo from "../../utils/EscanerCodigo";
-import { agruparProductos, coincideBusqueda, etiquetaVariante, llevaStock } from "../../utils/productos";
+import { agruparProductos, coincideBusqueda, etiquetaVariante, llevaStock, presentacionesDe } from "../../utils/productos";
 import "./PuntoVenta.css";
 
 const PuntoVenta = () => {
@@ -71,13 +71,21 @@ const PuntoVenta = () => {
   const unidadesEnCarrito = (idProducto, lineas = carrito) =>
     lineas.filter(l => l.id === idProducto).reduce((acc, l) => acc + l.cantidad * l.factor, 0);
 
-  const agregar = (producto, tipo = "unidad") => {
-    const esCaja = tipo === "caja";
-    const factor = esCaja ? Number(producto.unidadesPaquete) || 1 : 1;
-    const precio = esCaja ? Number(producto.precioCaja) : Number(producto.precioVenta);
+  // Se puede vender por cualquier presentación con precio (unidad, cajetilla, cartón, caja…).
+  // Sin indicar cuál, se usa la más chica que tenga precio.
+  const nivelDe = (producto, nombre) => {
+    const pres = presentacionesDe(producto);
+    return (nombre && pres.find(x => x.nombre === nombre)) || pres.find(x => Number(x.precio) > 0) || pres[0];
+  };
 
-    if (esCaja && !(precio > 0)) {
-      toast.error("Este producto no tiene precio por caja.", { id: "sin-precio-caja" });
+  const agregar = (producto, nombreNivel) => {
+    const nivel = nivelDe(producto, nombreNivel);
+    const factor = Number(nivel.factor) || 1;
+    const precio = Number(nivel.precio);
+    const tipo = nivel.nombre;
+
+    if (!(precio > 0)) {
+      toast.error(`Este producto no tiene precio por ${tipo.toLowerCase()}.`, { id: "sin-precio-nivel" });
       return false;
     }
     if (llevaStock(producto) && unidadesEnCarrito(producto.id) + factor > Number(producto.stockUnidades)) {
@@ -130,9 +138,11 @@ const PuntoVenta = () => {
   // ================= ESCANEO =================
   // Devuelve true si el código corresponde a un producto (unidad o caja)
   const procesarCodigo = (codigo) => {
-    const porUnidad = productos.find(p => p.codigoBarras && p.codigoBarras === codigo);
-    const porCaja = porUnidad ? null : productos.find(p => p.codigoCaja && p.codigoCaja === codigo);
-    const producto = porUnidad || porCaja;
+    let producto = null, nivel = null;
+    for (const p of productos) {
+      const x = presentacionesDe(p).find(n => n.codigo && n.codigo === codigo);
+      if (x) { producto = p; nivel = x; break; }
+    }
     const estado = noRegRef.current;
     if (estado.abierto) return false; // hay una pregunta abierta: se ignoran más lecturas
     if (!producto) {
@@ -145,8 +155,8 @@ const PuntoVenta = () => {
       return false;
     }
     estado.ultimo = "";
-    const ok = agregar(producto, porCaja ? "caja" : "unidad");
-    setUltimoEscaneado(ok ? `✅ ${producto.nombre}${porCaja ? " (caja)" : ""}` : `⚠️ ${producto.nombre}: sin stock`);
+    const ok = agregar(producto, nivel.nombre);
+    setUltimoEscaneado(ok ? `✅ ${producto.nombre}${nivel.factor > 1 ? ` (${nivel.nombre.toLowerCase()})` : ""}` : `⚠️ ${producto.nombre}: sin stock`);
     return ok;
   };
 
@@ -162,7 +172,7 @@ const PuntoVenta = () => {
     if (e.key !== "Enter") return;
     const codigo = busqueda.trim();
     if (!codigo) return;
-    const existe = productos.some(p => p.codigoBarras === codigo || p.codigoCaja === codigo);
+    const existe = productos.some(p => presentacionesDe(p).some(x => x.codigo === codigo));
     if (existe) {
       procesarCodigo(codigo);
       setBusqueda("");
@@ -250,9 +260,18 @@ const PuntoVenta = () => {
     coincideBusqueda(p, busqueda) && (categoriaActiva === "Todas" || p.categoria === categoriaActiva));
   const grupos = agruparProductos(productosFiltrados);
 
+  // Botones de las presentaciones mayores (cajetilla, cartón, caja…) que tengan precio
+  const botonesNivel = (p) => {
+    const base = nivelDe(p);
+    return presentacionesDe(p).filter(x => x.nombre !== base.nombre && Number(x.precio) > 0).map(x => (
+      <button key={x.nombre} className="btn btn--amarillo btn--chico" onClick={(e) => { e.stopPropagation(); agregar(p, x.nombre); }}>{x.nombre}</button>
+    ));
+  };
+
   const tarjetaProducto = (p) => {
     const lleva = llevaStock(p);
     const sinStock = lleva && Number(p.stockUnidades) <= 0;
+    const base = nivelDe(p);
     return (
       <div key={p.id} className={`product-card ${sinStock ? "out-of-stock" : ""}`} onClick={() => agregar(p)}>
         <div className="card-img-container">
@@ -263,12 +282,8 @@ const PuntoVenta = () => {
           <h4>{p.nombre}</h4>
           <p className="card-detail">{[p.tamano, p.presentacion].filter(Boolean).join(" · ")}</p>
           <div className="card-fila-precio">
-            <span className="card-price">Bs {Number(p.precioVenta).toFixed(2)}</span>
-            {Number(p.precioCaja) > 0 && (
-              <button className="btn btn--amarillo btn--chico" onClick={(e) => { e.stopPropagation(); agregar(p, "caja"); }}>
-                {p.tipoPaquete || "Caja"}
-              </button>
-            )}
+            <span className="card-price">{base.nombre !== "Unidad" && `${base.nombre} `}Bs {Number(base.precio).toFixed(2)}</span>
+            {botonesNivel(p)}
           </div>
         </div>
       </div>
@@ -341,10 +356,8 @@ const PuntoVenta = () => {
                           <b>{etiquetaVariante(p)}</b>
                           <small className={lleva && Number(p.stockUnidades) <= Number(p.stockMinimo ?? 5) ? "bajo" : ""}>{lleva ? `${p.stockUnidades} disponibles` : "Sin límite"}</small>
                         </div>
-                        <span className="var-precio">Bs {Number(p.precioVenta).toFixed(2)}</span>
-                        {Number(p.precioCaja) > 0 && (
-                          <button className="btn btn--amarillo btn--chico" onClick={(e) => { e.stopPropagation(); agregar(p, "caja"); }}>{p.tipoPaquete || "Caja"}</button>
-                        )}
+                        <span className="var-precio">Bs {Number(nivelDe(p).precio).toFixed(2)}</span>
+                        {botonesNivel(p)}
                       </div>
                     );
                   })}
@@ -385,7 +398,7 @@ const PuntoVenta = () => {
             carrito.map(l => (
               <div key={l.key} className="cart-item">
                 <div className="item-details">
-                  <h5>{l.nombre}{l.presentacion && <span className="var-tag">{l.presentacion}</span>}{l.tipo === "caja" && <span className="tag-caja">PAQUETE ×{l.factor}</span>}</h5>
+                  <h5>{l.nombre}{l.presentacion && <span className="var-tag">{l.presentacion}</span>}{l.factor > 1 && <span className="tag-caja">{l.tipo.toUpperCase()} ×{l.factor}</span>}</h5>
                   <p>Bs {l.precio.toFixed(2)} x {l.cantidad}</p>
                 </div>
                 <div className="item-controls">
