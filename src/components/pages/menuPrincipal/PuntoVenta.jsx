@@ -288,32 +288,28 @@ const PuntoVenta = () => {
     coincideBusqueda(p, busqueda) && (categoriaActiva === "Todas" || p.categoria === categoriaActiva));
   const grupos = agruparProductos(productosFiltrados);
 
-  // Botones de las presentaciones mayores (cajetilla, cartón, caja…) que tengan precio
-  const botonesNivel = (p) => {
-    const base = nivelDe(p);
-    return presentacionesDe(p).filter(x => x.nombre !== base.nombre && Number(x.precio) > 0).map(x => (
-      <button key={x.nombre} className="btn btn--amarillo btn--chico" onClick={(e) => { e.stopPropagation(); agregar(p, x.nombre); }}>{x.nombre}</button>
-    ));
-  };
-
-  const tarjetaProducto = (p) => {
+  // Tarjeta del catálogo: nombre, foto con stock y un botón por presentación con su precio
+  const tarjetaProducto = (p, etiqueta) => {
     const lleva = llevaStock(p);
-    const sinStock = lleva && Number(p.stockUnidades) <= 0;
-    const base = nivelDe(p);
+    const quedan = Number(p.stockUnidades) - unidadesEnCarrito(p.id);
+    const est = !lleva ? "libre" : Number(p.stockUnidades) <= 0 ? "agotado" : Number(p.stockUnidades) <= Number(p.stockMinimo ?? 5) ? "bajo" : "ok";
+    const precios = presentacionesDe(p).filter(x => Number(x.precio) > 0);
+    const nombre = etiqueta || [p.marca, p.nombre].filter(Boolean).join(" ");
     return (
-      <div key={p.id} className={`product-card ${sinStock ? "out-of-stock" : ""}`} onClick={() => agregar(p)}>
-        <div className="card-img-container">
-          {p.fotoUrl ? <img src={p.fotoUrl} alt={p.nombre} className="product-image" /> : <div className="no-image-placeholder"><FiImage size={28} /></div>}
-          {p.fotoUrl && <button type="button" className="btn-lupa" aria-label="Ver foto grande" onClick={(e) => { e.stopPropagation(); setFotoGrande({ foto: p.fotoUrl, nombre: [p.marca, p.nombre].filter(Boolean).join(" "), detalle: [p.tamano, p.presentacion].filter(Boolean).join(" · ") }); }}><FiMaximize2 /></button>}
-          {lleva && <span className="stock-indicator">Stock: {p.stockUnidades}</span>}
+      <div key={p.id} className={`vc-card ${est === "agotado" ? "vc-agotado" : ""}`}>
+        <b className="vc-nombre" title={nombre}>{nombre}</b>
+        <div className="vc-foto">
+          {p.fotoUrl ? <img src={p.fotoUrl} alt="" /> : <FiImage />}
+          {lleva && <span className={`vc-stock vc-stock--${est}`}>{est === "agotado" ? "Agotado" : `Stock ${p.stockUnidades}`}</span>}
+          {p.fotoUrl && <button type="button" className="vc-lupa" aria-label="Ver foto grande" onClick={() => setFotoGrande({ foto: p.fotoUrl, nombre, detalle: [p.tamano, p.presentacion].filter(Boolean).join(" · ") })}><FiMaximize2 /></button>}
         </div>
-        <div className="card-info">
-          <h4>{p.nombre}</h4>
-          <p className="card-detail">{[p.tamano, p.presentacion].filter(Boolean).join(" · ")}</p>
-          <div className="card-fila-precio">
-            <span className="card-price">{base.nombre !== "Unidad" && `${base.nombre} `}Bs {Number(base.precio).toFixed(2)}</span>
-            {botonesNivel(p)}
-          </div>
+        <div className="vc-precios">
+          {precios.length === 0 && <small className="vc-sin">Sin precio</small>}
+          {precios.map(x => (
+            <button key={x.nombre} type="button" className="vc-precio" disabled={lleva && quedan < (Number(x.factor) || 1)} onClick={() => agregar(p, x.nombre)}>
+              <span>{x.nombre}</span><b>Bs {Number(x.precio).toFixed(2)}</b>
+            </button>
+          ))}
         </div>
       </div>
     );
@@ -363,36 +359,7 @@ const PuntoVenta = () => {
           ) : productosFiltrados.length === 0 ? (
             <p className="loading-text">{productos.length === 0 ? "Aún no hay productos registrados." : "No se encontraron productos."}</p>
           ) : (
-            grupos.map(g => g.items.length === 1 ? tarjetaProducto(g.items[0]) : (
-              <div key={g.clave} className="grupo-card">
-                <div className="grupo-cab">
-                  <div className="grupo-foto" onClick={() => { const f = g.items.find(p => p.fotoUrl); if (f) setFotoGrande({ foto: f.fotoUrl, nombre: `${g.marca ? `${g.marca} ` : ""}${g.nombre}`, detalle: "" }); }}>
-                    {g.items.find(p => p.fotoUrl) ? <img src={g.items.find(p => p.fotoUrl).fotoUrl} alt={g.nombre} /> : <FiImage />}
-                  </div>
-                  <div className="grupo-titulo">
-                    <h4>{g.marca ? `${g.marca} ` : ""}{g.nombre}</h4>
-                    <span>{g.items.length} tamaños</span>
-                  </div>
-                </div>
-                <div className="grupo-vars">
-                  {g.items.map(p => {
-                    const lleva = llevaStock(p);
-                    const sinStock = lleva && Number(p.stockUnidades) <= 0;
-                    return (
-                      <div key={p.id} className={`var-fila ${sinStock ? "out-of-stock" : ""}`} onClick={() => agregar(p)} role="button" tabIndex={0}
-                        onKeyDown={(e) => { if (e.key === "Enter") agregar(p); }}>
-                        <div className="var-info">
-                          <b>{etiquetaVariante(p)}</b>
-                          <small className={lleva && Number(p.stockUnidades) <= Number(p.stockMinimo ?? 5) ? "bajo" : ""}>{lleva ? `${p.stockUnidades} disponibles` : "Sin límite"}</small>
-                        </div>
-                        <span className="var-precio">Bs {Number(nivelDe(p).precio).toFixed(2)}</span>
-                        {botonesNivel(p)}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))
+            grupos.flatMap(g => g.items.map(p => tarjetaProducto(p, g.items.length > 1 ? `${g.marca ? `${g.marca} ` : ""}${g.nombre} ${etiquetaVariante(p)}` : null)))
           )}
         </div>
       </div>
