@@ -1,0 +1,53 @@
+.gf-hoja { position: relative; text-align: center; gap: 12px; }
+.gf-omitir { position: absolute; top: 14px; right: 16px; background: none; border: 0; color: var(--text-dim); font: inherit; font-weight: 600; font-size: .85rem; cursor: pointer; padding: 6px; }
+.gf-omitir:hover { color: var(--text-main); }
+.gf-paso { display: flex; flex-direction: column; align-items: center; gap: 6px; animation: gf-entra .35s ease both; }
+.gf-paso h3 { margin: 10px 0 0; font-size: 1.1rem; color: var(--text-main); }
+.gf-paso p { margin: 0; font-size: .88rem; color: var(--text-dim); max-width: 280px; }
+@keyframes gf-entra { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+
+.gf-escena { position: relative; width: 100%; height: 190px; display: flex; align-items: center; justify-content: center; }
+
+/* 1. Girar el celular a vertical */
+.gf-giro { animation: gf-gira 3.6s ease-in-out infinite; }
+.gf-celular { width: 72px; height: 124px; border: 3px solid var(--text-main); border-radius: 14px; position: relative; background: rgba(255,255,255,0.05); }
+.gf-celular i { position: absolute; top: 6px; left: 50%; width: 22px; height: 4px; margin-left: -11px; border-radius: 4px; background: var(--text-dim); }
+.gf-flecha { position: absolute; right: calc(50% - 86px); top: 22px; font-size: 1.6rem; color: var(--rosa); animation: gf-flecha 3.6s ease-in-out infinite; }
+@keyframes gf-gira { 0%, 15% { transform: rotate(-90deg); } 45%, 85% { transform: rotate(0); } 100% { transform: rotate(-90deg); } }
+@keyframes gf-flecha { 0%, 10% { opacity: 1; } 35%, 90% { opacity: 0; } 100% { opacity: 1; } }
+
+/* Marco vertical tipo visor con botella */
+.gf-marco { position: relative; width: 108px; height: 176px; border: 3px solid var(--text-main); border-radius: 14px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.gf-botella { height: 112px; width: auto; fill: #c9822f; filter: drop-shadow(0 4px 6px rgba(0,0,0,.35)); }
+.gf-etiqueta { fill: #f3e6c8; }
+.gf-fondo-verde { background: #00b140; }
+.gf-fondo-ciclo { animation: gf-ciclo 7.5s steps(1) infinite; }
+@keyframes gf-ciclo { 0% { background: #00b140; } 33% { background: #1e50d2; } 66% { background: #f4f4f4; } 100% { background: #00b140; } }
+
+/* 2. Muestras de color sincronizadas */
+.gf-muestras { position: absolute; right: calc(50% - 112px); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 10px; }
+.gf-muestras span { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; opacity: .45; animation: gf-activa 7.5s steps(1) infinite; }
+.gf-muestras .verde { background: #00b140; animation-delay: 0s; }
+.gf-muestras .azul { background: #1e50d2; animation-delay: -5s; }
+.gf-muestras .blanco { background: #f4f4f4; animation-delay: -2.5s; }
+@keyframes gf-activa { 0% { opacity: 1; border-color: #fff; transform: scale(1.25); } 33% { opacity: .45; border-color: transparent; transform: none; } 100% { opacity: .45; border-color: transparent; transform: none; } }
+
+/* 3. Encuadre y luz */
+.gf-marco .esq { position: absolute; width: 18px; height: 18px; border: 0 solid #fff; animation: gf-pulso 1.6s ease-in-out infinite; }
+.gf-marco .esq.a { top: 8px; left: 8px; border-top-width: 3px; border-left-width: 3px; }
+.gf-marco .esq.b { top: 8px; right: 8px; border-top-width: 3px; border-right-width: 3px; }
+.gf-marco .esq.c { bottom: 8px; left: 8px; border-bottom-width: 3px; border-left-width: 3px; }
+.gf-marco .esq.d { bottom: 8px; right: 8px; border-bottom-width: 3px; border-right-width: 3px; }
+.gf-sol { position: absolute; right: calc(50% - 100px); top: 14px; font-size: 1.9rem; color: var(--amarillo); animation: gf-sol 2.4s ease-in-out infinite; }
+@keyframes gf-pulso { 0%, 100% { transform: scale(1); opacity: .9; } 50% { transform: scale(.82); opacity: 1; } }
+@keyframes gf-sol { 0%, 100% { transform: scale(1) rotate(0); opacity: .8; } 50% { transform: scale(1.2) rotate(25deg); opacity: 1; } }
+
+.gf-puntos { display: flex; justify-content: center; gap: 8px; }
+.gf-puntos button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; background: rgba(255,255,255,0.25); cursor: pointer; transition: width .2s, background .2s; }
+.gf-puntos button.activo { width: 22px; background: var(--rosa); }
+.gf-nomas { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: .8rem; color: var(--text-dim); cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gf-giro, .gf-flecha, .gf-fondo-ciclo, .gf-muestras span, .gf-marco .esq, .gf-sol { animation: none; }
+  .gf-giro { transform: rotate(0); }
+}

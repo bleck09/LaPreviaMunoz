@@ -423,14 +423,7 @@
 .unidades-otro { width: 88px !important; padding: 8px 10px; border-radius: 999px; text-align: center; }
 .inventario-header .inv-acciones { align-items: center; }
 
-.foto-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-.fondos-rec { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; }
-.fondo-op { display: grid; grid-template-columns: 34px 1fr; column-gap: 10px; align-items: center; padding: 8px; border-radius: 12px; background: var(--panel); border: 1px solid var(--borde); }
-.fondo-op i { grid-row: span 2; width: 34px; height: 34px; border-radius: 8px; }
-.fondo-op b { font-size: 0.9rem; }
-.fondo-op small { color: var(--text-dim); font-size: 0.72rem; line-height: 1.2; }
-.fondo-op.mejor { border-color: var(--verde); box-shadow: 0 0 12px rgba(57,255,136,0.25); }
-.consejos-foto { margin: 0 0 16px; padding-left: 20px; color: var(--text-dim); font-size: 0.88rem; line-height: 1.55; }
+.foto-botones { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 10px; }
 
 /* ============ Elegir tipo de producto ============ */
 .tipos-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 14px 0; }
@@ -490,3 +483,12 @@ button.tipo-actual { cursor: pointer; }
 .tipo-sincodigo.activo .switch { background: var(--rosa); }
 .tipo-sincodigo.activo .switch::after { transform: translateX(18px); }
 .tipo-actual--codigo svg { color: var(--rosa); }
+
+/* Vista previa vertical: las fotos de producto son de pie y se ven completas */
+.foto-label-box { height: auto; aspect-ratio: 3 / 4; width: min(100%, 300px); max-height: 58vh; margin: 0 auto; }
+.foto-preview { object-fit: contain; }
+.segmento { display: flex; width: min(100%, 300px); margin: 10px auto 0; padding: 3px; background: rgba(255,255,255,0.06); border-radius: 999px; }
+.segmento button { flex: 1; padding: 7px 10px; border: 0; border-radius: 999px; background: none; color: var(--text-dim); font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; }
+.segmento button.activo { background: var(--rosa); color: #000; }
+.foto-opciones { width: min(100%, 300px); margin-left: auto; margin-right: auto; }
+@media (max-width: 768px) { .foto-label-box { height: auto; } }

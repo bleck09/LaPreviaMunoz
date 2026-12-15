@@ -2,13 +2,14 @@ import React, { useState, useEffect, useRef } from "react";
 import { db } from "../../../firebase";
 import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, Timestamp, increment } from "firebase/firestore";
 import toast from "react-hot-toast";
-import { FiCamera, FiPlus, FiEdit2, FiTrash2, FiSearch, FiImage, FiUploadCloud, FiCheck, FiChevronLeft, FiChevronRight, FiX, FiTag, FiPackage, FiCopy } from "react-icons/fi";
+import { FiCamera, FiPlus, FiEdit2, FiTrash2, FiSearch, FiImage, FiUploadCloud, FiCheck, FiChevronLeft, FiChevronRight, FiX, FiTag, FiPackage, FiCopy, FiHelpCircle } from "react-icons/fi";
 import { MdQrCodeScanner } from "react-icons/md";
 import { LuScanBarcode } from "react-icons/lu";
 import EscanerCodigo from "../../utils/EscanerCodigo";
 import { comprimirImagen, quitarFondo } from "../../utils/imagenes";
 import { useCategorias } from "../../utils/useCategorias";
 import { SelectorCategoria, GestorCategorias } from "../../utils/Categorias";
+import GuiaFoto from "../../utils/GuiaFoto";
 import { TIPOS, TAMANOS, inferirTipo, claveFamilia, etiquetaVariante, coincideBusqueda, agruparProductos, llevaStock, generarCodigoInterno } from "../../utils/productos";
 import "./Inventario.css";
 
@@ -75,7 +76,13 @@ const Inventario = () => {
   const cuerpoPaso = useRef(null);
   const inputCamara = useRef(null);
   const inputGaleria = useRef(null);
-  const [consejoFoto, setConsejoFoto] = useState(false); // guía de fondo antes de tomar la foto
+  const [consejoFoto, setConsejoFoto] = useState(false); // guía animada antes de tomar la foto
+  const [fotoOriginal, setFotoOriginal] = useState(null); // foto tal como salió de la cámara
+  const [verOriginal, setVerOriginal] = useState(false);
+  const tomarFoto = () => {
+    if (localStorage.getItem("lpm_guia_foto") === "1") inputCamara.current?.click();
+    else setConsejoFoto(true);
+  };
   const [escaner, setEscaner] = useState(null); // null | "nuevo" | "buscar" | "unidad" | "caja"
   const [form, setForm] = useState(FORM_VACIO);
 
@@ -136,7 +143,10 @@ const Inventario = () => {
     const file = e.target.files[0];
     if (file) {
       setFotoArchivo(file);
-      setFotoPreview(URL.createObjectURL(file));
+      const url = URL.createObjectURL(file);
+      setFotoOriginal(url);
+      setVerOriginal(false);
+      setFotoPreview(url);
     }
     e.target.value = ""; // permite volver a elegir la misma foto
   };
@@ -539,25 +549,11 @@ const Inventario = () => {
         />}
 
       {consejoFoto && (
-        <div className="cat-fondo" onClick={() => setConsejoFoto(false)}>
-          <div className="cat-hoja" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Consejos para la foto">
-            <h3 className="nr-titulo">📸 Foto para quitar el fondo</h3>
-            <p className="texto-tenue">Pon el producto sobre una cartulina o tela <strong>de un solo color</strong>. Así el fondo se borra solo y la foto queda limpia.</p>
-            <div className="fondos-rec">
-              <div className="fondo-op mejor"><i style={{ background: "#00b140" }} /><b>Verde</b><small>La mejor opción</small></div>
-              <div className="fondo-op"><i style={{ background: "#1e50d2" }} /><b>Azul</b><small>Muy buena</small></div>
-              <div className="fondo-op"><i style={{ background: "#ffffff", border: "1px solid #888" }} /><b>Blanco</b><small>Buena (sin sombras)</small></div>
-              <div className="fondo-op"><i style={{ background: "#d82020" }} /><b>Rojo</b><small>Solo si el producto no es rojo</small></div>
-            </div>
-            <ul className="consejos-foto">
-              <li>Elige un color <strong>distinto</strong> al del producto (botella verde → fondo blanco o azul).</li>
-              <li>Luz pareja, sin sombras fuertes ni reflejos de flash.</li>
-              <li>Producto centrado y entero, con un poco de fondo alrededor.</li>
-              <li>Cámara de frente y quieta. Después ajustas la <em>sensibilidad</em> si queda algo de fondo.</li>
-            </ul>
-            <button className="btn btn--primario btn--bloque btn--grande" onClick={() => { setConsejoFoto(false); inputCamara.current?.click(); }}><FiCamera /> Entendido, abrir cámara</button>
-          </div>
-        </div>
+        <GuiaFoto onDone={(noMas) => {
+          if (noMas) localStorage.setItem("lpm_guia_foto", "1");
+          setConsejoFoto(false);
+          inputCamara.current?.click();
+        }} />
       )}
 
       {verCategorias && (
@@ -642,7 +638,7 @@ const Inventario = () => {
                 <div className="foto-upload-section">
                   <label htmlFor="fotoInput" className="foto-label-box">
                     {fotoPreview ? (
-                      <img src={fotoPreview} alt="Preview" className="foto-preview" />
+                      <img src={verOriginal && fotoOriginal ? fotoOriginal : fotoPreview} alt="Vista previa" className="foto-preview" />
                     ) : (
                       <div className="foto-empty">
                         <FiUploadCloud size={40} />
@@ -653,9 +649,16 @@ const Inventario = () => {
                   <input id="fotoInput" ref={inputGaleria} type="file" accept="image/*" onChange={handleFileChange} style={{ display: "none" }} />
                   <input ref={inputCamara} type="file" accept="image/*" capture="environment" onChange={handleFileChange} style={{ display: "none" }} />
                   <div className="foto-botones">
-                    <button type="button" className="btn btn--primario" onClick={() => setConsejoFoto(true)}><FiCamera /> Tomar foto</button>
+                    <button type="button" className="btn btn--primario" onClick={tomarFoto}><FiCamera /> Tomar foto</button>
                     <button type="button" className="btn btn--fantasma" onClick={() => inputGaleria.current?.click()}><FiImage /> Galería</button>
+                    <button type="button" className="btn btn--fantasma btn--icono" onClick={() => setConsejoFoto(true)} aria-label="Cómo tomar la foto" title="Cómo tomar la foto"><FiHelpCircle /></button>
                   </div>
+                  {fotoArchivo && sinFondo && fotoOriginal && (
+                    <div className="segmento" role="group" aria-label="Ver foto">
+                      <button type="button" className={!verOriginal ? "activo" : ""} onClick={() => setVerOriginal(false)}>Sin fondo</button>
+                      <button type="button" className={verOriginal ? "activo" : ""} onClick={() => setVerOriginal(true)}>Original</button>
+                    </div>
+                  )}
                   {fotoArchivo && (
                     <div className="foto-opciones">
                       <label className="foto-check">
