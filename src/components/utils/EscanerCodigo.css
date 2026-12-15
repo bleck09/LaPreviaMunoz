@@ -56,3 +56,10 @@
 .escaner-listo { position: absolute; bottom: 4%; }
 
 .escaner-extra { position: absolute; bottom: 4%; background: rgba(0,0,0,0.6); }
+
+/* Cámara incrustada en la pantalla (no tapa nada): se oculta con la X */
+.escaner-overlay--linea { position: relative; inset: auto; z-index: 1; height: 150px; flex: 0 0 150px; border-radius: 14px; overflow: hidden; border: 1px solid var(--borde); }
+.escaner-overlay--linea .escaner-mira { width: 70%; height: 55%; min-height: 0; max-height: none; border-width: 2px; box-shadow: 0 0 0 100vmax rgba(0,0,0,0.35); }
+.escaner-overlay--linea .escaner-ayuda { bottom: 6px; font-size: 0.8rem; background: rgba(0,0,0,0.55); padding: 3px 10px; border-radius: 10px; max-width: 90%; text-align: center; }
+.escaner-overlay--linea .escaner-cerrar { top: 6px; right: 6px; width: 32px; height: 32px; }
+.escaner-overlay--linea .escaner-error { font-size: 0.85rem; padding: 10px; }

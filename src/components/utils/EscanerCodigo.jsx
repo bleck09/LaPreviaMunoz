@@ -9,7 +9,7 @@ const CAMARA = { video: { facingMode: { ideal: "environment" } }, audio: false }
 // Escáner de códigos de barras con la cámara. Usa el detector nativo del navegador y,
 // si no existe (iPhone, Firefox), la librería ZXing. Los lectores USB/Bluetooth no lo necesitan:
 // escriben el código como un teclado en cualquier campo de texto.
-const EscanerCodigo = ({ onDetect, onClose, continuo = false, mensaje = "", extra = null }) => {
+const EscanerCodigo = ({ onDetect, onClose, continuo = false, mensaje = "", extra = null, enLinea = false }) => {
   const videoRef = useRef(null);
   const alDetectar = useRef(onDetect);
   const [error, setError] = useState("");
@@ -85,9 +85,9 @@ const EscanerCodigo = ({ onDetect, onClose, continuo = false, mensaje = "", extr
   }, [continuo]);
 
   return (
-    <div className="escaner-overlay">
-      <button type="button" className="escaner-cerrar" onClick={onClose} aria-label="Cerrar">
-        <FiX size={26} />
+    <div className={`escaner-overlay ${enLinea ? "escaner-overlay--linea" : ""}`}>
+      <button type="button" className="escaner-cerrar" onClick={onClose} aria-label={enLinea ? "Ocultar cámara" : "Cerrar"}>
+        <FiX size={enLinea ? 18 : 26} />
       </button>
       {error ? (
         <p className="escaner-error">{error}</p>
@@ -99,7 +99,7 @@ const EscanerCodigo = ({ onDetect, onClose, continuo = false, mensaje = "", extr
           {extra && (
             <button type="button" className="btn btn--fantasma escaner-extra" onClick={extra.accion}>{extra.texto}</button>
           )}
-          {continuo && (
+          {continuo && !enLinea && (
             <button type="button" className="btn btn--primario btn--grande escaner-listo" onClick={onClose}>Listo</button>
           )}
         </>
@@ -113,6 +113,7 @@ EscanerCodigo.propTypes = {
   onClose: PropTypes.func.isRequired,
   continuo: PropTypes.bool,
   mensaje: PropTypes.string,
+  enLinea: PropTypes.bool,
   extra: PropTypes.shape({ texto: PropTypes.string, accion: PropTypes.func }),
 };
 

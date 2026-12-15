@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { auth, db } from "../../../firebase";
 import { collection, getDocs, getDoc, doc, writeBatch, increment, Timestamp } from "firebase/firestore";
 import toast from "react-hot-toast";
-import { FiSearch, FiShoppingCart, FiTrash2, FiPlus, FiMinus, FiCheckCircle, FiX, FiImage } from "react-icons/fi";
+import { FiSearch, FiShoppingCart, FiTrash2, FiPlus, FiMinus, FiCheckCircle, FiImage, FiCamera, FiCameraOff } from "react-icons/fi";
 import { BsQrCode, BsCashStack } from "react-icons/bs";
 import { MdQrCodeScanner } from "react-icons/md";
 import EscanerCodigo from "../../utils/EscanerCodigo";
@@ -24,9 +24,17 @@ const PuntoVenta = () => {
   const [procesando, setProcesando] = useState(false);
 
   // Escáner y panel de cobro (en celular el cobro es una pantalla aparte)
-  const [escaneando, setEscaneando] = useState(false);
+  // La cámara va incrustada arriba y se recuerda si la dejaste abierta u oculta
+  const [camara, setCamara] = useState(() => {
+    const guardado = localStorage.getItem("pos_camara");
+    return guardado === null ? window.innerWidth <= 900 : guardado === "1";
+  });
   const [ultimoEscaneado, setUltimoEscaneado] = useState("");
-  const [verCobro, setVerCobro] = useState(false);
+  const [verCatalogo, setVerCatalogo] = useState(false); // en celular el catálogo es una hoja aparte
+  const alternarCamara = () => {
+    setUltimoEscaneado("");
+    setCamara(v => { localStorage.setItem("pos_camara", v ? "0" : "1"); return !v; });
+  };
   const inputBusqueda = useRef(null);
 
   useEffect(() => {
@@ -146,23 +154,22 @@ const PuntoVenta = () => {
   const totalVenta = carrito.reduce((acc, l) => acc + l.precio * l.cantidad, 0);
   const cantidadItems = carrito.reduce((acc, l) => acc + l.cantidad, 0);
 
-  let cambio = 0;
-  let totalPagado = 0;
-  if (metodoPago === "Efectivo") {
-    totalPagado = parseFloat(montoEfectivo) || 0;
-    cambio = totalPagado - totalVenta;
-  } else if (metodoPago === "QR") {
-    totalPagado = totalVenta;
-  } else {
-    totalPagado = (parseFloat(montoEfectivo) || 0) + (parseFloat(montoQR) || 0);
-    cambio = totalPagado - totalVenta;
-  }
-  const pagoValido = totalPagado >= totalVenta && carrito.length > 0;
+  // Efectivo: todo en billetes. QR: se cobra exacto. Mixto: lo que se paga por QR se descuenta
+  // y el efectivo recibido solo debe cubrir el resto; el cambio sale únicamente del efectivo.
+  const num = (v) => parseFloat(v) || 0;
+  const qrMixto = Math.min(num(montoQR), totalVenta);
+  const efectivoDebido = metodoPago === "Efectivo" ? totalVenta : metodoPago === "Mixto" ? Math.max(0, totalVenta - qrMixto) : 0;
+  const efectivoRecibido = num(montoEfectivo);
+  const cambio = metodoPago === "QR" ? 0 : efectivoRecibido - efectivoDebido;
+  const pagoValido = carrito.length > 0 && (metodoPago === "QR" || (efectivoRecibido >= efectivoDebido && (metodoPago !== "Mixto" || num(montoQR) > 0)));
+  const usaEfectivo = metodoPago !== "QR";
+  const cambiarMetodo = (m) => { setMetodoPago(m); setMontoEfectivo(""); setMontoQR(""); };
+  const BILLETES = [10, 20, 50, 100, 200];
 
   // ================= CONFIRMAR VENTA =================
   const confirmarVenta = async () => {
     if (!pagoValido) {
-      toast.error("El monto ingresado no cubre el total de la venta.");
+      toast.error("El pago no cubre el total de la venta.");
       return;
     }
     setProcesando(true);
@@ -188,9 +195,9 @@ const PuntoVenta = () => {
         costoTotal,
         ganancia: totalVenta - costoTotal,
         metodoPago,
-        montoEfectivo: metodoPago === "QR" ? 0 : parseFloat(montoEfectivo) || 0,
-        montoQR: metodoPago === "Efectivo" ? 0 : (metodoPago === "QR" ? totalVenta : parseFloat(montoQR) || 0),
-        cambioEntregado: cambio > 0 ? cambio : 0,
+        montoEfectivo: usaEfectivo ? efectivoRecibido : 0, // lo que entregó el cliente en billetes
+        montoQR: metodoPago === "QR" ? totalVenta : metodoPago === "Mixto" ? qrMixto : 0,
+        cambioEntregado: usaEfectivo && cambio > 0 ? cambio : 0,
         vendedor: vendedor || auth.currentUser?.email || "Vendedor",
         vendedorUid: auth.currentUser?.uid || ""
       });
@@ -209,7 +216,6 @@ const PuntoVenta = () => {
         porProducto[p.id] ? { ...p, stockUnidades: Number(p.stockUnidades) - porProducto[p.id] } : p
       )));
       vaciarCarrito();
-      setVerCobro(false);
     } catch (error) {
       console.error(error);
       toast.error("Error al registrar la venta. No se descontó nada.");
@@ -229,9 +235,14 @@ const PuntoVenta = () => {
   return (
     <div className="pos-container">
       {/* ============ CATÁLOGO ============ */}
-      <div className="pos-catalog">
+      <div className={`pos-catalog ${verCatalogo ? "abierto" : ""}`}>
         <div className="catalog-header">
-          <h2>Vender</h2>
+          <div className="catalog-titulo">
+            <h2>Vender</h2>
+            <button className="btn btn--primario btn--chico solo-movil" onClick={() => setVerCatalogo(false)}>
+              <FiCheckCircle /> Listo ({cantidadItems})
+            </button>
+          </div>
 
           <div className="pos-buscar">
             <div className="buscador">
@@ -245,7 +256,7 @@ const PuntoVenta = () => {
                 onKeyDown={teclaBusqueda}
               />
             </div>
-            <button className="btn btn--activo btn--icono" onClick={() => { setUltimoEscaneado(""); setEscaneando(true); }} aria-label="Escanear con la cámara">
+            <button className={`btn btn--icono ${camara ? "btn--activo" : "btn--fantasma"}`} onClick={() => { alternarCamara(); setVerCatalogo(false); }} aria-label="Cámara">
               <MdQrCodeScanner size={26} />
             </button>
           </div>
@@ -292,23 +303,28 @@ const PuntoVenta = () => {
         </div>
       </div>
 
-      {/* ============ BARRA INFERIOR (solo celular) ============ */}
-      {carrito.length > 0 && !verCobro && (
-        <button className="pos-barra" onClick={() => setVerCobro(true)}>
-          <span><FiShoppingCart /> {cantidadItems} {cantidadItems === 1 ? "producto" : "productos"}</span>
-          <strong>Cobrar Bs {totalVenta.toFixed(2)}</strong>
-        </button>
-      )}
-
       {/* ============ TICKET Y COBRO ============ */}
-      <div className={`pos-checkout glass-card ${verCobro ? "abierto" : ""}`}>
+      <div className="pos-checkout glass-card">
         <div className="checkout-header">
           <h3><FiShoppingCart /> Orden actual</h3>
           <div className="checkout-header-acciones">
-            <button className="btn-clear" onClick={vaciarCarrito} disabled={carrito.length === 0}>Vaciar</button>
-            <button className="btn-cerrar-cobro" onClick={() => setVerCobro(false)} aria-label="Volver"><FiX size={22} /></button>
+            <button className={`btn btn--chico ${camara ? "btn--activo" : "btn--fantasma"}`} onClick={alternarCamara}>
+              {camara ? <FiCameraOff /> : <FiCamera />} {camara ? "Ocultar" : "Cámara"}
+            </button>
+            <button className="btn btn--fantasma btn--chico solo-movil" onClick={() => setVerCatalogo(true)}><FiSearch /> Buscar</button>
+            <button className="btn btn--peligro btn--chico" onClick={vaciarCarrito} disabled={carrito.length === 0}>Vaciar</button>
           </div>
         </div>
+
+        {camara && (
+          <EscanerCodigo
+            enLinea
+            continuo
+            mensaje={ultimoEscaneado || "Apunta al código de barras de cada producto"}
+            onDetect={procesarCodigo}
+            onClose={alternarCamara}
+          />
+        )}
 
         <div className="cart-list">
           {carrito.length === 0 ? (
@@ -339,41 +355,45 @@ const PuntoVenta = () => {
           </div>
 
           <div className="payment-methods">
-            <button className={`pay-btn ${metodoPago === "Efectivo" ? "active" : ""}`} onClick={() => setMetodoPago("Efectivo")}>
+            <button className={`pay-btn ${metodoPago === "Efectivo" ? "active" : ""}`} onClick={() => cambiarMetodo("Efectivo")}>
               <BsCashStack /> Efectivo
             </button>
-            <button className={`pay-btn ${metodoPago === "QR" ? "active" : ""}`} onClick={() => setMetodoPago("QR")}>
+            <button className={`pay-btn ${metodoPago === "QR" ? "active" : ""}`} onClick={() => cambiarMetodo("QR")}>
               <BsQrCode /> QR
             </button>
-            <button className={`pay-btn ${metodoPago === "Mixto" ? "active" : ""}`} onClick={() => setMetodoPago("Mixto")}>
+            <button className={`pay-btn ${metodoPago === "Mixto" ? "active" : ""}`} onClick={() => cambiarMetodo("Mixto")}>
               Mixto
             </button>
           </div>
 
-          <div className="payment-inputs">
-            {(metodoPago === "Efectivo" || metodoPago === "Mixto") && (
-              <div className="input-group">
-                <label>Efectivo recibido (Bs)</label>
-                <div className="campo-con-boton">
-                  <input type="number" inputMode="decimal" value={montoEfectivo} onChange={(e) => setMontoEfectivo(e.target.value)} placeholder="0.00" min="0" />
-                  {metodoPago === "Efectivo" && (
-                    <button type="button" className="btn btn--fantasma btn--chico" onClick={() => setMontoEfectivo(totalVenta.toFixed(2))}>Exacto</button>
-                  )}
-                </div>
-              </div>
-            )}
-            {metodoPago === "Mixto" && (
-              <div className="input-group">
-                <label>Pago por QR (Bs)</label>
-                <input type="number" inputMode="decimal" value={montoQR} onChange={(e) => setMontoQR(e.target.value)} placeholder="0.00" min="0" />
-              </div>
-            )}
-          </div>
+          {metodoPago === "Mixto" && (
+            <div className="campo">
+              <label>Paga por QR (Bs)</label>
+              <input className="input" type="number" inputMode="decimal" value={montoQR} onChange={(e) => setMontoQR(e.target.value)} placeholder="0.00" min="0" />
+            </div>
+          )}
 
-          {(metodoPago === "Efectivo" || metodoPago === "Mixto") && (
+          {usaEfectivo && (
+            <div className="campo">
+              <label>
+                {metodoPago === "Mixto" ? `Efectivo recibido (debe cubrir Bs ${efectivoDebido.toFixed(2)})` : "Efectivo recibido (Bs)"}
+              </label>
+              <input className="input" type="number" inputMode="decimal" value={montoEfectivo} onChange={(e) => setMontoEfectivo(e.target.value)} placeholder="0.00" min="0" />
+              <div className="billetes">
+                <button type="button" className="chip" onClick={() => setMontoEfectivo(efectivoDebido.toFixed(2))}>Exacto</button>
+                {BILLETES.map(b => (
+                  <button key={b} type="button" className="chip" onClick={() => setMontoEfectivo(String(b))}>{b}</button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {metodoPago === "QR" && <p className="texto-tenue qr-nota">El cliente paga Bs {totalVenta.toFixed(2)} por QR. Confirma cuando veas el pago.</p>}
+
+          {usaEfectivo && (
             <div className={`change-row ${cambio < 0 ? "debt" : "ok"}`}>
-              <span>CAMBIO A DEVOLVER:</span>
-              <span className="change-amount">{cambio < 0 ? "Falta dinero" : `Bs ${cambio.toFixed(2)}`}</span>
+              <span>{cambio < 0 ? "FALTA:" : "CAMBIO:"}</span>
+              <span className="change-amount">Bs {Math.abs(cambio).toFixed(2)}</span>
             </div>
           )}
 
@@ -383,14 +403,6 @@ const PuntoVenta = () => {
         </div>
       </div>
 
-      {escaneando && (
-        <EscanerCodigo
-          continuo
-          mensaje={ultimoEscaneado || "Escanea los productos uno por uno"}
-          onDetect={procesarCodigo}
-          onClose={() => setEscaneando(false)}
-        />
-      )}
     </div>
   );
 };

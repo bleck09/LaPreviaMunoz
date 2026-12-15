@@ -502,58 +502,63 @@
 }
 .item-details h5 { max-width: none; }
 
-.pos-barra { display: none; }
-.checkout-header-acciones { display: flex; align-items: center; gap: 12px; }
-.btn-cerrar-cobro { display: none; background: transparent; border: none; color: var(--text-main); cursor: pointer; }
+.checkout-header-acciones { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.catalog-titulo { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.billetes { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+.billetes .chip { padding: 7px 12px; }
+.qr-nota { margin: 0; font-size: 0.85rem; }
+.pos-checkout .escaner-overlay--linea { margin: 0 0 10px; }
 
+/* ============ CELULAR: todo en una sola pantalla ============
+   Arriba la cámara (se oculta), en medio el carrito con scroll y abajo el cobro siempre visible.
+   El catálogo para buscar a mano es una hoja que se abre con "Buscar". */
 @media (max-width: 900px) {
-  .pos-container { height: auto; padding: 14px 14px 96px; box-sizing: border-box; }
-  .pos-catalog { max-height: none; overflow: visible; }
-  .products-grid { overflow: visible; grid-template-columns: repeat(2, 1fr); gap: 10px; padding-right: 0; }
-  .product-card { height: auto; min-height: 210px; }
-  .card-img-container { height: 110px; }
-  .catalog-header { position: sticky; top: 0; z-index: 5; background: var(--bg-dark); padding-bottom: 6px; }
-  .catalog-header h2 { font-size: 1.4rem; margin-bottom: 8px; }
-
-  .pos-barra {
-    display: flex;
-    position: fixed;
-    left: 12px;
-    right: 12px;
-    bottom: calc(84px + env(safe-area-inset-bottom)); /* encima de la barra inferior */
-    z-index: 950;
-    justify-content: space-between;
-    align-items: center;
-    padding: 16px 20px;
-    border: none;
-    border-radius: 16px;
-    background: var(--primary);
-    color: #000;
-    font-size: 1rem;
-    box-shadow: 0 8px 24px rgba(0, 229, 255, 0.35);
-    cursor: pointer;
+  .pos-container {
+    height: calc(100dvh - 92px - env(safe-area-inset-bottom));
+    padding: 8px 10px 0;
+    box-sizing: border-box;
+    flex-direction: column;
+    overflow: hidden;
+    gap: 0;
   }
-  .pos-barra span { display: flex; align-items: center; gap: 8px; }
-
-  /* El cobro ocupa toda la pantalla y se abre desde la barra */
   .pos-checkout {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    margin: 0;
+    padding: 10px;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+  .checkout-header { margin-bottom: 8px; padding-bottom: 8px; }
+  .checkout-header h3 { font-size: 1rem; }
+  .cart-list { flex: 1 1 auto; min-height: 60px; overflow-y: auto; }
+  .cart-item { display: grid; grid-template-columns: 1fr auto auto auto; gap: 8px; align-items: center; padding: 8px 0; }
+  .checkout-summary { flex: 0 0 auto; display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
+  .total-row { margin: 0; }
+  .total-amount { font-size: 1.9rem !important; }
+  .btn-checkout { padding: 14px; font-size: 1rem; }
+  .pay-btn { padding: 9px 6px; }
+  .change-row { margin: 0; padding: 8px 12px; }
+  .pos-checkout .input { padding: 10px 12px; }
+
+  .pos-catalog {
     display: none;
     position: fixed;
     inset: 0;
-    z-index: 1500;
-    width: 100%;
-    margin: 0;
-    min-height: 0;
-    border: none;
-    border-radius: 0;
+    z-index: 1600;
+    max-height: none;
+    background: var(--bg-dark);
+    padding: 12px 12px calc(20px + env(safe-area-inset-bottom));
     overflow-y: auto;
-    padding: 16px;
+    box-sizing: border-box;
   }
-  .pos-checkout.abierto { display: flex; }
-  .btn-cerrar-cobro { display: block; }
-  .cart-list { min-height: 120px; flex: 1 0 auto; }
-  .payment-inputs { flex-direction: column; }
-  .payment-inputs input { font-size: 16px; padding: 12px; }
-  .pay-btn { padding: 12px 8px; }
-  .btn-checkout { padding: 18px; font-size: 1.05rem; }
+  .pos-catalog.abierto { display: block; }
+  .products-grid { overflow: visible; grid-template-columns: repeat(2, 1fr); gap: 10px; padding-right: 0; }
+  .product-card { height: auto; min-height: 210px; }
+  .card-img-container { height: 110px; }
+  .catalog-header { position: sticky; top: -12px; z-index: 5; background: var(--bg-dark); padding: 12px 0 6px; }
+  .catalog-header h2 { font-size: 1.4rem; margin: 0 0 8px; }
 }

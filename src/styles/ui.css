@@ -153,3 +153,6 @@
 .texto-tenue { color: var(--text-dim); }
 .fila-flex { display: flex; align-items: center; gap: 10px; }
 .vacio { color: var(--text-dim); text-align: center; padding: 24px 0; margin: 0; }
+
+.solo-movil { display: none !important; }
+@media (max-width: 900px) { .solo-movil { display: inline-flex !important; } .solo-pc { display: none !important; } }
