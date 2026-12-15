@@ -533,3 +533,9 @@ button.tipo-actual { cursor: pointer; }
 .vista-nombre { font-size: 0.85rem; color: var(--text-dim); background: rgba(0,229,255,0.06); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; }
 .vista-nombre b { color: #fff; }
 .unidad-fija { align-self: center; color: var(--text-dim); padding: 0 8px; white-space: nowrap; }
+.seccion-pregunta .form-row { gap: 10px; }
+.seccion-pregunta .btn { flex: 1; }
+.resumen-fila { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; padding: 10px 0; border-top: 1px solid var(--borde); font-size: 0.88rem; color: var(--text-dim); }
+.resumen-fila:first-of-type { border-top: 0; }
+.resumen-fila b { grid-column: 1 / -1; color: #fff; font-size: 0.95rem; }
+.resumen-fila .gana { color: var(--cyan, #00E5FF); font-weight: 700; }

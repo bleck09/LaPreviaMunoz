@@ -51,6 +51,17 @@ export const PasoPresentaciones = ({ cfg, form, setForm, editando }) => {
         {cfg.ayudaNiveles && <p className="texto-ayuda">{cfg.ayudaNiveles}</p>}
       </section>
 
+      {base !== "Unidad" && cfg.niveles.includes("Unidad") && (
+        <section className="seccion seccion-pregunta">
+          <h4>¿También vendes por unidad suelta?</h4>
+          <p className="seccion-sub">Por ejemplo, un solo cigarro o una sola botella, fuera de {nombreUnidades(base)}.</p>
+          <div className="form-row">
+            <button type="button" className="btn btn--activo" onClick={() => alternar("Unidad")}>Sí, también suelta</button>
+            <button type="button" className="btn btn--fantasma" disabled>No, solo {nombreUnidades(base)}</button>
+          </div>
+        </section>
+      )}
+
       {form.niveles.length > 1 ? (
         <section className="seccion">
           <h4>¿Cuántos trae cada uno?</h4>
@@ -110,19 +121,20 @@ export const PasoCompra = ({ form, setForm, editando }) => {
       {form.niveles.map((n, i) => (
         <section className="seccion" key={n.nombre}>
           <div className="seccion-cab">
-            <h4>{n.nombre}</h4>
-            {i > 0 && <span className="seccion-nota">= {fs[i]} {nombreUnidades(base)}</span>}
+            <h4>{nombreUnidades(n.nombre)}</h4>
+            {i > 0 && <span className="seccion-nota">1 = {fs[i]} {nombreUnidades(base)}</span>}
           </div>
+          {form.niveles.length > 1 && i === 0 && <p className="seccion-sub">Solo las que tienes sueltas, sin contar las que vienen dentro de {form.niveles.slice(1).map(x => nombreUnidades(x.nombre)).join(" ni ")}.</p>}
           <div className="form-row">
             {form.controlaStock && (
               <div className="campo">
-                <label>{editando ? "Hay" : "Cantidad"}</label>
+                <label>{editando ? `¿Cuántas ${minus(nombreUnidades(n.nombre))} hay ahora?` : `¿Cuántas ${minus(nombreUnidades(n.nombre))} compraste?`}</label>
                 <input className="input" type="number" inputMode="numeric" min="0" step="1" placeholder="0" value={n.cant}
                   onChange={(e) => cambiarNivel(setForm, editando, i, { cant: e.target.value })} />
               </div>
             )}
             <div className="campo">
-              <label>Costo de cada {minus(n.nombre)} (Bs)</label>
+              <label>¿A cuánto compraste cada {minus(n.nombre)}? (Bs)</label>
               <input className="input" type="number" inputMode="decimal" step="0.01" min="0"
                 placeholder={costoBase > 0 ? (costoBase * fs[i]).toFixed(2) : "0.00"} value={n.costo}
                 onChange={(e) => cambiarNivel(setForm, editando, i, { costo: e.target.value })} />
@@ -132,7 +144,14 @@ export const PasoCompra = ({ form, setForm, editando }) => {
       ))}
 
       <section className="seccion">
-        {form.controlaStock && <p className="resumen-total">Total: <b>{Math.round(total)}</b> {nombreUnidades(base)}</p>}
+        {form.controlaStock && (
+          <div className="resumen-total">
+            <div>Tendrás en total: <b>{Math.round(total)}</b> {nombreUnidades(base)}</div>
+            {form.niveles.length > 1 && form.niveles.some(n => parseFloat(n.cant) > 0) && (
+              <div className="seccion-nota">{form.niveles.filter(n => parseFloat(n.cant) > 0).map(n => `${n.cant} ${minus(nombreUnidades(n.nombre))}`).join(" + ")} = {Math.round(total)} {minus(nombreUnidades(base))}</div>
+            )}
+          </div>
+        )}
         <p className="resumen-total">Costo promedio por {minus(base)}: <b>Bs {form.costoUnitario}</b></p>
         {form.controlaStock && (
           <div className="campo">
@@ -170,6 +189,22 @@ export const PasoPrecios = ({ form, setForm, editando, onEscanear }) => {
           <input className="input" type="number" inputMode="decimal" step="0.01" name="margen" value={form.margen}
             onChange={(e) => setForm(prev => recalcularNiveles({ ...prev, margen: e.target.value }, editando))} />
         </div>
+      </section>
+
+      <section className="seccion">
+        <h4>Resumen: compras, vendes y ganas</h4>
+        {form.niveles.map((n, i) => {
+          const c = (parseFloat(n.costo) || 0) > 0 ? parseFloat(n.costo) : costoBase * fs[i];
+          const v = parseFloat(n.precio) || 0;
+          return (
+            <div className="resumen-fila" key={n.nombre}>
+              <b>{n.nombre}</b>
+              <span>Compras a Bs {c > 0 ? c.toFixed(2) : "—"}</span>
+              <span>Vendes a Bs {v > 0 ? v.toFixed(2) : "—"}</span>
+              <span className="gana">{v > 0 && c > 0 ? `Ganas Bs ${(v - c).toFixed(2)}` : "—"}</span>
+            </div>
+          );
+        })}
       </section>
 
       {form.niveles.map((n, i) => {
