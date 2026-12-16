@@ -664,3 +664,13 @@ button.tipo-actual { cursor: pointer; }
 .trae-grid .trae-que { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 6px; }
 .trae-grid .trae-que span { flex-basis: 100%; text-align: center; margin-top: 2px; }
 .trae-grid .trae-fila { gap: 6px 6px; padding: 10px 8px; }
+
+/* Resumen en cadena: [1 Cartón] ×10 [Cajetilla] ×20 [Unidad] */
+.trae-cadena { background: none; padding: 0; margin-top: 14px; gap: 10px; align-items: center; }
+.cadena-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+.cadena-nodo { padding: 7px 12px; border-radius: 10px; font-size: 0.9rem; font-weight: 700; color: #fff; background: rgba(255,255,255,0.07); border: 1px solid var(--border-glass); text-transform: capitalize; }
+.cadena-nodo.grande { background: rgba(0,229,255,0.12); border-color: rgba(0,229,255,0.45); }
+.cadena-nodo em { font-style: normal; color: var(--primary); margin-right: 2px; }
+.cadena-por { font-size: 0.85rem; font-weight: 800; color: #FFC857; }
+.cadena-total { align-self: center; padding: 6px 14px; border-radius: 20px; font-size: 0.9rem; color: var(--text-dim); background: rgba(61,220,151,0.1); }
+.cadena-total b { color: #3DDC97; font-size: 1.05rem; }
