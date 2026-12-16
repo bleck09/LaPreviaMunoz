@@ -1,4 +1,5 @@
 import { confirmar } from "../../utils/Confirmar";
+import { useRefrescar } from "../../utils/useRefrescar";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { db } from "../../../firebase";
 import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, Timestamp, increment } from "firebase/firestore";
@@ -98,6 +99,7 @@ const Inventario = () => {
   useEffect(() => {
     obtenerInventario();
   }, []);
+  useRefrescar(obtenerInventario);
 
   const handleChange = (e) => {
     const { name, value } = e.target;

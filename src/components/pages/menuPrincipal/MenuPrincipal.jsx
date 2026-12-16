@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast, { Toaster } from "react-hot-toast";
 import { ConfirmHost } from "../../utils/Confirmar";
+import DeslizarRefrescar from "../../utils/DeslizarRefrescar";
 
 // Firebase
 import { auth, db } from "../../../firebase";
@@ -291,7 +292,7 @@ const MenuPrincipal = () => {
       </aside>
 
       {/* ============ CONTENIDO ============ */}
-      <main className="main-content con-nav" style={{ background: 'var(--bg-dark)', minHeight: '100vh', padding: '20px' }}>
+      <DeslizarRefrescar className="main-content con-nav" style={{ background: 'var(--bg-dark)', minHeight: '100vh', padding: '20px' }}>
         {/* Barra superior (celular): atrás, logo y cuenta */}
         <header className="tb">
           {historial.length > 0 && (
@@ -307,7 +308,7 @@ const MenuPrincipal = () => {
         </header>
 
         {vistaActual ? <Suspense fallback={<PantallaCarga enLinea />}>{vistaActual}</Suspense> : <div style={{ color: 'var(--text-dim)', textAlign: 'center', padding: '4rem', fontSize: '1.1rem' }}>No tienes módulos disponibles para tu rol</div>}
-      </main>
+      </DeslizarRefrescar>
 
       {/* ============ BARRA INFERIOR (celular) con botón central Vender ============ */}
       <nav className="bn" aria-label="Navegación principal">

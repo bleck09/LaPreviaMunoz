@@ -1,0 +1,5 @@
+.drf-indicador { display: flex; align-items: center; justify-content: center; overflow: hidden; color: var(--primary); transition: height 0.18s ease, opacity 0.18s; font-size: 1.3rem; }
+.drf-indicador .girando { animation: drf-gira 0.8s linear infinite; }
+@keyframes drf-gira { to { transform: rotate(360deg); } }
+@media (min-width: 901px) { .drf-indicador { display: none; } }
+html, body { overscroll-behavior-y: contain; }

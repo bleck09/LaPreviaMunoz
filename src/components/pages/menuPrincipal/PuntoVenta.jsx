@@ -6,6 +6,7 @@ import { FiSearch, FiShoppingCart, FiTrash2, FiPlus, FiMinus, FiCheckCircle, FiI
 import { BsQrCode, BsCashStack } from "react-icons/bs";
 import { MdQrCodeScanner } from "react-icons/md";
 import { confirmar } from "../../utils/Confirmar";
+import { useRefrescar } from "../../utils/useRefrescar";
 import { imprimirRecibo } from "../../utils/recibo";
 import EscanerCodigo from "../../utils/EscanerCodigo";
 import { agruparProductos, coincideBusqueda, etiquetaVariante, llevaStock, presentacionesDe } from "../../utils/productos";
@@ -48,8 +49,7 @@ const PuntoVenta = () => {
   };
   const inputBusqueda = useRef(null);
 
-  useEffect(() => {
-    const cargar = async () => {
+  const cargar = async () => {
       try {
         const snap = await getDocs(collection(db, "inventario"));
         const lista = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -69,10 +69,12 @@ const PuntoVenta = () => {
         setCargando(false);
       }
     };
+  useEffect(() => {
     cargar();
     // En computadora el cursor queda listo para un lector USB; en celular no se abre el teclado
     if (window.innerWidth > 900) inputBusqueda.current?.focus();
   }, []);
+  useRefrescar(cargar);
 
   // ================= CARRITO =================
   const unidadesEnCarrito = (idProducto, lineas = carrito) =>

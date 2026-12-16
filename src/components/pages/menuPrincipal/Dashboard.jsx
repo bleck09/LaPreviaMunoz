@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { useRefrescar } from "../../utils/useRefrescar";
 import { db } from "../../../firebase";
 import { collection, getDocs, query, where, Timestamp } from "firebase/firestore";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
@@ -58,6 +59,7 @@ const Dashboard = () => {
   useEffect(() => {
     cargar(periodo);
   }, [periodo]);
+  useRefrescar(() => cargar(periodo));
 
   const r = useMemo(() => {
     const desde = inicioPeriodo(periodo);
@@ -118,8 +120,8 @@ const Dashboard = () => {
   return (
     <div className="resumen">
       <div className="resumen-cabecera">
-        <h2>Resumen</h2>
-        <button className="resumen-refrescar" onClick={() => cargar()} aria-label="Actualizar"><FiRefreshCw /></button>
+        <h2 className="solo-pc">Resumen</h2>
+        <button className="resumen-refrescar solo-pc" onClick={() => cargar()} aria-label="Actualizar"><FiRefreshCw /></button>
       </div>
 
       <div className="resumen-periodos">
