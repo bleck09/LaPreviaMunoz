@@ -595,3 +595,27 @@ button.tipo-actual { cursor: pointer; }
 .foto-grande-cerrar { position: absolute; top: 14px; right: 14px; }
 .foto-grande-pie { display: flex; flex-direction: column; align-items: center; color: #fff; }
 .foto-grande-pie small { color: var(--text-dim); }
+
+/* ===== Compra y precios: tarjetas + hoja ===== */
+.paso-titulo { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.paso-titulo h4 { margin: 0; font-size: 1.05rem; color: #fff; }
+.pres-lista { display: flex; flex-direction: column; gap: 10px; }
+.pres-card { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; font-family: inherit; text-align: left; color: inherit; cursor: pointer; background: rgba(255,255,255,0.04); border: 1px solid var(--border-glass); border-radius: 14px; }
+.pres-card.pres-ok { border-color: rgba(61,220,151,0.5); background: rgba(61,220,151,0.06); }
+.pres-estado { flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: var(--text-dim); background: rgba(255,255,255,0.08); }
+.pres-ok .pres-estado { background: #3DDC97; color: #04210f; }
+.pres-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pres-texto b { color: #fff; font-size: 1rem; text-transform: capitalize; }
+.pres-texto small { color: var(--text-dim); font-size: 0.78rem; }
+.pres-flecha { color: var(--text-dim); flex-shrink: 0; }
+.resumen-compacto { display: flex; flex-direction: column; gap: 10px; }
+.resumen-fila-simple { display: flex; justify-content: space-between; align-items: baseline; color: var(--text-dim); font-size: 0.9rem; }
+.resumen-fila-simple b { color: var(--primary); font-size: 1.05rem; }
+.pres-modal-cab { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+.pres-modal-cab h3 { margin: 0; color: #fff; text-transform: capitalize; }
+.cat-hoja .campo { margin-bottom: 14px; }
+.input-grande { font-size: 1.3rem !important; padding: 14px !important; font-weight: 700; }
+.pista { display: block; margin-top: 6px; color: var(--text-dim); } .pista b { color: #3DDC97; }
+.enlace-sutil { background: none; border: 0; padding: 0 0 14px; font-family: inherit; color: var(--primary); font-size: 0.85rem; text-decoration: underline; cursor: pointer; }
+.pres-modal-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+.pres-modal-botones .btn--bloque { grid-column: 1 / -1; }

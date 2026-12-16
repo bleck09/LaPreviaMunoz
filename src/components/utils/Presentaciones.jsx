@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import PropTypes from "prop-types";
-import { FiPlus, FiCheck, FiChevronDown } from "react-icons/fi";
+import { createPortal } from "react-dom";
+import { FiPlus, FiCheck, FiChevronRight } from "react-icons/fi";
 import { MdQrCodeScanner } from "react-icons/md";
 import { armarNiveles, factoresDe, recalcularNiveles, nombreUnidades } from "./productos";
 
@@ -97,107 +98,131 @@ export const PasoPresentaciones = ({ cfg, form, setForm, editando }) => {
 PasoPresentaciones.propTypes = { cfg: PropTypes.object.isRequired, form: PropTypes.object.isRequired, setForm: PropTypes.func.isRequired, editando: PropTypes.bool };
 
 // ---------------------------------------------------------------- 4. COMPRA
+// Una tarjeta por presentación; al tocarla se abre una hoja con solo tres datos: cuántas, a cuánto compré, a cuánto vendo.
 export const PasoCompra = ({ form, setForm, editando }) => {
-  const [abierto, setAbierto] = useState(0);
+  const [abierto, setAbierto] = useState(-1);
+  const [modoTotal, setModoTotal] = useState(false);
   const fs = factoresDe(form.niveles);
   const base = form.niveles[0]?.nombre || "Unidad";
   const total = form.niveles.reduce((a, n, i) => a + (parseFloat(n.cant) || 0) * fs[i], 0);
   const costoBase = parseFloat(form.costoUnitario) || 0;
+  const costoDe = (n, i) => ((parseFloat(n.costo) || 0) > 0 ? parseFloat(n.costo) : costoBase * fs[i]);
+  const listo = (n, i) => (parseFloat(n.precio) || 0) > 0 && costoDe(n, i) > 0;
+  const faltan = form.niveles.filter((n, i) => !listo(n, i)).length;
+
+  const n = abierto >= 0 ? form.niveles[abierto] : null;
+  const cerrar = () => { setAbierto(-1); setModoTotal(false); };
+  const pone = (campos) => cambiarNivel(setForm, editando, abierto, campos);
 
   return (
     <div className="datos-section">
-      <section className="seccion">
-        <div className="seccion-cab">
-          <h4>{editando ? "Stock y costos" : "¿Cuánto compraste y a cuánto?"}</h4>
-          <label className="interruptor">
-            <input type="checkbox" checked={form.controlaStock} onChange={(e) => setForm(prev => ({ ...prev, controlaStock: e.target.checked }))} />
-            <i /> <span>Controlar stock</span>
-          </label>
-        </div>
-        <p className="seccion-sub">
-          {form.controlaStock ? "Llena lo que compraste de cada presentación. Lo que no compraste déjalo vacío; el costo lo puedes completar después." : "No se llevará la cuenta de cuántos hay: siempre se podrá vender."}
-        </p>
-      </section>
+      <div className="paso-titulo">
+        <h4>Compra y precios</h4>
+        <label className="interruptor">
+          <input type="checkbox" checked={form.controlaStock} onChange={(e) => setForm(prev => ({ ...prev, controlaStock: e.target.checked }))} />
+          <i /> <span>Controlar stock</span>
+        </label>
+      </div>
+      <p className="seccion-sub">Toca cada presentación para llenarla.</p>
 
-      {form.niveles.map((n, i) => (
-        <section className={`seccion acordeon ${abierto === i ? "abierto" : ""}`} key={n.nombre}>
-          <button type="button" className="acordeon-cab" onClick={() => setAbierto(abierto === i ? -1 : i)} aria-expanded={abierto === i}>
-            <span className="acordeon-titulo">
-              <b>{nombreUnidades(n.nombre)}</b>
-              {i > 0 && <small>1 = {fs[i]} {nombreUnidades(base)}</small>}
-            </span>
-            {abierto !== i && (
-              <span className="acordeon-resumen">
-                {[parseFloat(n.cant) > 0 && `${n.cant} compradas`, parseFloat(n.precio) > 0 && `vende Bs ${parseFloat(n.precio).toFixed(2)}`].filter(Boolean).join(" · ") || "Toca para llenar"}
+      <div className="pres-lista">
+        {form.niveles.map((x, i) => {
+          const ok = listo(x, i);
+          const precio = parseFloat(x.precio) || 0;
+          return (
+            <button type="button" key={x.nombre} className={`pres-card ${ok ? "pres-ok" : ""}`} onClick={() => setAbierto(i)}>
+              <span className="pres-estado">{ok ? <FiCheck /> : i + 1}</span>
+              <span className="pres-texto">
+                <b>{nombreUnidades(x.nombre)}</b>
+                <small>
+                  {ok
+                    ? `${form.controlaStock && parseFloat(x.cant) > 0 ? `${x.cant} · ` : ""}Compra Bs ${costoDe(x, i).toFixed(2)} · Vende Bs ${precio.toFixed(2)}`
+                    : i > 0 ? `1 = ${fs[i]} ${minus(nombreUnidades(base))} · toca para llenar` : "Toca para llenar"}
+                </small>
               </span>
-            )}
-            <FiChevronDown className="acordeon-flecha" />
-          </button>
-          {abierto === i && <div className="acordeon-cuerpo">
-          {form.niveles.length > 1 && i === 0 && <p className="seccion-sub">Solo las que tienes sueltas, sin contar las que vienen dentro de {form.niveles.slice(1).map(x => nombreUnidades(x.nombre)).join(" ni ")}.</p>}
-          <div className="campos-col">
-            {form.controlaStock && (
-              <div className="campo">
-                <label>{editando ? `¿Cuántas ${minus(nombreUnidades(n.nombre))} hay ahora?` : `¿Cuántas ${minus(nombreUnidades(n.nombre))} compraste?`}</label>
-                <input className="input" type="number" inputMode="numeric" min="0" step="1" placeholder="0" value={n.cant}
-                  onChange={(e) => { const v = e.target.value; const c = parseFloat(v) || 0; cambiarNivel(setForm, editando, i, n.total && c > 0 ? { cant: v, costo: String(Math.round(parseFloat(n.total) / c * 10000) / 10000) } : { cant: v }); }} />
-              </div>
-            )}
-            <div className="campo">
-              <label>¿A cuánto compraste cada {minus(n.nombre)}? (Bs)</label>
-              <input className="input" type="number" inputMode="decimal" step="0.01" min="0"
-                placeholder={costoBase > 0 ? (costoBase * fs[i]).toFixed(2) : "0.00"} value={n.costo}
-                onChange={(e) => cambiarNivel(setForm, editando, i, { costo: e.target.value, total: "" })} />
-            </div>
-            {form.controlaStock && (
-              <div className="campo">
-                <label>O: total que pagaste por las {parseFloat(n.cant) > 0 ? n.cant : "…"} {minus(nombreUnidades(n.nombre))} (Bs)</label>
-                <input className="input" type="number" inputMode="decimal" step="0.01" min="0" placeholder="Total de la compra" disabled={!(parseFloat(n.cant) > 0)}
-                  value={n.total ? n.total : ((parseFloat(n.cant) > 0 && parseFloat(n.costo) > 0) ? String(Math.round(parseFloat(n.cant) * parseFloat(n.costo) * 100) / 100) : "")}
-                  onChange={(e) => { const v = e.target.value; const c = parseFloat(n.cant) || 0; cambiarNivel(setForm, editando, i, { total: v, costo: c > 0 && v !== "" ? String(Math.round(parseFloat(v) / c * 10000) / 10000) : "" }); }} />
-                <p className="texto-ayuda">Llena el costo de cada uno <b>o</b> el total de la compra: el otro se calcula solo.</p>
-              </div>
-            )}
-            <div className="campo">
-              <label>¿A cuánto vas a vender cada {minus(n.nombre)}? (Bs)</label>
-              <input className="input price-input-highlight" type="number" inputMode="decimal" step="0.01" min="0" placeholder="Sin venta"
-                value={n.precio} onChange={(e) => cambiarNivel(setForm, editando, i, { precio: e.target.value, precioEditado: true })} />
-              {(() => { const c = (parseFloat(n.costo) || 0) > 0 ? parseFloat(n.costo) : costoBase * fs[i]; const v = parseFloat(n.precio) || 0; return v > 0 && c > 0 ? <p className="resumen-total">Ganas <b>Bs {(v - c).toFixed(2)}</b> por cada {minus(n.nombre)}</p> : null; })()}
-            </div>
-          </div>
-          {i < form.niveles.length - 1 && (
-            <button type="button" className="btn btn--fantasma acordeon-sig" onClick={() => setAbierto(i + 1)}>Siguiente: {minus(nombreUnidades(form.niveles[i + 1].nombre))}</button>
-          )}
-          </div>}
-        </section>
-      ))}
+              <FiChevronRight className="pres-flecha" />
+            </button>
+          );
+        })}
+      </div>
 
-      <section className="seccion">
+      <section className="seccion resumen-compacto">
         {form.controlaStock && (
-          <div className="resumen-total">
-            <div>Tendrás en total: <b>{Math.round(total)}</b> {nombreUnidades(base)}</div>
-            {form.niveles.length > 1 && form.niveles.some(n => parseFloat(n.cant) > 0) && (
-              <div className="seccion-nota">{form.niveles.filter(n => parseFloat(n.cant) > 0).map(n => `${n.cant} ${minus(nombreUnidades(n.nombre))}`).join(" + ")} = {Math.round(total)} {minus(nombreUnidades(base))}</div>
-            )}
-          </div>
+          <div className="resumen-fila-simple"><span>Tendrás en total</span><b>{Math.round(total)} {minus(nombreUnidades(base))}</b></div>
         )}
-        <p className="resumen-total">Costo promedio por {minus(base)}: <b>Bs {form.costoUnitario}</b></p>
+        {costoBase > 0 && <div className="resumen-fila-simple"><span>Costo por {minus(base)}</span><b>Bs {form.costoUnitario}</b></div>}
         {form.controlaStock && (
           <div className="campo">
             <label>Avisarme cuando queden</label>
             <div className="campo-con-boton">
               <input className="input" type="number" inputMode="numeric" min="0" value={form.stockMinimo} onChange={(e) => setForm(prev => ({ ...prev, stockMinimo: e.target.value }))} />
               {form.niveles.length > 1 ? (
-                <select className="input unidad-select" value={form.niveles.some(n => n.nombre === form.avisoEn) ? form.avisoEn : base}
+                <select className="input unidad-select" value={form.niveles.some(x => x.nombre === form.avisoEn) ? form.avisoEn : base}
                   onChange={(e) => setForm(prev => ({ ...prev, avisoEn: e.target.value }))}>
-                  {form.niveles.map(n => <option key={n.nombre} value={n.nombre}>{nombreUnidades(n.nombre)}</option>)}
+                  {form.niveles.map(x => <option key={x.nombre} value={x.nombre}>{nombreUnidades(x.nombre)}</option>)}
                 </select>
               ) : <span className="unidad-fija">{nombreUnidades(base)}</span>}
             </div>
-            <p className="texto-ayuda">Elige en qué te conviene el aviso: por ejemplo, cajetillas en vez de cigarros sueltos.</p>
           </div>
         )}
       </section>
+      {faltan > 0 && <p className="seccion-nota">Faltan datos en {faltan} {faltan === 1 ? "presentación" : "presentaciones"}. Puedes completarlos después.</p>}
+
+      {n && createPortal(
+        <div className="cat-fondo" onClick={cerrar}>
+          <div className="cat-hoja" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={n.nombre}>
+            <div className="pres-modal-cab">
+              <h3>{nombreUnidades(n.nombre)}</h3>
+              {abierto > 0 && <span className="seccion-nota">1 = {fs[abierto]} {minus(nombreUnidades(base))}</span>}
+            </div>
+
+            {form.controlaStock && (
+              <div className="campo">
+                <label>{editando ? "¿Cuántas hay?" : "¿Cuántas compraste?"}</label>
+                <input className="input input-grande" type="number" inputMode="numeric" min="0" step="1" placeholder="0" value={n.cant} autoFocus
+                  onChange={(e) => { const v = e.target.value; const c = parseFloat(v) || 0; pone(n.total && c > 0 ? { cant: v, costo: String(Math.round(parseFloat(n.total) / c * 10000) / 10000) } : { cant: v }); }} />
+              </div>
+            )}
+
+            {modoTotal && form.controlaStock ? (
+              <div className="campo">
+                <label>Total que pagaste (Bs)</label>
+                <input className="input input-grande" type="number" inputMode="decimal" step="0.01" min="0" placeholder="0.00"
+                  value={n.total ? n.total : ((parseFloat(n.cant) > 0 && parseFloat(n.costo) > 0) ? String(Math.round(parseFloat(n.cant) * parseFloat(n.costo) * 100) / 100) : "")}
+                  onChange={(e) => { const v = e.target.value; const c = parseFloat(n.cant) || 0; pone({ total: v, costo: c > 0 && v !== "" ? String(Math.round(parseFloat(v) / c * 10000) / 10000) : "" }); }} />
+                {parseFloat(n.cant) > 0 && parseFloat(n.costo) > 0 && <small className="pista">Sale Bs {parseFloat(n.costo).toFixed(2)} cada {minus(n.nombre)}</small>}
+              </div>
+            ) : (
+              <div className="campo">
+                <label>Costo de cada {minus(n.nombre)} (Bs)</label>
+                <input className="input input-grande" type="number" inputMode="decimal" step="0.01" min="0"
+                  placeholder={costoBase > 0 ? (costoBase * fs[abierto]).toFixed(2) : "0.00"} value={n.costo}
+                  onChange={(e) => pone({ costo: e.target.value, total: "" })} />
+              </div>
+            )}
+            {form.controlaStock && (
+              <button type="button" className="enlace-sutil" onClick={() => setModoTotal(v => !v)}>
+                {modoTotal ? "Mejor pongo el costo de cada uno" : "Prefiero poner el total que pagué"}
+              </button>
+            )}
+
+            <div className="campo">
+              <label>Precio de venta (Bs)</label>
+              <input className="input input-grande price-input-highlight" type="number" inputMode="decimal" step="0.01" min="0" placeholder="Sin venta"
+                value={n.precio} onChange={(e) => pone({ precio: e.target.value, precioEditado: true })} />
+              {(() => { const c = costoDe(n, abierto); const v = parseFloat(n.precio) || 0; return v > 0 && c > 0 ? <small className="pista">Ganas <b>Bs {(v - c).toFixed(2)}</b> por cada {minus(n.nombre)}</small> : null; })()}
+            </div>
+
+            <div className="pres-modal-botones">
+              {abierto < form.niveles.length - 1
+                ? <><button type="button" className="btn btn--fantasma" onClick={cerrar}>Listo</button>
+                    <button type="button" className="btn btn--primario" onClick={() => { setModoTotal(false); setAbierto(abierto + 1); }}>Siguiente <FiChevronRight /></button></>
+                : <button type="button" className="btn btn--primario btn--bloque" onClick={cerrar}><FiCheck /> Listo</button>}
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 };
