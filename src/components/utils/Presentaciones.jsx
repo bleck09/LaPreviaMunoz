@@ -132,6 +132,7 @@ export const PasoCompra = ({ form, setForm, editando }) => {
   const n = abierto >= 0 ? form.niveles[abierto] : null;
   const cerrar = () => { setAbierto(-1); setModoTotal(false); };
   const pone = (campos) => cambiarNivel(setForm, editando, abierto, campos);
+  const cambiaCant = (v) => { const c = parseFloat(v) || 0; const x = form.niveles[abierto]; pone(x.total && c > 0 ? { cant: v, costo: String(Math.round(parseFloat(x.total) / c * 10000) / 10000) } : { cant: v }); };
 
   return (
     <div className="datos-section">
@@ -196,47 +197,60 @@ export const PasoCompra = ({ form, setForm, editando }) => {
             </div>
 
             {form.controlaStock && (
-              <div className="campo">
-                <label>{editando ? "¿Cuántas hay?" : "¿Cuántas compraste?"}</label>
-                <input className="input input-grande" type="number" inputMode="numeric" min="0" step="1" placeholder="0" value={n.cant} autoFocus
-                  onChange={(e) => { const v = e.target.value; const c = parseFloat(v) || 0; pone(n.total && c > 0 ? { cant: v, costo: String(Math.round(parseFloat(n.total) / c * 10000) / 10000) } : { cant: v }); }} />
+              <div className="bloque">
+                <span className="bloque-tit">{editando ? "Cantidad que hay" : "Cantidad comprada"}</span>
+                <div className="cant-stepper">
+                  <button type="button" aria-label="Menos" onClick={() => cambiaCant(String(Math.max(0, (parseInt(n.cant) || 0) - 1)))}>−</button>
+                  <input type="number" inputMode="numeric" min="0" step="1" placeholder="0" value={n.cant} onChange={(e) => cambiaCant(e.target.value)} autoFocus aria-label="Cantidad" />
+                  <button type="button" aria-label="Más" onClick={() => cambiaCant(String((parseInt(n.cant) || 0) + 1))}>+</button>
+                </div>
               </div>
             )}
 
-            {modoTotal && form.controlaStock ? (
-              <div className="campo">
-                <label>Total que pagaste (Bs)</label>
-                <input className="input input-grande" type="number" inputMode="decimal" step="0.01" min="0" placeholder="0.00"
-                  value={n.total ? n.total : ((parseFloat(n.cant) > 0 && parseFloat(n.costo) > 0) ? String(Math.round(parseFloat(n.cant) * parseFloat(n.costo) * 100) / 100) : "")}
-                  onChange={(e) => { const v = e.target.value; const c = parseFloat(n.cant) || 0; pone({ total: v, costo: c > 0 && v !== "" ? String(Math.round(parseFloat(v) / c * 10000) / 10000) : "" }); }} />
-                {parseFloat(n.cant) > 0 && parseFloat(n.costo) > 0 && <small className="pista">Sale Bs {parseFloat(n.costo).toFixed(2)} cada {minus(n.nombre)}</small>}
-              </div>
-            ) : (
-              <div className="campo">
-                <label>Costo de cada {minus(n.nombre)} (Bs)</label>
-                <input className="input input-grande" type="number" inputMode="decimal" step="0.01" min="0"
-                  placeholder={costoBase > 0 ? (costoBase * fs[abierto]).toFixed(2) : "0.00"} value={n.costo}
-                  onChange={(e) => pone({ costo: e.target.value, total: "" })} />
-              </div>
-            )}
-            {form.controlaStock && (
-              <button type="button" className="enlace-sutil" onClick={() => setModoTotal(v => !v)}>
-                {modoTotal ? "Mejor pongo el costo de cada uno" : "Prefiero poner el total que pagué"}
-              </button>
-            )}
+            <div className="bloque">
+              <span className="bloque-tit">Lo que pagaste</span>
+              {form.controlaStock && (
+                <div className="seg" role="tablist">
+                  <button type="button" className={!modoTotal ? "activo" : ""} onClick={() => setModoTotal(false)}>Cada {minus(n.nombre)}</button>
+                  <button type="button" className={modoTotal ? "activo" : ""} onClick={() => setModoTotal(true)}>Total</button>
+                </div>
+              )}
+              {modoTotal && form.controlaStock ? (
+                <>
+                  <div className="con-bs">
+                    <input type="number" inputMode="decimal" step="0.01" min="0" placeholder="0.00" aria-label="Total pagado"
+                      value={n.total ? n.total : ((parseFloat(n.cant) > 0 && parseFloat(n.costo) > 0) ? String(Math.round(parseFloat(n.cant) * parseFloat(n.costo) * 100) / 100) : "")}
+                      onChange={(e) => { const v = e.target.value; const c = parseFloat(n.cant) || 0; pone({ total: v, costo: c > 0 && v !== "" ? String(Math.round(parseFloat(v) / c * 10000) / 10000) : "" }); }} />
+                  </div>
+                  {parseFloat(n.cant) > 0 && parseFloat(n.costo) > 0 && <span className="pista">Cada {minus(n.nombre)}: <b>Bs {parseFloat(n.costo).toFixed(2)}</b></span>}
+                </>
+              ) : (
+                <div className="con-bs">
+                  <input type="number" inputMode="decimal" step="0.01" min="0" aria-label={`Costo de cada ${minus(n.nombre)}`}
+                    placeholder={costoBase > 0 ? (costoBase * fs[abierto]).toFixed(2) : "0.00"} value={n.costo}
+                    onChange={(e) => pone({ costo: e.target.value, total: "" })} />
+                </div>
+              )}
+            </div>
 
-            <label className="interruptor interruptor-venta">
-              <input type="checkbox" checked={!n.noVende} onChange={(e) => pone(e.target.checked ? { noVende: false, precioEditado: false } : { noVende: true, precio: "", precioEditado: true })} />
-              <i /> <span>Vender por {minus(n.nombre)}</span>
-            </label>
-            {!n.noVende && (
-              <div className="campo">
-                <label>Precio de venta (Bs)</label>
-                <input className="input input-grande price-input-highlight" type="number" inputMode="decimal" step="0.01" min="0" placeholder="0.00"
-                  value={n.precio} onChange={(e) => pone({ precio: e.target.value, precioEditado: true })} />
-                {(() => { const c = costoDe(n, abierto); const v = parseFloat(n.precio) || 0; return v > 0 && c > 0 ? <small className="pista">Ganas <b>Bs {(v - c).toFixed(2)}</b> por cada {minus(n.nombre)}</small> : null; })()}
+            <div className={`bloque bloque-venta ${n.noVende ? "apagado" : ""}`}>
+              <div className="bloque-cab">
+                <span className="bloque-tit">Precio de venta</span>
+                <label className="interruptor">
+                  <input type="checkbox" checked={!n.noVende} onChange={(e) => pone(e.target.checked ? { noVende: false, precioEditado: false } : { noVende: true, precio: "", precioEditado: true })} />
+                  <i /> <span>{n.noVende ? "No se vende" : "Se vende"}</span>
+                </label>
               </div>
-            )}
+              {!n.noVende && (
+                <>
+                  <div className="con-bs">
+                    <input type="number" inputMode="decimal" step="0.01" min="0" placeholder="0.00" aria-label={`Precio de venta de cada ${minus(n.nombre)}`}
+                      value={n.precio} onChange={(e) => pone({ precio: e.target.value, precioEditado: true })} />
+                  </div>
+                  {(() => { const c = costoDe(n, abierto); const v = parseFloat(n.precio) || 0; return v > 0 && c > 0 ? <span className={`ganancia ${v - c < 0 ? "perdida" : ""}`}>{v - c < 0 ? "Pierdes" : "Ganas"} Bs {Math.abs(v - c).toFixed(2)}</span> : null; })()}
+                </>
+              )}
+            </div>
 
             <div className="pres-modal-botones">
               {abierto < form.niveles.length - 1

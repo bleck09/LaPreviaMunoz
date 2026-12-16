@@ -682,3 +682,24 @@ button.tipo-actual { cursor: pointer; }
 .frase-fila b { color: #fff; }
 .frase-total { background: rgba(0,229,255,0.10); }
 .frase-total svg { color: var(--primary); }
+
+/* ===== Hoja de presentación: bloques visuales con poco texto ===== */
+.bloque { display: flex; flex-direction: column; gap: 10px; padding: 12px; margin-bottom: 12px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid var(--border-glass); }
+.bloque-tit { font-size: 0.82rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-dim); }
+.bloque-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cant-stepper { display: flex; align-items: center; gap: 8px; }
+.cant-stepper button { width: 56px; height: 56px; flex-shrink: 0; border-radius: 14px; border: 1px solid var(--border-glass); background: rgba(0,229,255,0.1); color: var(--primary); font-size: 1.8rem; font-family: inherit; cursor: pointer; }
+.cant-stepper input { flex: 1; min-width: 0; height: 56px; text-align: center; font-size: 1.6rem; font-weight: 800; font-family: inherit; color: #fff; background: rgba(0,0,0,0.45); border: 1px solid var(--borde); border-radius: 14px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; gap: 4px; background: rgba(0,0,0,0.4); border-radius: 12px; }
+.seg button { padding: 10px 6px; font-family: inherit; font-size: 0.95rem; font-weight: 700; color: var(--text-dim); background: none; border: 0; border-radius: 9px; cursor: pointer; }
+.seg button.activo { background: var(--primary); color: #04141a; }
+.con-bs { position: relative; }
+.con-bs::before { content: "Bs"; position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-weight: 800; color: var(--text-dim); }
+.con-bs input { width: 100%; box-sizing: border-box; height: 56px; padding: 0 14px 0 46px; font-size: 1.6rem; font-weight: 800; font-family: inherit; color: #fff; background: rgba(0,0,0,0.45); border: 1px solid var(--borde); border-radius: 14px; }
+.bloque-venta { border-color: rgba(255,193,7,0.55); background: rgba(255,193,7,0.07); }
+.bloque-venta .bloque-tit { color: #FFC857; }
+.bloque-venta .con-bs input { color: #FFC857; border-color: rgba(255,193,7,0.45); }
+.bloque-venta.apagado { opacity: 0.7; }
+.ganancia { align-self: flex-start; padding: 5px 12px; border-radius: 20px; font-weight: 800; font-size: 0.95rem; color: #04210f; background: #3DDC97; }
+.ganancia.perdida { background: #FF5C7A; color: #fff; }
+.pista { color: var(--text-dim); font-size: 0.85rem; } .pista b { color: #3DDC97; }
