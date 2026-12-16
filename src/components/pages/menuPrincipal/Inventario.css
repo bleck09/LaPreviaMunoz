@@ -703,3 +703,20 @@ button.tipo-actual { cursor: pointer; }
 .ganancia { align-self: flex-start; padding: 5px 12px; border-radius: 20px; font-weight: 800; font-size: 0.95rem; color: #04210f; background: #3DDC97; }
 .ganancia.perdida { background: #FF5C7A; color: #fff; }
 .pista { color: var(--text-dim); font-size: 0.85rem; } .pista b { color: #3DDC97; }
+
+/* Tarjeta de presentación con cajitas de colores */
+.pres-card { align-items: flex-start; }
+.pres-estado { margin-top: 2px; }
+.pres-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.pres-cab b { color: #fff; font-size: 1.05rem; text-transform: capitalize; }
+.pres-cab em { font-style: normal; font-size: 0.78rem; color: var(--text-dim); }
+.pres-cajas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.caja { display: flex; flex-direction: column; gap: 1px; padding: 6px 8px; border-radius: 10px; min-width: 0; }
+.caja small { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.85; }
+.caja b { font-size: 0.88rem; white-space: nowrap; }
+.caja-compra { background: rgba(0,229,255,0.12); color: #7FEFFF; }
+.caja-vende { background: rgba(255,193,7,0.14); color: #FFC857; }
+.caja-gana { background: rgba(61,220,151,0.16); color: #3DDC97; }
+.caja-gana.perdida { background: rgba(255,92,122,0.18); color: #FF8A9A; }
+.caja-no { grid-column: span 2; background: rgba(255,255,255,0.07); color: var(--text-dim); }
+.pres-flecha { align-self: center; }

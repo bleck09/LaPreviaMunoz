@@ -153,12 +153,23 @@ export const PasoCompra = ({ form, setForm, editando }) => {
             <button type="button" key={x.nombre} className={`pres-card ${ok ? "pres-ok" : ""}`} onClick={() => setAbierto(i)}>
               <span className="pres-estado">{ok ? <FiCheck /> : i + 1}</span>
               <span className="pres-texto">
-                <b>{nombreUnidades(x.nombre)}</b>
-                <small>
-                  {ok
-                    ? `${form.controlaStock && parseFloat(x.cant) > 0 ? `${x.cant} · ` : ""}${costoDe(x, i) > 0 ? `Compra Bs ${costoDe(x, i).toFixed(2)} · ` : ""}${x.noVende ? "No se vende así" : `Vende Bs ${precio.toFixed(2)}`}`
-                    : i > 0 ? `1 = ${fs[i]} ${minus(nombreUnidades(base))} · toca para llenar` : "Toca para llenar"}
-                </small>
+                <span className="pres-cab">
+                  <b>{nombreUnidades(x.nombre)}</b>
+                  {form.controlaStock && parseFloat(x.cant) > 0 && <em>{x.cant} compradas</em>}
+                </span>
+                {ok || costoDe(x, i) > 0 || precio > 0 ? (
+                  <span className="pres-cajas">
+                    <span className="caja caja-compra"><small>Compra</small><b>{costoDe(x, i) > 0 ? `Bs ${costoDe(x, i).toFixed(2)}` : "—"}</b></span>
+                    {x.noVende
+                      ? <span className="caja caja-no"><small>Venta</small><b>No se vende</b></span>
+                      : <>
+                          <span className="caja caja-vende"><small>Vende</small><b>{precio > 0 ? `Bs ${precio.toFixed(2)}` : "—"}</b></span>
+                          <span className={`caja caja-gana ${precio - costoDe(x, i) < 0 ? "perdida" : ""}`}><small>{precio - costoDe(x, i) < 0 ? "Pierdes" : "Ganas"}</small><b>{precio > 0 && costoDe(x, i) > 0 ? `Bs ${Math.abs(precio - costoDe(x, i)).toFixed(2)}` : "—"}</b></span>
+                        </>}
+                  </span>
+                ) : (
+                  <small>{i > 0 ? `Toca para llenar` : "Toca para llenar"}</small>
+                )}
               </span>
               <FiChevronRight className="pres-flecha" />
             </button>
