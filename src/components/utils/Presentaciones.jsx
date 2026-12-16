@@ -70,9 +70,9 @@ export const PasoPresentaciones = ({ cfg, form, setForm, editando }) => {
       {form.niveles.length > 1 && (
         <section className="seccion">
           <h4>¿Cuántos trae cada uno?</h4>
-          {form.niveles.map((n, i) => i > 0 && (
+          {form.niveles.map((n, i) => ({ n, i })).filter(x => x.i > 0).reverse().map(({ n, i }) => (
             <div className="trae-fila" key={n.nombre}>
-              <span className="trae-que">1 <b>{minus(n.nombre)}</b> trae</span>
+              <span className="trae-que"><em>1</em> <b>{minus(n.nombre)}</b> <span>trae…</span></span>
               <div className="trae-stepper">
                 <button type="button" aria-label="Menos" onClick={() => cambiarNivel(setForm, editando, i, { trae: String(Math.max(2, (parseInt(n.trae) || 2) - 1)) })}>−</button>
                 <input type="number" inputMode="numeric" min="2" step="1" value={n.trae} required aria-label={`Cuántos ${minus(nombreUnidades(n.antes))} trae un ${minus(n.nombre)}`}
@@ -83,7 +83,13 @@ export const PasoPresentaciones = ({ cfg, form, setForm, editando }) => {
             </div>
           ))}
           <div className="trae-cadena">
-            {form.niveles.map((n, i) => i > 0 && <span key={n.nombre}>1 {minus(n.nombre)} = <b>{fs[i]}</b> {minus(nombreUnidades(base))}</span>)}
+            <p className="trae-titulo">Así quedó. ¿Está bien?</p>
+            {form.niveles.map((n, i) => ({ n, i })).filter(x => x.i > 0).reverse().map(({ n, i }) => (
+              <p key={n.nombre}>1 <b>{minus(n.nombre)}</b> tiene <strong>{n.trae || "?"}</strong> {minus(nombreUnidades(n.antes))}</p>
+            ))}
+            {form.niveles.length > 2 && (
+              <p className="trae-total">En total, 1 <b>{minus(form.niveles[form.niveles.length - 1].nombre)}</b> = <strong>{fs[fs.length - 1]}</strong> {minus(nombreUnidades(base))}</p>
+            )}
           </div>
         </section>
       )}

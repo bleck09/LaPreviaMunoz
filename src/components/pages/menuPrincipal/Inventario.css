@@ -630,3 +630,14 @@ button.tipo-actual { cursor: pointer; }
 .trae-fila .trae-unidad { grid-area: uni; margin: 0; color: #fff; font-weight: 600; }
 .trae-cadena { display: flex; flex-direction: column; gap: 2px; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(0,229,255,0.07); color: var(--text-dim); font-size: 0.9rem; }
 .trae-cadena b { color: var(--primary); font-size: 1.05rem; }
+
+.trae-fila { gap: 14px 12px; padding: 16px 14px; margin-top: 14px; }
+.trae-que { display: flex; align-items: baseline; gap: 8px; color: #fff; }
+.trae-que em { font-style: normal; font-size: 1.8rem; font-weight: 800; color: var(--primary); line-height: 1; }
+.trae-que b { font-size: 1.15rem; }
+.trae-que span { font-size: 1.05rem; color: #E3EBF3; }
+.trae-cadena { gap: 6px; padding: 14px; margin-top: 16px; font-size: 0.98rem; }
+.trae-cadena p { margin: 0; color: #E3EBF3; }
+.trae-titulo { color: var(--text-dim) !important; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px !important; }
+.trae-cadena strong, .trae-cadena b { color: var(--primary); }
+.trae-total { margin-top: 6px !important; padding-top: 8px; border-top: 1px dashed rgba(255,255,255,0.15); }
