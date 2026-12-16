@@ -81,6 +81,7 @@ export const PasoPresentaciones = ({ cfg, form, setForm, editando }) => {
       {form.niveles.length > 1 && (
         <section className="seccion">
           <h4>¿Cuántos trae cada uno?</h4>
+          <div className="trae-grid">
           {form.niveles.map((n, i) => ({ n, i })).filter(x => x.i > 0).reverse().map(({ n, i }) => (
             <div className="trae-fila" key={n.nombre}>
               <span className="trae-que"><em>1</em> <b>{minus(n.nombre)}</b> <span>trae…</span></span>
@@ -99,6 +100,7 @@ export const PasoPresentaciones = ({ cfg, form, setForm, editando }) => {
               <span className="trae-unidad">{nombreUnidades(n.antes)}</span>
             </div>
           ))}
+          </div>
           <div className="trae-cadena">
             <p className="trae-titulo">Así quedó. ¿Está bien?</p>
             {form.niveles.map((n, i) => ({ n, i })).filter(x => x.i > 0).reverse().map(({ n }) => (

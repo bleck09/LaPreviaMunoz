@@ -647,3 +647,17 @@ button.tipo-actual { cursor: pointer; }
 .trae-mover button:disabled { opacity: 0.3; cursor: not-allowed; }
 .trae-fila { grid-template-areas: "que que" "mov mov" "step uni"; }
 .trae-mover { grid-area: mov; }
+
+/* Dos tarjetas por fila para no alargar la pantalla */
+.trae-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.trae-grid .trae-fila { margin-top: 0; padding: 12px 10px; gap: 10px 6px; grid-template-columns: 1fr; grid-template-areas: "que" "mov" "step" "uni"; text-align: center; justify-items: center; }
+.trae-grid .trae-fila:only-child { grid-column: 1 / -1; }
+.trae-grid .trae-que { flex-direction: column; align-items: center; gap: 0; }
+.trae-grid .trae-que em { font-size: 1.6rem; }
+.trae-grid .trae-que b { font-size: 1.05rem; }
+.trae-grid .trae-que span { font-size: 0.85rem; }
+.trae-grid .trae-stepper { gap: 4px; }
+.trae-grid .trae-stepper button { width: 36px; height: 44px; font-size: 1.2rem; }
+.trae-grid .trae-stepper input { width: 56px; font-size: 1.15rem; }
+.trae-grid .trae-fila .trae-unidad { font-size: 0.9rem; }
+.trae-grid .trae-mover { flex-direction: column; width: 100%; }
