@@ -790,3 +790,7 @@
 .nr-cerrar { width: 32px; height: 32px; display: grid; place-items: center; border: 0; background: none; color: var(--text-dim); cursor: pointer; }
 @keyframes nr-sube { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (min-width: 901px) { .nr-barra { max-width: 460px; left: auto; right: 20px; bottom: 20px; } }
+
+.cant-directa { width: 46px; text-align: center; font-family: inherit; font-size: 1rem; font-weight: 800; color: #fff; background: transparent; border: 0; padding: 4px 0; -moz-appearance: textfield; }
+.cant-directa::-webkit-outer-spin-button, .cant-directa::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.cant-directa:focus { outline: 1px solid var(--primary); border-radius: 6px; }

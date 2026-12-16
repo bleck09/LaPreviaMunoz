@@ -71,3 +71,7 @@
 .escaner-pie b { font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .escaner-pie small { font-size: 0.78rem; color: #AEBFD1; }
 .escaner-pie.mal b { color: #FF8A9A; }
+
+/* La mira se pinta un instante al leer: verde = agregado, rojo = no se pudo */
+.escaner-overlay--ok .escaner-mira { border-color: #3DDC97 !important; box-shadow: 0 0 0 100vmax rgba(61,220,151,0.18), 0 0 24px rgba(61,220,151,0.6) !important; }
+.escaner-overlay--mal .escaner-mira { border-color: #FF5C7A !important; box-shadow: 0 0 0 100vmax rgba(255,92,122,0.18) !important; }

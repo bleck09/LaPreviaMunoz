@@ -39,14 +39,13 @@ const PuntoVenta = () => {
     return guardado === null ? window.innerWidth <= 900 : guardado === "1";
   });
   const [ultimoEscaneado, setUltimoEscaneado] = useState("");
-  const [ultimoItem, setUltimoItem] = useState(null); // lo último que se escaneó: foto, nombre y presentación
+  const [destello, setDestello] = useState(""); // "ok" | "mal": la mira de la cámara se pinta un instante, sin tapar la imagen
   const [fotoGrande, setFotoGrande] = useState(null); // { foto, nombre, detalle }: para que el cliente confirme cuál es
   const [recibo, setRecibo] = useState(null); // comprobante de la última venta
   const [verCobro, setVerCobro] = useState(false); // hoja aparte para cobrar
   const [verCatalogo, setVerCatalogo] = useState(false); // en celular el catálogo es una hoja aparte
   const alternarCamara = () => {
     setUltimoEscaneado("");
-    setUltimoItem(null);
     setCamara(v => { localStorage.setItem("pos_camara", v ? "0" : "1"); return !v; });
   };
   const inputBusqueda = useRef(null);
@@ -140,6 +139,21 @@ const PuntoVenta = () => {
     setCarrito(carrito.map(l => (l.key === key ? { ...l, cantidad: nueva } : l)));
   };
 
+  // Escribir la cantidad directamente (p. ej. 12 unidades); respeta el stock
+  const fijarCantidad = (key, valor) => {
+    if (valor === "") return;
+    const linea = carrito.find(l => l.key === key);
+    if (!linea) return;
+    let nueva = Math.max(1, Math.floor(Number(valor)) || 1);
+    const producto = productos.find(p => p.id === linea.id);
+    if (producto && llevaStock(producto)) {
+      const otras = unidadesEnCarrito(linea.id) - linea.cantidad * linea.factor;
+      const maxima = Math.floor((Number(producto.stockUnidades) - otras) / linea.factor);
+      if (nueva > maxima) { nueva = Math.max(1, maxima); toast.error(`Solo hay ${maxima} disponibles`, { id: "stock-cant" }); }
+    }
+    setCarrito(prev => prev.map(l => (l.key === key ? { ...l, cantidad: nueva } : l)));
+  };
+
   const eliminarLinea = (key) => setCarrito(carrito.filter(l => l.key !== key));
 
   const pedirVaciar = async () => {
@@ -154,13 +168,16 @@ const PuntoVenta = () => {
   const vaciarCarrito = () => {
     setCarrito([]);
     setVerCobro(false);
-    setUltimoItem(null);
     setMontoEfectivo("");
     setMontoQR("");
     setMetodoPago("Efectivo");
   };
 
   // ================= ESCANEO =================
+  const avisarLectura = (tipo) => {
+    setDestello(tipo);
+    setTimeout(() => setDestello(""), 450);
+  };
   // Devuelve true si el código corresponde a un producto (unidad o caja)
   const procesarCodigo = (codigo) => {
     let producto = null, nivel = null;
@@ -172,6 +189,7 @@ const PuntoVenta = () => {
     if (!producto) {
       // Lectura mal enfocada: no sirve de nada avisar, se sigue buscando sin interrumpir la venta
       if (!checksumOk(codigo)) { setUltimoEscaneado("Enfoca mejor el código"); return false; }
+      avisarLectura("mal");
       setUltimoEscaneado(`${codigo} no registrado`);
       if (estado.ultimo !== codigo) { // el mismo código frente a la cámara no vuelve a avisar
         estado.ultimo = codigo;
@@ -182,7 +200,8 @@ const PuntoVenta = () => {
     estado.ultimo = "";
     setNoRegistrado("");
     const ok = agregar(producto, nivel.nombre);
-    setUltimoItem({ key: `${producto.id}:${nivel.nombre}`, nombre: [producto.marca, producto.nombre].filter(Boolean).join(" "), foto: producto.fotoUrl || "", nivel: nivel.nombre, ok });
+    setUltimoEscaneado(ok ? `✓ ${[producto.marca, producto.nombre].filter(Boolean).join(" ")}` : "Sin más stock");
+    avisarLectura(ok ? "ok" : "mal");
     return ok;
   };
 
@@ -418,15 +437,7 @@ const PuntoVenta = () => {
             enLinea
             continuo
             mensaje={ultimoEscaneado || "Apunta al código de barras de cada producto"}
-            pie={ultimoItem && (
-              <div className={`pie-contenido ${ultimoItem.ok ? "" : "mal"}`} style={{ display: "contents" }}>
-                {ultimoItem.foto ? <img src={ultimoItem.foto} alt="" /> : <span className="pie-sin-foto" />}
-                <div className="pie-texto">
-                  <b>{ultimoItem.nombre}</b>
-                  <small>{ultimoItem.ok ? `${ultimoItem.nivel} · en la orden: ${carrito.find(l => l.key === ultimoItem.key)?.cantidad ?? 0}` : "No hay más stock"}</small>
-                </div>
-              </div>
-            )}
+            destello={destello}
             onDetect={procesarCodigo}
             onClose={alternarCamara}
           />
@@ -474,7 +485,8 @@ const PuntoVenta = () => {
                       </div>
                       <div className="item-controls">
                         <button onClick={() => modificarCantidad(l.key, -1)} aria-label={`Menos ${l.tipo}`}><FiMinus /></button>
-                        <span>{l.cantidad}</span>
+                        <input className="cant-directa" type="number" inputMode="numeric" min="1" value={l.cantidad} aria-label={`Cantidad de ${l.tipo}`}
+                          onFocus={(e) => e.target.select()} onChange={(e) => fijarCantidad(l.key, e.target.value)} />
                         <button onClick={() => modificarCantidad(l.key, 1)} disabled={llevaStock(prod) && quedan < l.factor} aria-label={`Más ${l.tipo}`}><FiPlus /></button>
                       </div>
                     </div>

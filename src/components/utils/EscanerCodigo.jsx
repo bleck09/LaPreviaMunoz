@@ -14,7 +14,7 @@ const enfocarSiSePuede = (stream) => {
 // Escáner de códigos de barras con la cámara. Usa el detector nativo del navegador y,
 // si no existe (iPhone, Firefox), la librería ZXing. Los lectores USB/Bluetooth no lo necesitan:
 // escriben el código como un teclado en cualquier campo de texto.
-const EscanerCodigo = ({ onDetect, onClose, continuo = false, mensaje = "", extra = null, enLinea = false, pie = null }) => {
+const EscanerCodigo = ({ onDetect, onClose, continuo = false, mensaje = "", extra = null, enLinea = false, pie = null, destello = "" }) => {
   const videoRef = useRef(null);
   const alDetectar = useRef(onDetect);
   const [error, setError] = useState("");
@@ -46,7 +46,7 @@ const EscanerCodigo = ({ onDetect, onClose, continuo = false, mensaje = "", extr
       candidatoVisto = ahora;
       if (seguidas < 3) return;
       if (continuo) {
-        const repetido = texto === ultimo && ahora - ultimoVisto < 1200;
+        const repetido = texto === ultimo && ahora - ultimoVisto < 2500; // el mismo código solo suma otra vez tras retirarlo ~2.5 s
         ultimo = texto;
         ultimoVisto = ahora;
         if (repetido) return;
@@ -106,7 +106,7 @@ const EscanerCodigo = ({ onDetect, onClose, continuo = false, mensaje = "", extr
   }, [continuo]);
 
   return (
-    <div className={`escaner-overlay ${enLinea ? "escaner-overlay--linea" : ""}`}>
+    <div className={`escaner-overlay ${enLinea ? "escaner-overlay--linea" : ""} ${destello ? `escaner-overlay--${destello}` : ""}`}>
       <button type="button" className="escaner-cerrar" onClick={onClose} aria-label={enLinea ? "Ocultar cámara" : "Cerrar"}>
         <FiX size={enLinea ? 18 : 26} />
       </button>
@@ -136,6 +136,7 @@ EscanerCodigo.propTypes = {
   mensaje: PropTypes.string,
   enLinea: PropTypes.bool,
   pie: PropTypes.node,
+  destello: PropTypes.string,
   extra: PropTypes.shape({ texto: PropTypes.string, accion: PropTypes.func }),
 };
 
