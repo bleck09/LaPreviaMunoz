@@ -781,3 +781,12 @@
 .vacio-grande small { color: var(--text-dim); font-size: 0.9rem; }
 @keyframes vacio-latido { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
 @media (prefers-reduced-motion: reduce) { .vacio-icono { animation: none; } }
+
+/* Aviso discreto de código no registrado (no interrumpe la venta) */
+.nr-barra { position: fixed; left: 10px; right: 10px; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 1500; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; background: #1a1f2e; border: 1px solid rgba(255,193,7,0.5); border-radius: 14px; box-shadow: 0 8px 30px rgba(0,0,0,0.5); animation: nr-sube 0.2s ease-out; }
+.nr-texto { flex: 1; min-width: 0; font-size: 0.88rem; color: #E3EBF3; } .nr-texto b { color: #FFC857; }
+.nr-agregar { display: inline-flex; align-items: center; gap: 4px; padding: 8px 12px; border: 0; border-radius: 10px; font-family: inherit; font-weight: 800; font-size: 0.85rem; color: #04141a; background: var(--primary); cursor: pointer; }
+.nr-aviso { font-size: 0.78rem; color: var(--text-dim); }
+.nr-cerrar { width: 32px; height: 32px; display: grid; place-items: center; border: 0; background: none; color: var(--text-dim); cursor: pointer; }
+@keyframes nr-sube { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (min-width: 901px) { .nr-barra { max-width: 460px; left: auto; right: 20px; bottom: 20px; } }

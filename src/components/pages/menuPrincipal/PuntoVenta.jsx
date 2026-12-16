@@ -8,6 +8,7 @@ import { BsQrCode, BsCashStack } from "react-icons/bs";
 import { MdQrCodeScanner } from "react-icons/md";
 import { confirmar } from "../../utils/Confirmar";
 import { useRefrescar } from "../../utils/useRefrescar";
+import { checksumOk } from "../../utils/codigos";
 import { imprimirRecibo } from "../../utils/recibo";
 import EscanerCodigo from "../../utils/EscanerCodigo";
 import { agruparProductos, coincideBusqueda, etiquetaVariante, llevaStock, presentacionesDe } from "../../utils/productos";
@@ -168,23 +169,29 @@ const PuntoVenta = () => {
       if (x) { producto = p; nivel = x; break; }
     }
     const estado = noRegRef.current;
-    if (estado.abierto) return false; // hay una pregunta abierta: se ignoran más lecturas
     if (!producto) {
-      setUltimoEscaneado(`❌ ${codigo} no registrado`);
-      if (estado.ultimo !== codigo) { // la misma etiqueta frente a la cámara no vuelve a preguntar
+      // Lectura mal enfocada: no sirve de nada avisar, se sigue buscando sin interrumpir la venta
+      if (!checksumOk(codigo)) { setUltimoEscaneado("Enfoca mejor el código"); return false; }
+      setUltimoEscaneado(`${codigo} no registrado`);
+      if (estado.ultimo !== codigo) { // el mismo código frente a la cámara no vuelve a avisar
         estado.ultimo = codigo;
-        estado.abierto = true;
         setNoRegistrado(codigo);
       }
       return false;
     }
     estado.ultimo = "";
+    setNoRegistrado("");
     const ok = agregar(producto, nivel.nombre);
     setUltimoItem({ key: `${producto.id}:${nivel.nombre}`, nombre: [producto.marca, producto.nombre].filter(Boolean).join(" "), foto: producto.fotoUrl || "", nivel: nivel.nombre, ok });
     return ok;
   };
 
-  const cerrarNoRegistrado = () => { noRegRef.current.abierto = false; setNoRegistrado(""); };
+  const cerrarNoRegistrado = () => setNoRegistrado("");
+  useEffect(() => {
+    if (!noRegistrado) return undefined;
+    const t = setTimeout(() => setNoRegistrado(""), 8000); // el aviso se va solo
+    return () => clearTimeout(t);
+  }, [noRegistrado]);
   const registrarProducto = () => {
     sessionStorage.setItem("producto_nuevo", noRegistrado);
     cerrarNoRegistrado();
@@ -595,22 +602,12 @@ const PuntoVenta = () => {
       )}
 
       {noRegistrado && (
-        <div className="cat-fondo" onClick={cerrarNoRegistrado}>
-          <div className="cat-hoja" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Producto no registrado">
-            <h3 className="nr-titulo">Producto no registrado</h3>
-            <p className="texto-tenue">El código <strong className="nr-codigo">{noRegistrado}</strong> no está en el inventario.</p>
-            {["ti", "administrador"].includes(rol) ? (
-              <div className="nr-acciones">
-                <button className="btn btn--fantasma" onClick={cerrarNoRegistrado}>Ahora no</button>
-                <button className="btn btn--primario" onClick={registrarProducto}><FiPlus /> Agregar producto</button>
-              </div>
-            ) : (
-              <>
-                <p className="texto-tenue">Avisa a la administradora para que lo registre.</p>
-                <button className="btn btn--primario btn--bloque" onClick={cerrarNoRegistrado}>Entendido</button>
-              </>
-            )}
-          </div>
+        <div className="nr-barra" role="status">
+          <span className="nr-texto">Código <b>{noRegistrado}</b> no registrado</span>
+          {["ti", "administrador"].includes(rol)
+            ? <button type="button" className="nr-agregar" onClick={registrarProducto}><FiPlus /> Agregar</button>
+            : <span className="nr-aviso">Avisa a la administradora</span>}
+          <button type="button" className="nr-cerrar" onClick={cerrarNoRegistrado} aria-label="Cerrar aviso"><FiX /></button>
         </div>
       )}
     </div>

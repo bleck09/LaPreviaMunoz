@@ -4,7 +4,12 @@ import { FiX } from "react-icons/fi";
 import "./EscanerCodigo.css";
 
 const FORMATOS = ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "itf"];
-const CAMARA = { video: { facingMode: { ideal: "environment" } }, audio: false };
+// Más resolución y enfoque continuo: los códigos de barras finos necesitan imagen nítida
+const CAMARA = { video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: "continuous" }] }, audio: false };
+const enfocarSiSePuede = (stream) => {
+  const pista = stream?.getVideoTracks?.()[0];
+  pista?.applyConstraints?.({ advanced: [{ focusMode: "continuous" }] }).catch(() => {});
+};
 
 // Escáner de códigos de barras con la cámara. Usa el detector nativo del navegador y,
 // si no existe (iPhone, Firefox), la librería ZXing. Los lectores USB/Bluetooth no lo necesitan:
@@ -28,10 +33,18 @@ const EscanerCodigo = ({ onDetect, onClose, continuo = false, mensaje = "", extr
     // cuando salió de la imagen (más de 1.2 s sin verlo). Así una etiqueta quieta suma 1, no 20.
     let ultimo = "";
     let ultimoVisto = 0;
+    // Una lectura solo vale si se repite igual en fotogramas seguidos: las borrosas cambian cada vez
+    let candidato = "";
+    let seguidas = 0;
+    let candidatoVisto = 0;
     const terminar = (codigo) => {
       const ahora = Date.now();
       if (!activo || !codigo) return;
       const texto = String(codigo).trim();
+      if (texto === candidato && ahora - candidatoVisto < 700) seguidas += 1;
+      else { candidato = texto; seguidas = 1; }
+      candidatoVisto = ahora;
+      if (seguidas < 3) return;
       if (continuo) {
         const repetido = texto === ultimo && ahora - ultimoVisto < 1200;
         ultimo = texto;
@@ -57,6 +70,7 @@ const EscanerCodigo = ({ onDetect, onClose, continuo = false, mensaje = "", extr
           }
           const video = videoRef.current;
           video.srcObject = stream;
+          enfocarSiSePuede(stream);
           await video.play();
           const buscar = async () => {
             if (!activo) return;

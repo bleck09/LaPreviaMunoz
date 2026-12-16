@@ -1,6 +1,7 @@
 import PantallaCarga from "../../utils/PantallaCarga";
 import { confirmar } from "../../utils/Confirmar";
 import { useRefrescar } from "../../utils/useRefrescar";
+import { checksumOk } from "../../utils/codigos";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { db } from "../../../firebase";
 import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, Timestamp, increment } from "firebase/firestore";
@@ -258,6 +259,12 @@ const Inventario = () => {
 
   const alEscanear = (codigo) => {
     const modo = escaner;
+    if (!checksumOk(codigo) && !buscarPorCodigo(codigo)) {
+      toast.error("No se leyó bien. Acerca y enfoca el código, e intenta otra vez.", { id: "lectura-mala" });
+      setEscaner(null);
+      setTimeout(() => setEscaner(modo), 80); // se vuelve a abrir la cámara para otro intento
+      return;
+    }
     setEscaner(null);
     if (modo === "nuevo") {
       const existente = buscarPorCodigo(codigo);
