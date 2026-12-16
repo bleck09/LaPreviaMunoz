@@ -735,24 +735,19 @@ const Inventario = () => {
                   <div className="datos-section">
                     {!cfg.categoriaAuto && (
                       <div className="campo">
-                        <label>{cfg.claseEtiqueta || "Categoría"} {cfg.categoria && <small>(opcional)</small>}</label>
+                        <label>{cfg.claseEtiqueta || "Categoría"}</label>
                         <SelectorCategoria valor={form.categoria} categorias={categorias} crear={crearCategoria} tipo={form.tipo}
                           onChange={(v) => setForm(prev => ({ ...prev, categoria: v }))} onAdministrar={() => setVerCategorias(true)} />
-                        {cfg.claseAyuda && <p className="texto-ayuda">{cfg.claseAyuda}</p>}
-                      </div>
+                                              </div>
                     )}
                     <div className="campo">
-                      <label>Marca <small>(opcional)</small></label>
+                      <label>Marca</label>
                       <input className="input" type="text" name="marca" placeholder={cfg.ejemploMarca || "Ej. Coca-Cola"} value={form.marca} onChange={handleChange} />
                     </div>
                     <div className="campo">
-                      <label>{cfg.nombreEtiqueta || "Nombre del producto"}</label>
+                      <label>{cfg.nombreEtiqueta || "Nombre"}</label>
                       <input className="input" type="text" name="nombre" placeholder={cfg.ejemploNombre} value={form.nombre} onChange={handleChange} required />
-                      <p className="texto-ayuda">{cfg.nombreAyuda || "Escribe solo el nombre, sin el tamaño. Los tamaños del mismo nombre se agrupan solos."}</p>
                     </div>
-                    {form.nombre.trim() && (
-                      <div className="vista-nombre">Así se verá: <b>{[form.marca.trim(), form.nombre.trim()].filter(Boolean).join(" ")}</b></div>
-                    )}
                     {hermanos.length > 0 && (
                       <div className="aviso-familia">
                         <b>Ya tienes «{hermanos[0].nombre}»:</b> {hermanos.map(h => etiquetaVariante(h)).join(", ")}. Este será otro tamaño de la misma familia.
@@ -761,7 +756,7 @@ const Inventario = () => {
 
                     {cfg.tamanos && (
                       <div className="campo">
-                        <label>Tamaño <small>(opcional)</small></label>
+                        <label>Tamaño</label>
                         <div className="cat-chips">
                           {TAMANOS.map(t => (
                             <button type="button" key={t} className={`chip ${form.tamano === t ? "chip--activo" : ""}`} onClick={() => setForm(prev => ({ ...prev, tamano: prev.tamano === t ? "" : t }))}>{t}</button>

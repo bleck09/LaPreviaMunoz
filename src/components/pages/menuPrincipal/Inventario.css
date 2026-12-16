@@ -750,3 +750,5 @@ button.tipo-actual { cursor: pointer; }
   .modal-overlay .modal-content { height: 100dvh; max-height: 100dvh; border-radius: 0; }
   .modal-form .modal-actions { padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
 }
+
+.enlace-guardar { border: 0 !important; background: none !important; padding: 6px !important; margin: 0 0 2px !important; text-decoration: underline; font-size: 0.85rem !important; }
