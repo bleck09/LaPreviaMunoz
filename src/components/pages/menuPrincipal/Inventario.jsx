@@ -488,7 +488,6 @@ const Inventario = () => {
           )}
         </div>
         <span className="pc-precio">{principal ? `${principal.nombre !== "Unidad" ? `${principal.nombre} ` : ""}Bs ${Number(principal.precio).toFixed(2)}` : "Falta precio"}</span>
-        {precios.length > 1 && <span className="pc-otros">+{precios.length - 1} presentación{precios.length > 2 ? "es" : ""}</span>}
       </div>
     );
   };
@@ -532,6 +531,7 @@ const Inventario = () => {
         {cuentaPendiente > 0 && <button type="button" className={`chip chip-aviso ${filtroStock === "pendiente" ? "chip--activo" : ""}`} onClick={() => setFiltroStock("pendiente")}>Por completar ({cuentaPendiente})</button>}
         <button type="button" className={`chip chip-aviso ${filtroStock === "bajo" ? "chip--activo" : ""}`} onClick={() => setFiltroStock("bajo")}>Stock bajo ({cuentaBajo})</button>
         <button type="button" className={`chip chip-peligro ${filtroStock === "agotado" ? "chip--activo" : ""}`} onClick={() => setFiltroStock("agotado")}>Agotados ({cuentaAgotado})</button>
+        <button type="button" className="chip chip-icono solo-movil" onClick={() => setVerCategorias(true)} aria-label="Categorías"><FiTag /></button>
       </div>
 
       <div className="prod-grid">

@@ -299,7 +299,7 @@ const MenuPrincipal = () => {
           )}
           <div className="tb-marca">
             <img src={iconoMarca} alt="" />
-            <span><b>LA PREVIA</b> <em>MUÑOZ</em></span>
+            <span>{MENU.find(m => m.id === activeView)?.label ? <b>{MENU.find(m => m.id === activeView).label}</b> : <><b>LA PREVIA</b> <em>MUÑOZ</em></>}</span>
           </div>
           <button className="tb-cuenta" onClick={() => setMasAbierto(true)} aria-label="Cuenta y más opciones">
             {fotoPerfil ? <img src={fotoPerfil} alt="" /> : <FiUser size={18} />}
