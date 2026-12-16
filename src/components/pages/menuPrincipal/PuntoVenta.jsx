@@ -437,10 +437,6 @@ const PuntoVenta = () => {
                     <span><b>Escanear código</b><small>Abre la cámara y apunta al código de barras</small></span>
                   </button>
                 )}
-                <button type="button" className="vacio-btn" onClick={() => setVerCatalogo(true)}>
-                  <FiSearch size={30} />
-                  <span><b>Buscar producto</b><small>Escribe el nombre o elige por la foto</small></span>
-                </button>
                 {camara && <p className="vacio-nota">La cámara está encendida: apunta al código del producto.</p>}
               </div>
             </>
@@ -490,10 +486,9 @@ const PuntoVenta = () => {
               );
             })
           )}
-          {carrito.length > 0 && (
+          {carrito.length > 0 && !camara && (
             <div className="agregar-fila solo-movil">
               {!camara && <button type="button" className="chip" onClick={alternarCamara}><MdQrCodeScanner /> Escanear</button>}
-              <button type="button" className="chip" onClick={() => setVerCatalogo(true)}><FiSearch /> Buscar otro producto</button>
             </div>
           )}
         </div>
