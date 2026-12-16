@@ -752,3 +752,7 @@ button.tipo-actual { cursor: pointer; }
 }
 
 .enlace-guardar { border: 0 !important; background: none !important; padding: 6px !important; margin: 0 0 2px !important; text-decoration: underline; font-size: 0.85rem !important; }
+
+/* Botones de opciones: cada fila ocupa todo el ancho (sin huecos a un lado) */
+.paso-cuerpo .cat-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.paso-cuerpo .cat-chips .chip { flex: 1 1 auto; justify-content: center; text-align: center; min-height: 42px; display: inline-flex; align-items: center; }
