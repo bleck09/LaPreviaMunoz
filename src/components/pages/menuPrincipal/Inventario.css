@@ -619,3 +619,4 @@ button.tipo-actual { cursor: pointer; }
 .enlace-sutil { background: none; border: 0; padding: 0 0 14px; font-family: inherit; color: var(--primary); font-size: 0.85rem; text-decoration: underline; cursor: pointer; }
 .pres-modal-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
 .pres-modal-botones .btn--bloque { grid-column: 1 / -1; }
+.interruptor-venta { margin: 4px 0 14px; }

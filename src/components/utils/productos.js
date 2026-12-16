@@ -192,10 +192,15 @@ export const recalcularNiveles = (f, editando = false) => {
   });
   const costoBase = !editando && unidades > 0 ? gasto / unidades : mejor;
   const margen = parseFloat(f.margen) || 0;
+  // Sin costos: si solo se puso el precio de una presentación (p. ej. la caja), las menores se sugieren dividiéndolo
+  let refF = 0, refP = 0;
+  f.niveles.forEach((n, i) => { const p = parseFloat(n.precio) || 0; if (n.precioEditado && !n.noVende && p > 0 && fs[i] >= refF) { refF = fs[i]; refP = p; } });
   const niveles = f.niveles.map((n, i) => {
-    if (n.precioEditado) return n;
+    if (n.precioEditado || n.noVende) return n;
     const c = (parseFloat(n.costo) || 0) > 0 ? parseFloat(n.costo) : costoBase * fs[i];
-    return { ...n, precio: c > 0 ? Math.ceil(c * (1 + margen / 100)).toFixed(2) : "" };
+    if (c > 0) return { ...n, precio: Math.ceil(c * (1 + margen / 100)).toFixed(2) };
+    if (refP > 0 && fs[i] < refF) return { ...n, precio: (Math.ceil((refP / refF) * fs[i] * 2) / 2).toFixed(2) };
+    return { ...n, precio: "" };
   });
   return { ...f, niveles, costoUnitario: costoBase.toFixed(2) };
 };

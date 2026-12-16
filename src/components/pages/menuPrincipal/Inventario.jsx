@@ -232,7 +232,7 @@ const Inventario = () => {
         return {
           niveles: pres.map((x, i) => ({
             nombre: x.nombre, antes: i ? pres[i - 1].nombre : "", trae: i ? String(Math.round(x.factor / pres[i - 1].factor)) : "",
-            cant: String(cants[i]), costo: x.costo > 0 ? String(x.costo) : "", precio: x.precio > 0 ? String(x.precio) : "", precioEditado: true, codigo: x.codigo || ""
+            cant: String(cants[i]), costo: x.costo > 0 ? String(x.costo) : "", precio: x.precio > 0 ? String(x.precio) : "", noVende: !(x.precio > 0), precioEditado: true, codigo: x.codigo || ""
           }))
         };
       })(),

@@ -107,7 +107,7 @@ export const PasoCompra = ({ form, setForm, editando }) => {
   const total = form.niveles.reduce((a, n, i) => a + (parseFloat(n.cant) || 0) * fs[i], 0);
   const costoBase = parseFloat(form.costoUnitario) || 0;
   const costoDe = (n, i) => ((parseFloat(n.costo) || 0) > 0 ? parseFloat(n.costo) : costoBase * fs[i]);
-  const listo = (n, i) => (parseFloat(n.precio) || 0) > 0 && costoDe(n, i) > 0;
+  const listo = (n, i) => (n.noVende || (parseFloat(n.precio) || 0) > 0) && (costoDe(n, i) > 0 || (parseFloat(n.precio) || 0) > 0);
   const faltan = form.niveles.filter((n, i) => !listo(n, i)).length;
 
   const n = abierto >= 0 ? form.niveles[abierto] : null;
@@ -136,7 +136,7 @@ export const PasoCompra = ({ form, setForm, editando }) => {
                 <b>{nombreUnidades(x.nombre)}</b>
                 <small>
                   {ok
-                    ? `${form.controlaStock && parseFloat(x.cant) > 0 ? `${x.cant} · ` : ""}Compra Bs ${costoDe(x, i).toFixed(2)} · Vende Bs ${precio.toFixed(2)}`
+                    ? `${form.controlaStock && parseFloat(x.cant) > 0 ? `${x.cant} · ` : ""}${costoDe(x, i) > 0 ? `Compra Bs ${costoDe(x, i).toFixed(2)} · ` : ""}${x.noVende ? "No se vende así" : `Vende Bs ${precio.toFixed(2)}`}`
                     : i > 0 ? `1 = ${fs[i]} ${minus(nombreUnidades(base))} · toca para llenar` : "Toca para llenar"}
                 </small>
               </span>
@@ -206,12 +206,18 @@ export const PasoCompra = ({ form, setForm, editando }) => {
               </button>
             )}
 
-            <div className="campo">
-              <label>Precio de venta (Bs)</label>
-              <input className="input input-grande price-input-highlight" type="number" inputMode="decimal" step="0.01" min="0" placeholder="Sin venta"
-                value={n.precio} onChange={(e) => pone({ precio: e.target.value, precioEditado: true })} />
-              {(() => { const c = costoDe(n, abierto); const v = parseFloat(n.precio) || 0; return v > 0 && c > 0 ? <small className="pista">Ganas <b>Bs {(v - c).toFixed(2)}</b> por cada {minus(n.nombre)}</small> : null; })()}
-            </div>
+            <label className="interruptor interruptor-venta">
+              <input type="checkbox" checked={!n.noVende} onChange={(e) => pone(e.target.checked ? { noVende: false, precioEditado: false } : { noVende: true, precio: "", precioEditado: true })} />
+              <i /> <span>Vender por {minus(n.nombre)}</span>
+            </label>
+            {!n.noVende && (
+              <div className="campo">
+                <label>Precio de venta (Bs)</label>
+                <input className="input input-grande price-input-highlight" type="number" inputMode="decimal" step="0.01" min="0" placeholder="0.00"
+                  value={n.precio} onChange={(e) => pone({ precio: e.target.value, precioEditado: true })} />
+                {(() => { const c = costoDe(n, abierto); const v = parseFloat(n.precio) || 0; return v > 0 && c > 0 ? <small className="pista">Ganas <b>Bs {(v - c).toFixed(2)}</b> por cada {minus(n.nombre)}</small> : null; })()}
+              </div>
+            )}
 
             <div className="pres-modal-botones">
               {abierto < form.niveles.length - 1
@@ -274,7 +280,7 @@ export const PasoPrecios = ({ form, setForm, editando, onEscanear, sinCodigo }) 
             <div className="campo">
               <label>Precio de venta (Bs)</label>
               <input className="input price-input-highlight" type="number" inputMode="decimal" step="0.01" min="0" placeholder="Sin venta"
-                value={n.precio} onChange={(e) => cambiarNivel(setForm, editando, i, { precio: e.target.value, precioEditado: true })} />
+                value={n.precio} onChange={(e) => cambiarNivel(setForm, editando, i, { precio: e.target.value, precioEditado: true, noVende: false })} />
             </div>
             {precio > 0 && costoNivel > 0 && (
               <p className="resumen-total">Cuesta Bs {costoNivel.toFixed(2)} · ganas <b>Bs {gana.toFixed(2)}</b> ({((gana / costoNivel) * 100).toFixed(0)} %)</p>
