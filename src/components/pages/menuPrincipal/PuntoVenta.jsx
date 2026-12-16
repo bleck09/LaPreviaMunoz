@@ -430,11 +430,11 @@ const PuntoVenta = () => {
             <>
               <div className="empty-cart-msg solo-pc">Escanea o toca un producto para empezar</div>
               <div className="vacio-acciones solo-movil">
-                <h4>¿Qué vas a vender?</h4>
                 {!camara && (
-                  <button type="button" className="vacio-btn vacio-btn--principal" onClick={alternarCamara}>
-                    <MdQrCodeScanner size={34} />
-                    <span><b>Escanear código</b><small>Abre la cámara y apunta al código de barras</small></span>
+                  <button type="button" className="vacio-grande" onClick={alternarCamara}>
+                    <span className="vacio-icono"><MdQrCodeScanner size={84} /></span>
+                    <b>Toca para escanear</b>
+                    <small>Apunta la cámara al código de barras</small>
                   </button>
                 )}
                 {camara && <p className="vacio-nota">La cámara está encendida: apunta al código del producto.</p>}
