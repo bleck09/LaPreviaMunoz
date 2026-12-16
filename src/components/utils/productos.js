@@ -128,7 +128,7 @@ export const generarCodigoInterno = (existentes = []) => {
 // El stock siempre se guarda en la unidad más chica que el producto maneja (la «base»).
 // ============================================================
 export const NIVELES_ORDEN = ["Unidad", "Pack", "Cajetilla", "Bandeja", "Paquete", "Cartón", "Caja", "Cajón"];
-export const ordenNivel = (n) => { const i = NIVELES_ORDEN.indexOf(n); return i === -1 ? 99 : i; };
+export const esNivelPropio = (n) => !NIVELES_ORDEN.includes(n);
 
 // Cuántos trae normalmente un nivel respecto al anterior (solo sugerencias)
 const TRAE = {
@@ -144,7 +144,9 @@ const nivelVacio = (nombre, antes, comunes) => ({
 
 // Ordena de menor a mayor los niveles marcados y conserva lo ya escrito
 export const armarNiveles = (nombres, actuales = [], comunes = []) => {
-  const ordenados = [...new Set(nombres)].sort((a, b) => ordenNivel(a) - ordenNivel(b));
+  // Los nombres conocidos tienen lugar fijo; los propios (ej. "Bolsa") usan el rank que la persona les dio (por defecto, al final)
+  const rango = (n) => (NIVELES_ORDEN.includes(n) ? NIVELES_ORDEN.indexOf(n) : (actuales.find(x => x.nombre === n)?.rank ?? 99));
+  const ordenados = [...new Set(nombres)].sort((a, b) => rango(a) - rango(b));
   return ordenados.map((nombre, i) => {
     const antes = i === 0 ? "" : ordenados[i - 1];
     const previo = actuales.find(n => n.nombre === nombre);

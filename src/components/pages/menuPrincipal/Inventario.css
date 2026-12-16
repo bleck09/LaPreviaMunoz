@@ -641,3 +641,9 @@ button.tipo-actual { cursor: pointer; }
 .trae-titulo { color: var(--text-dim) !important; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px !important; }
 .trae-cadena strong, .trae-cadena b { color: var(--primary); }
 .trae-total { margin-top: 6px !important; padding-top: 8px; border-top: 1px dashed rgba(255,255,255,0.15); }
+
+.trae-mover { grid-column: 1 / -1; display: flex; gap: 8px; }
+.trae-mover button { flex: 1; padding: 8px 6px; font-family: inherit; font-size: 0.8rem; color: #FFC857; background: rgba(255,193,7,0.08); border: 1px solid rgba(255,193,7,0.4); border-radius: 10px; cursor: pointer; }
+.trae-mover button:disabled { opacity: 0.3; cursor: not-allowed; }
+.trae-fila { grid-template-areas: "que que" "mov mov" "step uni"; }
+.trae-mover { grid-area: mov; }

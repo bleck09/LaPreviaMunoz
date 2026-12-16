@@ -3,7 +3,7 @@ import PropTypes from "prop-types";
 import { createPortal } from "react-dom";
 import { FiPlus, FiCheck, FiChevronRight } from "react-icons/fi";
 import { MdQrCodeScanner } from "react-icons/md";
-import { armarNiveles, factoresDe, recalcularNiveles, nombreUnidades } from "./productos";
+import { armarNiveles, factoresDe, recalcularNiveles, nombreUnidades, esNivelPropio, NIVELES_ORDEN } from "./productos";
 
 // Los tres pasos del formulario que manejan cómo viene, cuánto se compró y a cuánto se vende cada presentación.
 // Todos escriben en form.niveles: [{ nombre, trae, cant, costo, precio, codigo }] ordenado de menor a mayor.
@@ -26,6 +26,17 @@ export const PasoPresentaciones = ({ cfg, form, setForm, editando }) => {
     const sel = nombres.includes(nombre) ? nombres.filter(x => x !== nombre) : [...nombres, nombre];
     if (!sel.length) return; // siempre debe quedar al menos una
     setForm(prev => recalcularNiveles({ ...prev, niveles: armarNiveles(sel, prev.niveles, cfg.comunes) }, editando));
+  };
+  // Mueve una presentación propia (ej. "Bolsa") un lugar: dir = +1 más grande, -1 más chica
+  const mover = (i, dir) => {
+    const lista = form.niveles.map(n => ({ ...n, rank: NIVELES_ORDEN.includes(n.nombre) ? NIVELES_ORDEN.indexOf(n.nombre) : (n.rank ?? 99) }));
+    const j = i + dir;
+    if (j < 1 || j >= lista.length) return;
+    const vecino = lista[j].rank;
+    const mas = lista[j + dir]?.rank;
+    const nuevo = mas === undefined ? vecino + dir : (vecino + mas) / 2;
+    lista[i] = { ...lista[i], rank: nuevo };
+    setForm(prev => recalcularNiveles({ ...prev, niveles: armarNiveles(lista.map(n => n.nombre), lista, cfg.comunes) }, editando));
   };
   const agregarOtra = () => {
     const n = otra.trim();
@@ -73,6 +84,12 @@ export const PasoPresentaciones = ({ cfg, form, setForm, editando }) => {
           {form.niveles.map((n, i) => ({ n, i })).filter(x => x.i > 0).reverse().map(({ n, i }) => (
             <div className="trae-fila" key={n.nombre}>
               <span className="trae-que"><em>1</em> <b>{minus(n.nombre)}</b> <span>trae…</span></span>
+              {esNivelPropio(n.nombre) && (
+                <span className="trae-mover" aria-label={`Lugar de ${n.nombre}`}>
+                  <button type="button" disabled={i >= form.niveles.length - 1} onClick={() => mover(i, 1)}>▲ Más grande</button>
+                  <button type="button" disabled={i <= 1} onClick={() => mover(i, -1)}>▼ Más chica</button>
+                </span>
+              )}
               <div className="trae-stepper">
                 <button type="button" aria-label="Menos" onClick={() => cambiarNivel(setForm, editando, i, { trae: String(Math.max(2, (parseInt(n.trae) || 2) - 1)) })}>−</button>
                 <input type="number" inputMode="numeric" min="2" step="1" value={n.trae} required aria-label={`Cuántos ${minus(nombreUnidades(n.antes))} trae un ${minus(n.nombre)}`}
