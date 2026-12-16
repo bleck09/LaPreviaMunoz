@@ -701,7 +701,7 @@ const Inventario = () => {
                       ) : (
                         <div className="foto-empty">
                           <FiUploadCloud size={40} />
-                          <span>Toca para elegir de la galería</span>
+                          <span>Agregar foto</span>
                         </div>
                       )}
                     </label>
@@ -718,15 +718,14 @@ const Inventario = () => {
 
                   {(!form.sinCodigo || editandoId) && (
                   <div className="input-group">
-                    <label>Código de barras <small>(puedes ponerlo después)</small></label>
+                    <label>Código de barras <small>(opcional)</small></label>
                     <div className="campo-con-boton">
-                      <input type="text" name="codigoBarras" placeholder="Escanea o escribe el código"
+                      <input type="text" name="codigoBarras" placeholder="Escanear o escribir"
                         value={form.codigoBarras} onChange={handleChange} onKeyDown={bloquearEnter} />
                       <button type="button" className="btn btn--activo btn--icono" onClick={() => setEscaner("unidad")} aria-label="Escanear con la cámara">
                         <MdQrCodeScanner size={22} />
                       </button>
                     </div>
-                    <p className="texto-ayuda">Si lo dejas vacío, el sistema le crea uno interno. Cuando tengas el código real, lo pones al editar.</p>
                   </div>
                   )}
 

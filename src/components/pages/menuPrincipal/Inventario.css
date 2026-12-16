@@ -736,3 +736,4 @@ button.tipo-actual { cursor: pointer; }
 
 .enlace-guardar { display: block; width: 100%; margin: 6px 0 10px; padding: 10px; background: none; border: 1px dashed rgba(0,229,255,0.4); border-radius: 12px; font-family: inherit; font-size: 0.9rem; color: var(--primary); cursor: pointer; }
 .enlace-guardar:disabled { opacity: 0.5; }
+.foto-label-box { width: min(100%, 210px) !important; max-height: 44vh !important; }
