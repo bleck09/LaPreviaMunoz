@@ -135,6 +135,13 @@ const Inventario = () => {
     return true;
   };
   const siguiente = () => { if (pasoValido()) setPaso(p => Math.min(PASOS.length, p + 1)); };
+  // Guardar solo lo básico (sin compra ni precios) para completar después
+  const guardarRapido = () => {
+    if (!pasoValido()) return;
+    if (!form.nombre.trim()) { toast.error("Escribe el nombre del producto."); setPaso(2); return; }
+    if (!form.categoria) { toast.error("Elige una categoría o crea una nueva."); setPaso(2); return; }
+    handleSubmit({ preventDefault() {} }, true);
+  };
   const irAPaso = (n) => { if (n <= paso || pasoValido()) setPaso(n); };
   // Enter avanza de paso (y no guarda por error) hasta llegar al último
   const teclaFormulario = (e) => {
@@ -305,14 +312,14 @@ const Inventario = () => {
   // ==========================================
   // GUARDAR
   // ==========================================
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e, rapido = false) => {
     e.preventDefault();
-    if (paso < PASOS.length) { siguiente(); return; } // nunca guardar antes del último paso
+    if (paso < PASOS.length && !rapido) { siguiente(); return; } // nunca guardar antes del último paso
     // Sin código de barras: se asigna un código interno para que el producto igual se pueda buscar y escanear
     const escrito = form.codigoBarras.trim();
-    const codigoBarras = form.sinCodigo
-      ? (escrito.startsWith("LPM-") ? escrito : generarCodigoInterno(productos.map(p => p.codigoBarras)))
-      : escrito || generarCodigoInterno(productos.map(p => p.codigoBarras));
+    const codigoBarras = (form.sinCodigo && !editandoId)
+      ? generarCodigoInterno(productos.map(p => p.codigoBarras))
+      : escrito || generarCodigoInterno(productos.map(p => p.codigoBarras)); // sin código escrito: se crea uno interno y se puede cambiar al editar
     const codigosAltos = form.niveles.slice(1).map(n => n.codigo.trim());
     const todos = [codigoBarras, ...codigosAltos].filter(Boolean);
 
@@ -327,7 +334,7 @@ const Inventario = () => {
       toast.error(`Ese código ya está en "${repetido.nombre}".`);
       return;
     }
-    if (!form.niveles.some(n => parseFloat(n.precio) > 0)) {
+    if (!rapido && !form.niveles.some(n => parseFloat(n.precio) > 0)) {
       toast.error("Pon el precio de venta de al menos una presentación.");
       setPaso(5);
       return;
@@ -449,9 +456,11 @@ const Inventario = () => {
     if (n <= 0) return "agotado";
     return n <= Number(p.stockMinimo ?? 5) ? "bajo" : "ok";
   };
+  const sinPrecio = (p) => !presentacionesDe(p).some(x => Number(x.precio) > 0);
+  const cuentaPendiente = productos.filter(sinPrecio).length;
   const cuentaBajo = productos.filter(p => estadoStock(p) === "bajo").length;
   const cuentaAgotado = productos.filter(p => estadoStock(p) === "agotado").length;
-  const productosFiltrados = productos.filter(p => coincideBusqueda(p, busqueda) && (filtroStock === "todos" || estadoStock(p) === filtroStock));
+  const productosFiltrados = productos.filter(p => coincideBusqueda(p, busqueda) && (filtroStock === "todos" || (filtroStock === "pendiente" ? sinPrecio(p) : estadoStock(p) === filtroStock)));
   const grupos = agruparProductos(productosFiltrados);
   const cfg = TIPOS[form.tipo] || TIPOS.otro;
   // Otros tamaños ya registrados con el mismo nombre (para avisar y no duplicar)
@@ -478,7 +487,7 @@ const Inventario = () => {
               onClick={(e) => { e.stopPropagation(); setFotoGrande({ foto: p.fotoUrl, nombre: [p.marca, p.nombre].filter(Boolean).join(" "), detalle: [p.tamano, p.presentacion].filter(Boolean).join(" · ") }); }}><FiMaximize2 /></button>
           )}
         </div>
-        <span className="pc-precio">{principal ? `${principal.nombre !== "Unidad" ? `${principal.nombre} ` : ""}Bs ${Number(principal.precio).toFixed(2)}` : "Sin precio"}</span>
+        <span className="pc-precio">{principal ? `${principal.nombre !== "Unidad" ? `${principal.nombre} ` : ""}Bs ${Number(principal.precio).toFixed(2)}` : "Falta precio"}</span>
         {precios.length > 1 && <span className="pc-otros">+{precios.length - 1} presentación{precios.length > 2 ? "es" : ""}</span>}
       </div>
     );
@@ -520,6 +529,7 @@ const Inventario = () => {
 
       <div className="cat-chips filtros-stock">
         <button type="button" className={`chip ${filtroStock === "todos" ? "chip--activo" : ""}`} onClick={() => setFiltroStock("todos")}>Todos ({productos.length})</button>
+        {cuentaPendiente > 0 && <button type="button" className={`chip chip-aviso ${filtroStock === "pendiente" ? "chip--activo" : ""}`} onClick={() => setFiltroStock("pendiente")}>Por completar ({cuentaPendiente})</button>}
         <button type="button" className={`chip chip-aviso ${filtroStock === "bajo" ? "chip--activo" : ""}`} onClick={() => setFiltroStock("bajo")}>Stock bajo ({cuentaBajo})</button>
         <button type="button" className={`chip chip-peligro ${filtroStock === "agotado" ? "chip--activo" : ""}`} onClick={() => setFiltroStock("agotado")}>Agotados ({cuentaAgotado})</button>
       </div>
@@ -706,17 +716,17 @@ const Inventario = () => {
                   </div>
                 </div>
 
-                  {!form.sinCodigo && (
+                  {(!form.sinCodigo || editandoId) && (
                   <div className="input-group">
-                    <label>Código de barras</label>
+                    <label>Código de barras <small>(puedes ponerlo después)</small></label>
                     <div className="campo-con-boton">
-                      <input type="text" name="codigoBarras" placeholder="Escanea o escribe el código" required
+                      <input type="text" name="codigoBarras" placeholder="Escanea o escribe el código"
                         value={form.codigoBarras} onChange={handleChange} onKeyDown={bloquearEnter} />
                       <button type="button" className="btn btn--activo btn--icono" onClick={() => setEscaner("unidad")} aria-label="Escanear con la cámara">
                         <MdQrCodeScanner size={22} />
                       </button>
                     </div>
-                    <p className="texto-ayuda">Si el producto no trae código, vuelve atrás y activa «Producto sin código de barras»: se le crea uno interno.</p>
+                    <p className="texto-ayuda">Si lo dejas vacío, el sistema le crea uno interno. Cuando tengas el código real, lo pones al editar.</p>
                   </div>
                   )}
 
@@ -792,9 +802,14 @@ const Inventario = () => {
 
                 {paso === 3 && <PasoPresentaciones cfg={cfg} form={form} setForm={setForm} editando={Boolean(editandoId)} />}
                 {paso === 4 && <PasoCompra form={form} setForm={setForm} editando={Boolean(editandoId)} />}
-                {paso === 5 && <PasoPrecios sinCodigo={form.sinCodigo} form={form} setForm={setForm} editando={Boolean(editandoId)} onEscanear={(i) => setEscaner(`nivel:${i}`)} />}
+                {paso === 5 && <PasoPrecios sinCodigo={form.sinCodigo && !editandoId} form={form} setForm={setForm} editando={Boolean(editandoId)} onEscanear={(i) => setEscaner(`nivel:${i}`)} />}
               </div>
 
+              {!editandoId && paso >= 2 && paso < PASOS.length && (
+                <button type="button" className="enlace-guardar" onClick={guardarRapido} disabled={guardando}>
+                  {guardando ? "Guardando..." : "Guardar ahora y completar después"}
+                </button>
+              )}
               <div className="modal-actions">
                 <button type="button" className="btn btn--fantasma" onClick={paso === 1 ? cerrarModal : () => setPaso(paso - 1)} disabled={guardando}>
                   {paso === 1 ? "Cancelar" : <><FiChevronLeft /> Atrás</>}

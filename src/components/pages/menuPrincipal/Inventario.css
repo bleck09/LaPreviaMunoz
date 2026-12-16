@@ -733,3 +733,6 @@ button.tipo-actual { cursor: pointer; }
 .bloque-aviso { border-color: rgba(255,92,122,0.45); background: rgba(255,92,122,0.06); }
 .bloque-aviso .bloque-tit { color: #FF8A9A; }
 .pista-alerta { color: #FFC857 !important; }
+
+.enlace-guardar { display: block; width: 100%; margin: 6px 0 10px; padding: 10px; background: none; border: 1px dashed rgba(0,229,255,0.4); border-radius: 12px; font-family: inherit; font-size: 0.9rem; color: var(--primary); cursor: pointer; }
+.enlace-guardar:disabled { opacity: 0.5; }
