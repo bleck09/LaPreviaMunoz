@@ -732,3 +732,4 @@ button.tipo-actual { cursor: pointer; }
 .rc-costo { background: rgba(176,140,255,0.13); color: #C9B3FF; border: 1px solid rgba(176,140,255,0.4); }
 .bloque-aviso { border-color: rgba(255,92,122,0.45); background: rgba(255,92,122,0.06); }
 .bloque-aviso .bloque-tit { color: #FF8A9A; }
+.pista-alerta { color: #FFC857 !important; }

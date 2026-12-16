@@ -198,11 +198,12 @@ export const PasoCompra = ({ form, setForm, editando }) => {
             {form.niveles.length > 1 && (
               <div className="cat-chips">
                 {form.niveles.map(x => (
-                  <button type="button" key={x.nombre} className={`chip ${x.nombre === sel ? "chip--activo" : ""}`} onClick={() => setForm(prev => ({ ...prev, avisoEn: x.nombre }))}>{nombreUnidades(x.nombre)}</button>
+                  <button type="button" key={x.nombre} className={`chip ${x.nombre === sel ? "chip--activo" : ""}`} onClick={() => setForm(prev => ({ ...prev, avisoEn: x.nombre, stockMinimo: x.nombre === base ? "5" : "1" }))}>{nombreUnidades(x.nombre)}</button>
                 ))}
               </div>
             )}
-            {j > 0 && cant > 0 && <span className="pista">Son {Math.round(cant * fs[j])} {minus(nombreUnidades(base))}</span>}
+            {cant > 0 && <span className="pista">Avisará cuando queden {Math.round(cant * fs[j])} {minus(nombreUnidades(base))} o menos</span>}
+            {cant * fs[j] >= total && total > 0 && <span className="pista pista-alerta">Ojo: ahora tienes {Math.round(total)} {minus(nombreUnidades(base))}, el aviso ya saltaría desde el inicio.</span>}
           </div>
         );
       })()}
