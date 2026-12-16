@@ -718,7 +718,7 @@ const Inventario = () => {
 
                   {(!form.sinCodigo || editandoId) && (
                   <div className="input-group">
-                    <label>Código de barras <small>(opcional)</small></label>
+                    <label>Código de barras</label>
                     <div className="campo-con-boton">
                       <input type="text" name="codigoBarras" placeholder="Escanear o escribir"
                         value={form.codigoBarras} onChange={handleChange} onKeyDown={bloquearEnter} />
