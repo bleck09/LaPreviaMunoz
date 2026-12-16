@@ -427,7 +427,23 @@ const PuntoVenta = () => {
 
         <div className="cart-list">
           {carrito.length === 0 ? (
-            <div className="empty-cart-msg">Escanea o toca un producto para empezar</div>
+            <>
+              <div className="empty-cart-msg solo-pc">Escanea o toca un producto para empezar</div>
+              <div className="vacio-acciones solo-movil">
+                <h4>¿Qué vas a vender?</h4>
+                {!camara && (
+                  <button type="button" className="vacio-btn vacio-btn--principal" onClick={alternarCamara}>
+                    <MdQrCodeScanner size={34} />
+                    <span><b>Escanear código</b><small>Abre la cámara y apunta al código de barras</small></span>
+                  </button>
+                )}
+                <button type="button" className="vacio-btn" onClick={() => setVerCatalogo(true)}>
+                  <FiSearch size={30} />
+                  <span><b>Buscar producto</b><small>Escribe el nombre o elige por la foto</small></span>
+                </button>
+                {camara && <p className="vacio-nota">La cámara está encendida: apunta al código del producto.</p>}
+              </div>
+            </>
           ) : (
             ordenPorProducto.map(({ prod, lineas }) => {
               const foto = prod?.fotoUrl;
@@ -473,6 +489,12 @@ const PuntoVenta = () => {
                 </div>
               );
             })
+          )}
+          {carrito.length > 0 && (
+            <div className="agregar-fila solo-movil">
+              {!camara && <button type="button" className="chip" onClick={alternarCamara}><MdQrCodeScanner /> Escanear</button>}
+              <button type="button" className="chip" onClick={() => setVerCatalogo(true)}><FiSearch /> Buscar otro producto</button>
+            </div>
           )}
         </div>
 

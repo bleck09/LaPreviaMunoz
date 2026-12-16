@@ -757,3 +757,16 @@
 .det-tipo { color: #FFC857 !important; }
 .det-sub { background: rgba(0,229,255,0.12) !important; }
 .det-sub b { color: var(--primary) !important; }
+
+/* Orden vacía: dos acciones grandes y claras */
+.vacio-acciones { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; padding: 18px 4px; }
+.vacio-acciones h4 { margin: 0 0 4px; text-align: center; font-size: 1.15rem; color: #fff; }
+.vacio-btn { display: flex; align-items: center; gap: 14px; width: 100%; padding: 18px 16px; text-align: left; font-family: inherit; color: #fff; cursor: pointer; background: rgba(255,255,255,0.05); border: 1px solid var(--border-glass); border-radius: 16px; }
+.vacio-btn svg { flex-shrink: 0; color: var(--primary); }
+.vacio-btn span { display: flex; flex-direction: column; gap: 2px; }
+.vacio-btn b { font-size: 1.1rem; }
+.vacio-btn small { color: var(--text-dim); font-size: 0.8rem; }
+.vacio-btn--principal { background: rgba(0,229,255,0.12); border-color: rgba(0,229,255,0.55); }
+.vacio-nota { margin: 0; text-align: center; color: var(--text-dim); font-size: 0.85rem; }
+.agregar-fila { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
+.agregar-fila .chip { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-style: dashed; }
