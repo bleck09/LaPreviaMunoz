@@ -102,16 +102,11 @@ export const PasoPresentaciones = ({ cfg, form, setForm, editando }) => {
           ))}
           </div>
           <div className="trae-cadena">
-            <div className="cadena-fila" aria-label="Resumen de presentaciones">
-              {[...form.niveles].reverse().map((n, k, arr) => (
-                <React.Fragment key={n.nombre}>
-                  <span className={`cadena-nodo ${k === 0 ? "grande" : ""}`}>{k === 0 && <em>1</em>} {n.nombre}</span>
-                  {k < arr.length - 1 && <span className="cadena-por">×{n.trae}</span>}
-                </React.Fragment>
-              ))}
-            </div>
+            {form.niveles.map((n, i) => ({ n, i })).filter(x => x.i > 0).reverse().map(({ n }) => (
+              <div className="frase-fila" key={n.nombre}><FiCheck /><span>Cada <b>{minus(n.nombre)}</b> trae <b>{n.trae || "?"}</b> {minus(nombreUnidades(n.antes))}</span></div>
+            ))}
             {form.niveles.length > 2 && (
-              <div className="cadena-total">1 {minus(form.niveles[form.niveles.length - 1].nombre)} = <b>{fs[fs.length - 1]}</b> {minus(nombreUnidades(base))}</div>
+              <div className="frase-fila frase-total"><FiCheck /><span>Entonces un <b>{minus(form.niveles[form.niveles.length - 1].nombre)}</b> trae <b>{fs[fs.length - 1]}</b> {minus(nombreUnidades(base))}</span></div>
             )}
           </div>
         </section>
