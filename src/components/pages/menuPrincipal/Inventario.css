@@ -661,3 +661,6 @@ button.tipo-actual { cursor: pointer; }
 .trae-grid .trae-stepper input { width: 56px; font-size: 1.15rem; }
 .trae-grid .trae-fila .trae-unidad { font-size: 0.9rem; }
 .trae-grid .trae-mover { flex-direction: column; width: 100%; }
+.trae-grid .trae-que { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 6px; }
+.trae-grid .trae-que span { flex-basis: 100%; text-align: center; margin-top: 2px; }
+.trae-grid .trae-fila { gap: 6px 6px; padding: 10px 8px; }
