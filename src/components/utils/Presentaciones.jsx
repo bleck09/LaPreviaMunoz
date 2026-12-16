@@ -16,6 +16,7 @@ const minus = (t = "") => t.toLowerCase();
 // ---------------------------------------------------------------- 3. PRESENTACIONES
 export const PasoPresentaciones = ({ cfg, form, setForm, editando }) => {
   const [otra, setOtra] = useState("");
+  const [verOtra, setVerOtra] = useState(false);
   const nombres = form.niveles.map(n => n.nombre);
   const opciones = [...new Set([...cfg.niveles, ...nombres])];
   const fs = factoresDe(form.niveles);
@@ -30,6 +31,7 @@ export const PasoPresentaciones = ({ cfg, form, setForm, editando }) => {
     const n = otra.trim();
     if (n && !nombres.includes(n)) alternar(n);
     setOtra("");
+    setVerOtra(false);
   };
 
   return (
@@ -43,12 +45,15 @@ export const PasoPresentaciones = ({ cfg, form, setForm, editando }) => {
               {nombres.includes(nombre) && <FiCheck />} {nombre}
             </button>
           ))}
+          <button type="button" className={`chip chip-check ${verOtra ? "chip--activo" : ""}`} onClick={() => setVerOtra(v => !v)}><FiPlus /> Otra</button>
         </div>
-        <div className="campo-con-boton">
-          <input className="input" type="text" maxLength={16} placeholder="Otra presentación (ej. Display)" value={otra}
-            onChange={(e) => setOtra(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); agregarOtra(); } }} />
-          <button type="button" className="btn btn--fantasma btn--icono" onClick={agregarOtra} aria-label="Agregar presentación"><FiPlus /></button>
-        </div>
+        {verOtra && (
+          <div className="campo-con-boton">
+            <input className="input" type="text" maxLength={16} placeholder="Ej. Display" value={otra} autoFocus
+              onChange={(e) => setOtra(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); agregarOtra(); } }} />
+            <button type="button" className="btn btn--activo btn--icono" onClick={agregarOtra} aria-label="Agregar presentación"><FiCheck /></button>
+          </div>
+        )}
       </section>
 
       {base !== "Unidad" && cfg.niveles.includes("Unidad") && (
