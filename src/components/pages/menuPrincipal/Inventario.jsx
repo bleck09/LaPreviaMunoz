@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { db } from "../../../firebase";
 import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, Timestamp, increment } from "firebase/firestore";
 import toast from "react-hot-toast";
-import { FiCamera, FiPlus, FiEdit2, FiTrash2, FiSearch, FiImage, FiUploadCloud, FiCheck, FiChevronLeft, FiChevronRight, FiX, FiTag, FiPackage, FiCopy, FiHelpCircle, FiMoreVertical, FiMaximize2 } from "react-icons/fi";
+import { FiCamera, FiPlus, FiEdit2, FiTrash2, FiSearch, FiImage, FiUploadCloud, FiCheck, FiChevronLeft, FiChevronRight, FiX, FiTag, FiPackage, FiCopy, FiHelpCircle, FiMoreVertical, FiMaximize2, FiSave } from "react-icons/fi";
 import { MdQrCodeScanner } from "react-icons/md";
 import { LuScanBarcode } from "react-icons/lu";
 import EscanerCodigo from "../../utils/EscanerCodigo";
@@ -801,7 +801,7 @@ const Inventario = () => {
 
               {!editandoId && paso >= 2 && paso < PASOS.length && (
                 <button type="button" className="enlace-guardar" onClick={guardarRapido} disabled={guardando}>
-                  {guardando ? "Guardando..." : "Guardar ahora y completar después"}
+                  {guardando ? "Guardando..." : <><FiSave /> Guardar y completar después</>}
                 </button>
               )}
               <div className="modal-actions">
