@@ -708,14 +708,15 @@ const Inventario = () => {
 
                   {!form.sinCodigo && (
                   <div className="input-group">
-                    <label>Código de barras <small>(opcional)</small></label>
+                    <label>Código de barras</label>
                     <div className="campo-con-boton">
-                      <input type="text" name="codigoBarras" placeholder="Escanea o escribe el código"
+                      <input type="text" name="codigoBarras" placeholder="Escanea o escribe el código" required
                         value={form.codigoBarras} onChange={handleChange} onKeyDown={bloquearEnter} />
                       <button type="button" className="btn btn--activo btn--icono" onClick={() => setEscaner("unidad")} aria-label="Escanear con la cámara">
                         <MdQrCodeScanner size={22} />
                       </button>
                     </div>
+                    <p className="texto-ayuda">Si el producto no trae código, vuelve atrás y activa «Producto sin código de barras»: se le crea uno interno.</p>
                   </div>
                   )}
 
@@ -791,7 +792,7 @@ const Inventario = () => {
 
                 {paso === 3 && <PasoPresentaciones cfg={cfg} form={form} setForm={setForm} editando={Boolean(editandoId)} />}
                 {paso === 4 && <PasoCompra form={form} setForm={setForm} editando={Boolean(editandoId)} />}
-                {paso === 5 && <PasoPrecios form={form} setForm={setForm} editando={Boolean(editandoId)} onEscanear={(i) => setEscaner(`nivel:${i}`)} />}
+                {paso === 5 && <PasoPrecios sinCodigo={form.sinCodigo} form={form} setForm={setForm} editando={Boolean(editandoId)} onEscanear={(i) => setEscaner(`nivel:${i}`)} />}
               </div>
 
               <div className="modal-actions">

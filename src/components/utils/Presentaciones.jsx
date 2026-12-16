@@ -204,7 +204,7 @@ export const PasoCompra = ({ form, setForm, editando }) => {
 PasoCompra.propTypes = { form: PropTypes.object.isRequired, setForm: PropTypes.func.isRequired, editando: PropTypes.bool };
 
 // ---------------------------------------------------------------- 5. PRECIOS
-export const PasoPrecios = ({ form, setForm, editando, onEscanear }) => {
+export const PasoPrecios = ({ form, setForm, editando, onEscanear, sinCodigo }) => {
   const fs = factoresDe(form.niveles);
   const costoBase = parseFloat(form.costoUnitario) || 0;
 
@@ -254,7 +254,7 @@ export const PasoPrecios = ({ form, setForm, editando, onEscanear }) => {
             {precio > 0 && costoNivel > 0 && (
               <p className="resumen-total">Cuesta Bs {costoNivel.toFixed(2)} · ganas <b>Bs {gana.toFixed(2)}</b> ({((gana / costoNivel) * 100).toFixed(0)} %)</p>
             )}
-            {i > 0 && (
+            {i > 0 && !sinCodigo && (
               <div className="campo">
                 <label>Código de barras del {minus(n.nombre)} <small>(opcional)</small></label>
                 <div className="campo-con-boton">
@@ -271,5 +271,5 @@ export const PasoPrecios = ({ form, setForm, editando, onEscanear }) => {
     </div>
   );
 };
-PasoPrecios.propTypes = { form: PropTypes.object.isRequired, setForm: PropTypes.func.isRequired, editando: PropTypes.bool, onEscanear: PropTypes.func.isRequired };
+PasoPrecios.propTypes = { form: PropTypes.object.isRequired, setForm: PropTypes.func.isRequired, editando: PropTypes.bool, onEscanear: PropTypes.func.isRequired, sinCodigo: PropTypes.bool };
 
