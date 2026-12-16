@@ -720,3 +720,15 @@ button.tipo-actual { cursor: pointer; }
 .caja-gana.perdida { background: rgba(255,92,122,0.18); color: #FF8A9A; }
 .caja-no { grid-column: span 2; background: rgba(255,255,255,0.07); color: var(--text-dim); }
 .pres-flecha { align-self: center; }
+
+/* Resumen de compra y aviso de stock */
+.resumen-cajas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 4px 0 12px; }
+.resumen-cajas .rc:only-child { grid-column: 1 / -1; }
+.rc { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 8px; border-radius: 14px; text-align: center; }
+.rc small { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.85; }
+.rc b { font-size: 1.7rem; line-height: 1.1; }
+.rc span { font-size: 0.85rem; opacity: 0.85; }
+.rc-total { background: rgba(0,229,255,0.12); color: var(--primary); border: 1px solid rgba(0,229,255,0.35); }
+.rc-costo { background: rgba(176,140,255,0.13); color: #C9B3FF; border: 1px solid rgba(176,140,255,0.4); }
+.bloque-aviso { border-color: rgba(255,92,122,0.45); background: rgba(255,92,122,0.06); }
+.bloque-aviso .bloque-tit { color: #FF8A9A; }

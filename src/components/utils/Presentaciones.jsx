@@ -177,26 +177,35 @@ export const PasoCompra = ({ form, setForm, editando }) => {
         })}
       </div>
 
-      <section className="seccion resumen-compacto">
-        {form.controlaStock && (
-          <div className="resumen-fila-simple"><span>Tendrás en total</span><b>{Math.round(total)} {minus(nombreUnidades(base))}</b></div>
-        )}
-        {costoBase > 0 && <div className="resumen-fila-simple"><span>Costo por {minus(base)}</span><b>Bs {form.costoUnitario}</b></div>}
-        {form.controlaStock && (
-          <div className="campo">
-            <label>Avisarme cuando queden</label>
-            <div className="campo-con-boton">
-              <input className="input" type="number" inputMode="numeric" min="0" value={form.stockMinimo} onChange={(e) => setForm(prev => ({ ...prev, stockMinimo: e.target.value }))} />
-              {form.niveles.length > 1 ? (
-                <select className="input unidad-select" value={form.niveles.some(x => x.nombre === form.avisoEn) ? form.avisoEn : base}
-                  onChange={(e) => setForm(prev => ({ ...prev, avisoEn: e.target.value }))}>
-                  {form.niveles.map(x => <option key={x.nombre} value={x.nombre}>{nombreUnidades(x.nombre)}</option>)}
-                </select>
-              ) : <span className="unidad-fija">{nombreUnidades(base)}</span>}
+      <div className="resumen-cajas">
+        {form.controlaStock && <div className="rc rc-total"><small>Tendrás</small><b>{Math.round(total)}</b><span>{minus(nombreUnidades(base))}</span></div>}
+        {costoBase > 0 && <div className="rc rc-costo"><small>Costo por {minus(base)}</small><b>Bs {form.costoUnitario}</b></div>}
+      </div>
+
+      {form.controlaStock && (() => {
+        const sel = form.niveles.find(x => x.nombre === form.avisoEn) ? form.avisoEn : base;
+        const j = form.niveles.findIndex(x => x.nombre === sel);
+        const cant = parseFloat(form.stockMinimo) || 0;
+        const poner = (v) => setForm(prev => ({ ...prev, stockMinimo: String(Math.max(0, v)) }));
+        return (
+          <div className="bloque bloque-aviso">
+            <span className="bloque-tit">🔔 Avisarme cuando queden</span>
+            <div className="cant-stepper">
+              <button type="button" aria-label="Menos" onClick={() => poner(cant - 1)}>−</button>
+              <input type="number" inputMode="numeric" min="0" value={form.stockMinimo} onChange={(e) => setForm(prev => ({ ...prev, stockMinimo: e.target.value }))} aria-label="Cantidad para avisar" />
+              <button type="button" aria-label="Más" onClick={() => poner(cant + 1)}>+</button>
             </div>
+            {form.niveles.length > 1 && (
+              <div className="cat-chips">
+                {form.niveles.map(x => (
+                  <button type="button" key={x.nombre} className={`chip ${x.nombre === sel ? "chip--activo" : ""}`} onClick={() => setForm(prev => ({ ...prev, avisoEn: x.nombre }))}>{nombreUnidades(x.nombre)}</button>
+                ))}
+              </div>
+            )}
+            {j > 0 && cant > 0 && <span className="pista">Son {Math.round(cant * fs[j])} {minus(nombreUnidades(base))}</span>}
           </div>
-        )}
-      </section>
+        );
+      })()}
       {faltan > 0 && <p className="seccion-nota">Faltan datos en {faltan} {faltan === 1 ? "presentación" : "presentaciones"}. Puedes completarlos después.</p>}
 
       {n && createPortal(
