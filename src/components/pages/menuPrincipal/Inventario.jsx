@@ -1,3 +1,4 @@
+import PantallaCarga from "../../utils/PantallaCarga";
 import { confirmar } from "../../utils/Confirmar";
 import { useRefrescar } from "../../utils/useRefrescar";
 import React, { useState, useEffect, useRef, useCallback } from "react";
@@ -538,7 +539,7 @@ const Inventario = () => {
 
       <div className="prod-grid">
         {cargando ? (
-          <p className="prod-vacio">Cargando datos...</p>
+          <div className="prod-vacio"><PantallaCarga enLinea /></div>
         ) : productosFiltrados.length === 0 ? (
           <p className="prod-vacio">No hay productos.</p>
         ) : (

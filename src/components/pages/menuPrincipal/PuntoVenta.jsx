@@ -1,3 +1,4 @@
+import PantallaCarga from "../../utils/PantallaCarga";
 import React, { useState, useEffect, useRef } from "react";
 import { auth, db } from "../../../firebase";
 import { collection, getDocs, getDoc, doc, writeBatch, increment, Timestamp } from "firebase/firestore";
@@ -383,7 +384,7 @@ const PuntoVenta = () => {
 
         <div className="products-grid">
           {cargando ? (
-            <p className="loading-text">Cargando productos...</p>
+            <div className="loading-text"><PantallaCarga enLinea /></div>
           ) : productosFiltrados.length === 0 ? (
             <p className="loading-text">{productos.length === 0 ? "Aún no hay productos registrados." : "No se encontraron productos."}</p>
           ) : (

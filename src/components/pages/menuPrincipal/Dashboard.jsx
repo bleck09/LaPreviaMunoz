@@ -1,3 +1,4 @@
+import PantallaCarga from "../../utils/PantallaCarga";
 import React, { useState, useEffect, useMemo } from "react";
 import { useRefrescar } from "../../utils/useRefrescar";
 import { db } from "../../../firebase";
@@ -131,7 +132,7 @@ const Dashboard = () => {
       </div>
 
       {cargando ? (
-        <p className="resumen-vacio">Calculando...</p>
+        <PantallaCarga enLinea />
       ) : (
         <>
           <div className={`resumen-estado ${ganando ? "gana" : "pierde"}`}>

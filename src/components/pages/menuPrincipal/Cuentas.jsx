@@ -1,3 +1,4 @@
+import PantallaCarga from "../../utils/PantallaCarga";
 import React, { useState, useEffect } from 'react';
 import { db } from '../../../firebase';
 import { collection, query, where, getDocs, addDoc, orderBy } from 'firebase/firestore';
@@ -178,7 +179,7 @@ const Cuentas = () => {
     }
   };
 
-  if (cargando) return <div style={{ color: '#fff', padding: '2rem' }}>Cargando contabilidad del turno...</div>;
+  if (cargando) return <PantallaCarga enLinea />;
 
   const ventasHoy = totalEfectivo + totalQR;
   const efectivoFisicoTotal = totalEfectivo + saldoInicial;

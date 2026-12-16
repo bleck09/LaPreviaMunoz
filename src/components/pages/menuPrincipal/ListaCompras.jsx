@@ -1,3 +1,4 @@
+import PantallaCarga from "../../utils/PantallaCarga";
 import React, { useState, useEffect } from 'react';
 import { db } from '../../../firebase';
 import { collection, getDocs, addDoc, deleteDoc, doc, updateDoc, query, where, getDoc } from 'firebase/firestore';
@@ -220,7 +221,7 @@ const ListaCompras = () => {
     }
   };
 
-  if (cargando) return <div style={{ color: '#fff', padding: '2rem' }}>Cargando módulo de abastecimiento...</div>;
+  if (cargando) return <PantallaCarga enLinea />;
 
   // Filtrar sugerencias (Niveles 1 y 2, ordenados por prioridad)
   const sugerencias = inventario

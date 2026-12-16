@@ -1,3 +1,4 @@
+import PantallaCarga from "../../utils/PantallaCarga";
 import React, { useState, useEffect } from 'react';
 import { db } from '../../../firebase'; 
 import { collection, getDocs, doc, updateDoc, query, where } from 'firebase/firestore';
@@ -151,7 +152,7 @@ const Caja = () => {
     }
   };
 
-  if (cargando) return <div style={{ padding: '2rem', color: '#fff' }}>Cargando Caja...</div>;
+  if (cargando) return <PantallaCarga enLinea />;
 
   return (
     <div className="modulo-caja" style={{ display: 'flex', height: 'calc(100vh - 80px)', gap: '1rem', padding: '1rem' }}>

@@ -1,3 +1,4 @@
+import PantallaCarga from "../../utils/PantallaCarga";
 import { confirmar } from "../../utils/Confirmar";
 import React, { useState, useEffect } from 'react';
 import { db } from '../../../firebase'; 
@@ -121,7 +122,7 @@ const GastosYResultados = () => {
     }
   };
 
-  if (cargando) return <div style={{ padding: '2rem', color: '#fff' }}>Cargando módulo de facturas...</div>;
+  if (cargando) return <PantallaCarga enLinea />;
 
   const gastosDelMes = gastosFijos.filter(g => g.mesServicio === filtroMes || (g.fechaRegistro && g.fechaRegistro.startsWith(filtroMes)));
 

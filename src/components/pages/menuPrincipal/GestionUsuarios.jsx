@@ -1,3 +1,4 @@
+import PantallaCarga from "../../utils/PantallaCarga";
 import { confirmar } from "../../utils/Confirmar";
 import React, { useState, useEffect } from "react";
 import { auth, db, crearCuentaAuth } from "../../../firebase";
@@ -153,7 +154,7 @@ const GestionUsuarios = () => {
 
       <div className="usuarios-lista">
         {cargando ? (
-          <p className="usuarios-vacio">Cargando...</p>
+          <PantallaCarga enLinea />
         ) : usuarios.length === 0 ? (
           <p className="usuarios-vacio">No hay usuarios.</p>
         ) : (
