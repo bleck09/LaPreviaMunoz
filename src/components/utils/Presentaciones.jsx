@@ -35,8 +35,8 @@ export const PasoPresentaciones = ({ cfg, form, setForm, editando }) => {
   return (
     <div className="datos-section">
       <section className="seccion">
-        <h4>¿En qué presentaciones viene?</h4>
-        <p className="seccion-sub">Marca todas las que existan. Si no estás seguro, déjalo así: después lo puedes editar.</p>
+        <h4>¿Cómo viene?</h4>
+        <p className="seccion-sub">Marca todas las que apliquen</p>
         <div className="cat-chips">
           {opciones.map(nombre => (
             <button type="button" key={nombre} className={`chip chip-check ${nombres.includes(nombre) ? "chip--activo" : ""}`} onClick={() => alternar(nombre)} aria-pressed={nombres.includes(nombre)}>
@@ -49,7 +49,6 @@ export const PasoPresentaciones = ({ cfg, form, setForm, editando }) => {
             onChange={(e) => setOtra(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); agregarOtra(); } }} />
           <button type="button" className="btn btn--fantasma btn--icono" onClick={agregarOtra} aria-label="Agregar presentación"><FiPlus /></button>
         </div>
-        {cfg.ayudaNiveles && <p className="texto-ayuda">{cfg.ayudaNiveles}</p>}
       </section>
 
       {base !== "Unidad" && cfg.niveles.includes("Unidad") && (
@@ -63,34 +62,25 @@ export const PasoPresentaciones = ({ cfg, form, setForm, editando }) => {
         </section>
       )}
 
-      {form.niveles.length > 1 ? (
+      {form.niveles.length > 1 && (
         <section className="seccion">
           <h4>¿Cuántos trae cada uno?</h4>
           {form.niveles.map((n, i) => i > 0 && (
-            <div className="campo" key={n.nombre}>
-              <label>1 {minus(n.nombre)} trae</label>
-              <div className="campo-con-boton">
-                <input className="input" type="number" inputMode="numeric" min="2" step="1" value={n.trae} required
+            <div className="trae-fila" key={n.nombre}>
+              <span className="trae-que">1 <b>{minus(n.nombre)}</b> trae</span>
+              <div className="trae-stepper">
+                <button type="button" aria-label="Menos" onClick={() => cambiarNivel(setForm, editando, i, { trae: String(Math.max(2, (parseInt(n.trae) || 2) - 1)) })}>−</button>
+                <input type="number" inputMode="numeric" min="2" step="1" value={n.trae} required aria-label={`Cuántos ${minus(nombreUnidades(n.antes))} trae un ${minus(n.nombre)}`}
                   onChange={(e) => cambiarNivel(setForm, editando, i, { trae: e.target.value })} />
-                <span className="trae-unidad">{nombreUnidades(n.antes)}</span>
+                <button type="button" aria-label="Más" onClick={() => cambiarNivel(setForm, editando, i, { trae: String((parseInt(n.trae) || 1) + 1) })}>+</button>
               </div>
-              {i === 1 && n.antes === "Unidad" && (
-                <div className="cat-chips">
-                  {[...new Set(cfg.comunes)].sort((a, b) => a - b).map(c => (
-                    <button type="button" key={c} className={`chip ${String(n.trae) === String(c) ? "chip--activo" : ""}`} onClick={() => cambiarNivel(setForm, editando, i, { trae: String(c) })}>{c}</button>
-                  ))}
-                </div>
-              )}
+              <span className="trae-unidad">{nombreUnidades(n.antes)}</span>
             </div>
           ))}
-          <div className="resumen-total">
-            {form.niveles.map((n, i) => i > 0 && (
-              <div key={n.nombre}>1 {minus(n.nombre)} = <b>{fs[i]}</b> {nombreUnidades(base)}</div>
-            ))}
+          <div className="trae-cadena">
+            {form.niveles.map((n, i) => i > 0 && <span key={n.nombre}>1 {minus(n.nombre)} = <b>{fs[i]}</b> {minus(nombreUnidades(base))}</span>)}
           </div>
         </section>
-      ) : (
-        <p className="seccion-sub">Solo se maneja por {minus(base)}. Si luego aparece otra presentación (caja, cartón…), la agregas al editar.</p>
       )}
     </div>
   );

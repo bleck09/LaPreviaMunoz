@@ -620,3 +620,13 @@ button.tipo-actual { cursor: pointer; }
 .pres-modal-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
 .pres-modal-botones .btn--bloque { grid-column: 1 / -1; }
 .interruptor-venta { margin: 4px 0 14px; }
+
+/* ¿Cuántos trae cada uno? */
+.trae-fila { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "que que" "step uni"; gap: 8px 10px; align-items: center; padding: 12px; margin-top: 10px; border-radius: 14px; background: rgba(255,255,255,0.04); }
+.trae-que { grid-area: que; color: var(--text-dim); font-size: 0.9rem; } .trae-que b { color: #fff; font-size: 1rem; }
+.trae-stepper { grid-area: step; display: flex; align-items: center; gap: 6px; }
+.trae-stepper button { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--border-glass); background: rgba(0,229,255,0.08); color: var(--primary); font-size: 1.4rem; font-family: inherit; cursor: pointer; }
+.trae-stepper input { width: 84px; height: 44px; text-align: center; font-size: 1.3rem; font-weight: 800; font-family: inherit; color: #fff; background: rgba(0,0,0,0.4); border: 1px solid var(--borde); border-radius: 12px; }
+.trae-fila .trae-unidad { grid-area: uni; margin: 0; color: #fff; font-weight: 600; }
+.trae-cadena { display: flex; flex-direction: column; gap: 2px; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(0,229,255,0.07); color: var(--text-dim); font-size: 0.9rem; }
+.trae-cadena b { color: var(--primary); font-size: 1.05rem; }
