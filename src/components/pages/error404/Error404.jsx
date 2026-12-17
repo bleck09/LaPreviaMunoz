@@ -8,7 +8,7 @@ import "./Error404.css";
 const esErrorDeVersion = (error) =>
   /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|ChunkLoadError/i.test(String(error?.message || error));
 
-export const recargarUnaVez = () => {
+const recargarUnaVez = () => {
   const ultima = Number(sessionStorage.getItem("lpm_recarga") || 0);
   if (Date.now() - ultima < 15000) return false; // evita bucles
   sessionStorage.setItem("lpm_recarga", String(Date.now()));
