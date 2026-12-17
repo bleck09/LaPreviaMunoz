@@ -847,3 +847,10 @@ button.tipo-actual { cursor: pointer; }
 .inv-solomodal .modal-overlay { z-index: 2300; }
 .inv-solomodal .gf { z-index: 2350; }
 .inv-solomodal .escaner-overlay { z-index: 2400; }
+
+.pc-sube { margin: 0 8px 6px; padding: 3px 8px; font-size: .68rem; font-weight: 800; text-align: center; color: #FF8A9A; background: rgba(255,92,122,0.14); border-radius: 8px; }
+.acc-sube { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; padding: 12px; background: rgba(255,92,122,0.10); border: 1px solid rgba(255,92,122,0.35); border-radius: 14px; }
+.acc-sube b { color: #FF8A9A; font-size: .9rem; } .acc-sube small { color: var(--text-dim); }
+.acc-sube div { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.acc-sube button { flex: 1; padding: 10px; font-family: inherit; font-weight: 700; color: #fff; background: var(--rosa, #ff4fa3); border: 0; border-radius: 10px; cursor: pointer; }
+.acc-sube button.sec { background: rgba(255,255,255,0.08); }

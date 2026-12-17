@@ -160,22 +160,26 @@ const Compras = ({ onVolver }) => {
       const movId = await movimiento(`Compra a ${proveedor.nombre}`, total, iso);
       pagos.push({ id: uid(), monto: total, fecha: iso, movId });
     }
-    if (sumarStock) {
-      for (const l of lineas) {
-        const p = inventario.find(x => x.id === l.productoId);
-        if (!p || !llevaStock(p) || l.yaEnStock) continue;
-        const unidades = Math.round(l.cantidad * l.factor);
-        if (!(unidades > 0)) continue;
+    for (const l of lineas) {
+      const p = inventario.find(x => x.id === l.productoId);
+      if (!p || l.yaEnStock) continue;
+      const pres = presentacionesDe(p);
+      const antes = num(pres.find(x => x.nombre === l.presentacion)?.costo);
+      const cambios = {
+        actualizado: Timestamp.now(),
+        presentaciones: pres.map(x => (x.nombre === l.presentacion ? { ...x, costo: l.precio } : x))
+      };
+      // Si pagaste más que la vez anterior, el producto queda marcado para revisar su precio de venta
+      if (antes > 0 && l.precio > antes + 0.004) cambios.costoSubio = { antes, ahora: l.precio, presentacion: l.presentacion, fecha: iso };
+      const unidades = Math.round(l.cantidad * l.factor);
+      if (sumarStock && llevaStock(p) && unidades > 0) {
         const costoUnidad = l.precio / l.factor;
         const hay = Math.max(0, num(p.stockUnidades));
         const viejo = num(p.costoUnitario);
-        await updateDoc(doc(db, "inventario", p.id), {
-          stockUnidades: increment(unidades),
-          actualizado: Timestamp.now(),
-          costoUnitario: Number((((hay * viejo) + (unidades * costoUnidad)) / (hay + unidades)).toFixed(2)),
-          presentaciones: presentacionesDe(p).map(x => (x.nombre === l.presentacion ? { ...x, costo: l.precio } : x))
-        });
+        cambios.stockUnidades = increment(unidades);
+        cambios.costoUnitario = Number((((hay * viejo) + (unidades * costoUnidad)) / (hay + unidades)).toFixed(2));
       }
+      await updateDoc(doc(db, "inventario", p.id), cambios);
     }
     await addDoc(collection(db, "compras_proveedor"), {
       proveedorId: proveedor.id || null, proveedorNombre: proveedor.nombre, fecha: iso, items: lineas, pagos,
@@ -411,11 +415,42 @@ const BuscadorProducto = ({ inventario, onElegir, onNoEncontrado, autoFocus }) =
           {resultados.map(p => <button type="button" key={p.id} onClick={() => { setTexto(""); onElegir(p, presentacionesDe(p)[0]); }}>{nombreProd(p)}</button>)}
         </div>
       )}
-      {escaner && <EscanerCodigo onDetect={alEscanear} onClose={() => setEscaner(false)} mensaje="Escanea el código del producto" />}
+      {escaner && <EscanerCodigo enLinea onDetect={alEscanear} onClose={() => setEscaner(false)} mensaje="Apunta al código de barras" />}
     </div>
   );
 };
 BuscadorProducto.propTypes = { inventario: PropTypes.array.isRequired, onElegir: PropTypes.func.isRequired, onNoEncontrado: PropTypes.func, autoFocus: PropTypes.bool };
+
+// Buscador + cuadrícula de productos con foto (3 columnas)
+const GrillaProductos = ({ inventario, onElegir }) => {
+  const [texto, setTexto] = useState("");
+  const [camara, setCamara] = useState(false);
+  const lista = inventario.filter(p => coincideBusqueda(p, texto)).sort((a, b) => nombreProd(a).localeCompare(nombreProd(b)));
+  const alEscanear = (codigo) => {
+    setCamara(false);
+    const r = buscarPorCodigo(inventario, String(codigo).trim());
+    if (r) onElegir(r.p); else toast.error("Ese código no está en tus productos.");
+  };
+  return (
+    <>
+      <div className="cp-busca-fila">
+        <div className="buscador"><FiSearch className="search-icon" /><input type="text" placeholder="Buscar producto" value={texto} onChange={(e) => setTexto(e.target.value)} /></div>
+        <button type="button" className="cp-escaner" onClick={() => setCamara(!camara)} aria-label="Escanear"><MdQrCodeScanner size={22} /></button>
+      </div>
+      {camara && <EscanerCodigo enLinea mensaje="Apunta al código de barras" onDetect={alEscanear} onClose={() => setCamara(false)} />}
+      <div className="cp-grid">
+        {lista.length === 0 && <p className="cp-grid-vacio">No hay productos con ese nombre.</p>}
+        {lista.map(p => (
+          <button type="button" key={p.id} className="cp-pc" onClick={() => onElegir(p)}>
+            <span className="cp-pc-foto">{p.fotoUrl ? <img src={p.fotoUrl} alt="" loading="lazy" /> : <FiShoppingBag />}</span>
+            <b>{nombreProd(p)}</b>
+          </button>
+        ))}
+      </div>
+    </>
+  );
+};
+GrillaProductos.propTypes = { inventario: PropTypes.array.isRequired, onElegir: PropTypes.func.isRequired };
 
 // ---------- Compra nueva ----------
 const FormCompra = ({ onProductoNuevo, proveedores, inventario, compras, cotizaciones, procesando, onNuevoProveedor, onGuardar, onCerrar }) => {
@@ -423,7 +458,8 @@ const FormCompra = ({ onProductoNuevo, proveedores, inventario, compras, cotizac
   const [otroNombre, setOtroNombre] = useState("Ambulante");
   const [fecha, setFecha] = useState(hoyStr());
   const [lineas, setLineas] = useState([]);
-  const [linea, setLinea] = useState(null); // null | {} (nueva) | línea (editar)
+  const [linea, setLinea] = useState(null); // null | { prod, pres } (nueva) | { prod, inicial } (editar)
+  const [catalogo, setCatalogo] = useState(false);
   const [creando, setCreando] = useState(null); // null | { codigo } mientras se registra un producto nuevo
   const [pagarYa, setPagarYa] = useState(false);
   const [sumarStock, setSumarStock] = useState(true);
@@ -436,6 +472,7 @@ const FormCompra = ({ onProductoNuevo, proveedores, inventario, compras, cotizac
     else toast("Producto creado. Búscalo y agrégalo con su cantidad y precio.", { icon: "ℹ️" });
     setLinea(null);
   };
+  const nombreProv = provId === NINGUNO ? (otroNombre.trim() || "Ambulante") : (proveedores.find(p => p.id === provId)?.nombre || "");
   const hayRegistrados = lineas.some(l => l.productoId);
   const guardar = () => {
     const proveedor = provId === NINGUNO ? { id: null, nombre: otroNombre.trim() || "Ambulante" } : proveedores.find(p => p.id === provId);
@@ -446,6 +483,7 @@ const FormCompra = ({ onProductoNuevo, proveedores, inventario, compras, cotizac
     onGuardar({ proveedor, fecha, lineas, pagarYa, sumarStock: sumarStock && hayRegistrados });
   };
   return (
+    <>
     <div className="gs-fondo" onClick={onCerrar}>
       <div className="gs-hoja gs-hoja--grande" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Nueva compra">
         <div className="gs-hoja-cab">
@@ -473,14 +511,14 @@ const FormCompra = ({ onProductoNuevo, proveedores, inventario, compras, cotizac
                 <div key={l.id} className="gs-item">
                   <span className="gs-item-nombre"><b>{l.nombre}</b><small>{l.cantidad} × {l.presentacion} a {bsCorto(l.precio)}</small></span>
                   <span className="gs-item-precio"><i>Bs</i> {Number((l.cantidad * l.precio).toFixed(2))}</span>
-                  <button type="button" className="gs-item-x" onClick={() => setLinea(l)} aria-label={`Editar ${l.nombre}`}><FiEdit2 /></button>
+                  <button type="button" className="gs-item-x" onClick={() => setLinea({ prod: inventario.find(x => x.id === l.productoId), inicial: l })} aria-label={`Editar ${l.nombre}`}><FiEdit2 /></button>
                   <button type="button" className="gs-item-x gs-item-x--borrar" onClick={() => setLineas(ls => ls.filter(x => x.id !== l.id))} aria-label={`Quitar ${l.nombre}`}><FiTrash2 /></button>
                 </div>
               ))}
               <div className="gs-total"><span>Total</span><b>{bs(total)}</b></div>
             </div>
           )}
-          <button type="button" className="gs-detalles" onClick={() => setLinea({})}><FiPlus /> Agregar producto</button>
+          <button type="button" className="gs-detalles" onClick={() => setCatalogo(true)}><FiPlus /> Agregar producto</button>
         </div>
 
         {lineas.length > 0 && (
@@ -501,95 +539,139 @@ const FormCompra = ({ onProductoNuevo, proveedores, inventario, compras, cotizac
           <button type="button" className="btn btn--primario btn--bloque gs-guardar" disabled={procesando} onClick={guardar}>{procesando ? "Guardando..." : <><FiCheck /> Guardar compra</>}</button>
         </div>
       </div>
+    </div>
+      {catalogo && <CatalogoCompra proveedor={nombreProv} inventario={inventario} lineas={lineas} total={total} onElegir={(prod, pres) => setLinea({ prod, pres })} onCrear={(codigo) => setCreando({ codigo })} onCerrar={() => setCatalogo(false)} />}
+      {linea && linea.prod && <HojaLinea prod={linea.prod} presInicial={linea.pres} inicial={linea.inicial || null} compras={compras} cotizaciones={cotizaciones} onGuardar={(l) => setLineas(ls => (linea.inicial ? ls.map(x => (x.id === linea.inicial.id ? l : x)) : [...ls, l]))} onCerrar={() => setLinea(null)} />}
       {creando && (
         <Suspense fallback={null}>
           <Inventario modoCompra={{ codigoInicial: creando.codigo, onCreado: alCrear, onCerrar: () => setCreando(null) }} />
         </Suspense>
       )}
-      {linea && <HojaLinea onCrear={(codigo) => setCreando({ codigo })} inicial={linea.id ? linea : null} inventario={inventario} compras={compras} cotizaciones={cotizaciones} onGuardar={(l) => setLineas(ls => (linea.id ? ls.map(x => (x.id === linea.id ? l : x)) : [...ls, l]))} onCerrar={() => setLinea(null)} />}
-    </div>
+    </>
   );
 };
 FormCompra.propTypes = { onProductoNuevo: PropTypes.func.isRequired, proveedores: PropTypes.array.isRequired, inventario: PropTypes.array.isRequired, compras: PropTypes.array.isRequired, cotizaciones: PropTypes.array.isRequired, procesando: PropTypes.bool, onNuevoProveedor: PropTypes.func.isRequired, onGuardar: PropTypes.func.isRequired, onCerrar: PropTypes.func.isRequired };
 
-// Un producto de la compra: siempre de tu inventario (así se puede sumar al stock y comparar precios).
-// Si no existe, se registra con el mismo formulario completo de Productos.
-const HojaLinea = ({ inicial, inventario, compras, cotizaciones, onCrear, onGuardar, onCerrar }) => {
-  const [prod, setProd] = useState(inicial?.productoId ? inventario.find(p => p.id === inicial.productoId) || null : null);
-  const [presNombre, setPresNombre] = useState(inicial?.presentacion || "Unidad");
+// ---------- Catálogo para elegir lo que compras (página completa) ----------
+const CatalogoCompra = ({ proveedor, inventario, lineas, total, onElegir, onCrear, onCerrar }) => {
+  const [texto, setTexto] = useState("");
+  const [camara, setCamara] = useState(false);
+  const lista = inventario.filter(p => coincideBusqueda(p, texto)).sort((a, b) => nombreProd(a).localeCompare(nombreProd(b)));
+  const cuantos = (id) => lineas.filter(l => l.productoId === id).reduce((a, l) => a + l.cantidad, 0);
+  const alEscanear = (codigo) => {
+    setCamara(false);
+    const r = buscarPorCodigo(inventario, String(codigo).trim());
+    if (r) onElegir(r.p, r.pres); else onCrear(String(codigo).trim());
+  };
+  return (
+    <div className="cp-pagina" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Elegir productos">
+      <div className="cp-pagina-cab">
+        <button type="button" className="cp-pagina-x" onClick={onCerrar} aria-label="Volver"><FiChevronLeft /></button>
+        <div className="gs-hoja-tit"><b>Comprando a {proveedor}</b><small>Toca un producto para agregarlo</small></div>
+      </div>
+      <div className="cp-busca-fila">
+        <div className="buscador"><FiSearch className="search-icon" /><input type="text" placeholder="Buscar producto" value={texto} onChange={(e) => setTexto(e.target.value)} /></div>
+        <button type="button" className="cp-escaner" onClick={() => setCamara(!camara)} aria-label="Escanear"><MdQrCodeScanner size={22} /></button>
+      </div>
+      {camara && <EscanerCodigo enLinea mensaje="Apunta al código de barras" onDetect={alEscanear} onClose={() => setCamara(false)} />}
+      <button type="button" className="gs-detalles" onClick={() => onCrear("")}><FiPlus /> Registrar producto nuevo</button>
+      <div className="cp-grid">
+        {lista.length === 0 && <p className="cp-grid-vacio">No hay productos{texto ? " con ese nombre" : ""}. Puedes registrar uno nuevo.</p>}
+        {lista.map(p => {
+          const n = cuantos(p.id);
+          return (
+            <button type="button" key={p.id} className={`cp-pc ${n > 0 ? "en-compra" : ""}`} onClick={() => onElegir(p, presentacionesDe(p)[0])}>
+              <span className="cp-pc-foto">{p.fotoUrl ? <img src={p.fotoUrl} alt="" loading="lazy" /> : <FiShoppingBag />}{n > 0 && <i>{n}</i>}</span>
+              <b>{nombreProd(p)}</b>
+            </button>
+          );
+        })}
+      </div>
+      <div className="cp-pagina-pie">
+        <button type="button" className="btn btn--primario btn--bloque gs-guardar" onClick={onCerrar}><FiCheck /> {lineas.length ? `Listo · ${lineas.length} ${lineas.length === 1 ? "producto" : "productos"} · ${bs(total)}` : "Volver a la compra"}</button>
+      </div>
+    </div>
+  );
+};
+CatalogoCompra.propTypes = { proveedor: PropTypes.string.isRequired, inventario: PropTypes.array.isRequired, lineas: PropTypes.array.isRequired, total: PropTypes.number.isRequired, onElegir: PropTypes.func.isRequired, onCrear: PropTypes.func.isRequired, onCerrar: PropTypes.func.isRequired };
+
+// Un producto de la compra: presentación, cantidad y precio (comparado con el de la vez anterior).
+const HojaLinea = ({ prod, presInicial, inicial, compras, cotizaciones, onGuardar, onCerrar }) => {
+  const pres = presentacionesDe(prod);
+  const [presNombre, setPresNombre] = useState(inicial?.presentacion || presInicial?.nombre || pres[0].nombre);
   const [cantidad, setCantidad] = useState(inicial ? String(inicial.cantidad) : "1");
   const [precio, setPrecio] = useState(inicial ? String(inicial.precio) : "");
-  const pres = prod ? presentacionesDe(prod) : [];
   const presSel = pres.find(x => x.nombre === presNombre) || pres[0];
-  const anteriores = prod ? preciosDe(prod.id, compras, cotizaciones) : [];
-  const elegir = (p, pr) => {
-    setProd(p); setPresNombre(pr.nombre);
-    if (num(pr.costo) > 0) setPrecio(String(pr.costo));
-  };
+  const anteriores = preciosDe(prod.id, compras, cotizaciones);
+  // Lo que pagaste la última vez por esta presentación (el costo guardado en el producto)
+  const antes = num(presSel.costo);
+  const nuevo = parseFloat(precio);
+  const dif = nuevo > 0 && antes > 0 ? nuevo - antes : 0;
   const enviar = (e) => {
     e.preventDefault();
-    const c = parseFloat(cantidad), pr = parseFloat(precio);
-    if (!prod) { toast.error("Elige el producto o créalo."); return; }
+    const c = parseFloat(cantidad);
     if (!(c > 0)) { toast.error("Escribe la cantidad."); return; }
-    if (!(pr > 0)) { toast.error("Escribe el precio de compra."); return; }
-    onGuardar({ id: inicial?.id || uid(), productoId: prod.id, nombre: nombreProd(prod), presentacion: presSel.nombre, factor: num(presSel.factor) || 1, cantidad: c, precio: pr, yaEnStock: Boolean(inicial?.yaEnStock) });
+    if (!(nuevo > 0)) { toast.error("Escribe el precio de compra."); return; }
+    onGuardar({ id: inicial?.id || uid(), productoId: prod.id, nombre: nombreProd(prod), presentacion: presSel.nombre, factor: num(presSel.factor) || 1, cantidad: c, precio: nuevo, yaEnStock: Boolean(inicial?.yaEnStock) });
     onCerrar();
   };
   return (
-    <div className="gs-fondo" onClick={(e) => { e.stopPropagation(); onCerrar(); }}>
+    <div className="gs-fondo" style={{ zIndex: 2250 }} onClick={(e) => { e.stopPropagation(); onCerrar(); }}>
       <form className="gs-hoja gs-hoja--grande" onClick={(e) => e.stopPropagation()} onSubmit={enviar} role="dialog" aria-label="Producto de la compra" autoComplete="off">
         <div className="gs-hoja-cab">
-          <div className="gs-hoja-tit"><b>{inicial ? "Editar producto" : "Agregar producto"}</b><small>De tu inventario</small></div>
+          <div className="cp-linea-prod">
+            <span className="cp-pc-foto cp-pc-foto--mini">{prod.fotoUrl ? <img src={prod.fotoUrl} alt="" /> : <FiShoppingBag />}</span>
+            <div className="gs-hoja-tit"><b>{nombreProd(prod)}</b><small>{inicial ? "Editar en la compra" : "Agregar a la compra"}</small></div>
+          </div>
           <button type="button" onClick={onCerrar} aria-label="Cerrar"><FiX /></button>
         </div>
 
-        {!prod ? (
-          <>
-            <div className="gs-campo">
-              <span className="gs-et">Busca o escanea el producto</span>
-              <BuscadorProducto inventario={inventario} onElegir={elegir} onNoEncontrado={(codigo) => onCrear(codigo)} autoFocus />
+        {pres.length > 1 && (
+          <div className="gs-campo">
+            <span className="gs-et">¿Cómo lo compraste?</span>
+            <div className="cp-chips">
+              {pres.map(x => (
+                <button type="button" key={x.nombre} className={x.nombre === presSel.nombre ? "activo" : ""} onClick={() => setPresNombre(x.nombre)}>
+                  {x.nombre}{num(x.factor) > 1 ? <small>{x.factor} unidades</small> : null}
+                </button>
+              ))}
             </div>
-            <div className="cp-o">¿No está en tu inventario?</div>
-            <button type="button" className="gs-detalles" onClick={() => onCrear("")}><FiPlus /> Registrar producto nuevo</button>
-            <small className="gs-nota">Se abre el mismo formulario de Productos: tipo, marca, presentación, código y precios. Lo que pongas en el paso &quot;Compra&quot; queda en esta compra y en el stock.</small>
-          </>
-        ) : (
-          <>
-            <div className="cp-prod">
-              <b>{nombreProd(prod)}</b>
-              {!inicial && <button type="button" className="cp-cambiar" onClick={() => setProd(null)}>Cambiar producto</button>}
-            </div>
-            {anteriores.length > 0 && (
-              <div className="gs-campo">
-                <span className="gs-et">Lo que te cobran otros proveedores</span>
-                <div className="cp-mini">
-                  {anteriores.map((f, i) => (
-                    <div key={f.clave} className={i === 0 && anteriores.length > 1 ? "mejor" : ""}>
-                      <span>{f.proveedor}<small>{f.origen} · {fechaCorta(f.fecha)}</small></span>
-                      <b>{bsCorto(f.precio)}<small>por {f.presentacion.toLowerCase()}{f.factor > 1 ? ` · ${bsCorto(f.unidad)} c/u` : ""}</small></b>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-            {pres.length > 1 && (
-              <div className="gs-campo">
-                <span className="gs-et">¿Cómo lo compraste?</span>
-                <select className="input" value={presSel.nombre} onChange={(e) => { setPresNombre(e.target.value); const x = pres.find(y => y.nombre === e.target.value); if (x && num(x.costo) > 0) setPrecio(String(x.costo)); }}>
-                  {pres.map(x => <option key={x.nombre} value={x.nombre}>{x.nombre}{num(x.factor) > 1 ? ` (${x.factor} unidades)` : ""}</option>)}
-                </select>
-              </div>
-            )}
-            <div className="gs-campo"><span className="gs-et">Cantidad de {presSel.nombre.toLowerCase()}s</span><input className="input" type="number" inputMode="decimal" min="0" step="1" value={cantidad} onChange={(e) => setCantidad(e.target.value)} /></div>
-            <div className="gs-campo"><span className="gs-et">Precio por {presSel.nombre.toLowerCase()}</span><CampoMonto valor={precio} onCambio={setPrecio} /></div>
-            <div className="gs-pie"><button type="submit" className="btn btn--primario btn--bloque gs-guardar"><FiCheck /> {inicial ? "Guardar cambios" : "Agregar a la compra"}</button></div>
-          </>
+          </div>
         )}
+        <div className="gs-campo"><span className="gs-et">Cantidad</span><input className="input" type="number" inputMode="decimal" min="0" step="1" value={cantidad} onChange={(e) => setCantidad(e.target.value)} /></div>
+        <div className="gs-campo">
+          <span className="gs-et">Precio ahora, por {presSel.nombre.toLowerCase()}</span>
+          <CampoMonto valor={precio} onCambio={setPrecio} autoFocus />
+          {antes > 0 && (
+            <div className="cp-antes">
+              <span>La vez anterior: <b>{bs(antes)}</b></span>
+              {nuevo > 0 && dif === 0 && <em className="igual">Mismo precio</em>}
+              {dif > 0 && <em className="sube">▲ Subió {bsCorto(dif)}</em>}
+              {dif < 0 && <em className="baja">▼ Bajó {bsCorto(-dif)}</em>}
+              {!(nuevo > 0) && <button type="button" onClick={() => setPrecio(String(antes))}>Usar el mismo</button>}
+            </div>
+          )}
+          {dif > 0 && <small className="gs-nota">El producto quedará marcado en Productos para que revises su precio de venta.</small>}
+        </div>
+        {anteriores.length > 0 && (
+          <div className="gs-campo">
+            <span className="gs-et">Lo que te cobran otros proveedores</span>
+            <div className="cp-mini">
+              {anteriores.map((f, i) => (
+                <div key={f.clave} className={i === 0 && anteriores.length > 1 ? "mejor" : ""}>
+                  <span>{f.proveedor}<small>{f.origen} · {fechaCorta(f.fecha)}</small></span>
+                  <b>{bsCorto(f.precio)}<small>por {f.presentacion.toLowerCase()}{f.factor > 1 ? ` · ${bsCorto(f.unidad)} c/u` : ""}</small></b>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        <div className="gs-pie"><button type="submit" className="btn btn--primario btn--bloque gs-guardar"><FiCheck /> {inicial ? "Guardar cambios" : "Agregar a la compra"}</button></div>
       </form>
     </div>
   );
 };
-HojaLinea.propTypes = { inicial: PropTypes.object, inventario: PropTypes.array.isRequired, compras: PropTypes.array.isRequired, cotizaciones: PropTypes.array.isRequired, onCrear: PropTypes.func.isRequired, onGuardar: PropTypes.func.isRequired, onCerrar: PropTypes.func.isRequired };
+HojaLinea.propTypes = { prod: PropTypes.object.isRequired, presInicial: PropTypes.object, inicial: PropTypes.object, compras: PropTypes.array.isRequired, cotizaciones: PropTypes.array.isRequired, onGuardar: PropTypes.func.isRequired, onCerrar: PropTypes.func.isRequired };
 
 // ---------- Detalle de una compra: pagos ----------
 const HojaCompra = ({ c, procesando, onPagar, onQuitarPago, onEliminar, onCerrar }) => {
@@ -664,21 +746,26 @@ const Comparar = ({ proveedores, compras, cotizaciones, inventario, procesando, 
 
   const pres = prod ? presentacionesDe(prod) : [];
   const venta = pres[0] && num(pres[0].precio) > 0 ? num(pres[0].precio) : 0;
+  const costoGuardado = pres[0] ? num(pres[0].costo) : 0;
   const masBarato = filas.length > 1 ? filas[0].clave : null;
 
   return (
     <>
-      <BuscadorProducto inventario={inventario} onElegir={(p) => setProd(p)} />
       {!prod ? (
-        <div className="gs-vacio"><FiSearch size={38} /><b>Busca o escanea un producto</b><small>Verás a cuánto te lo vendió cada proveedor</small></div>
+        <GrillaProductos inventario={inventario} onElegir={(p) => setProd(p)} />
       ) : (
         <>
-          <div className="cp-prod">
-            <b>{nombreProd(prod)}</b>
-            {venta > 0 && <small>Lo vendes a {bs(venta)}</small>}
+          <div className="cp-prod cp-prod--foto">
+            <span className="cp-pc-foto cp-pc-foto--mini">{prod.fotoUrl ? <img src={prod.fotoUrl} alt="" /> : <FiShoppingBag />}</span>
+            <span className="cp-prod-txt">
+              <b>{nombreProd(prod)}</b>
+              {venta > 0 && <small>Lo vendes a {bs(venta)}</small>}
+              {costoGuardado > 0 && <small>Costo anotado: {bs(costoGuardado)}</small>}
+            </span>
+            <button type="button" className="cp-cambiar" onClick={() => setProd(null)}>Cambiar</button>
           </div>
           {filas.length === 0 ? (
-            <div className="gs-vacio"><b>Aún no hay precios de este producto</b><small>Se llenan solos con tus compras, o agrega una cotización con el +</small></div>
+            <div className="gs-vacio"><b>Aún no tiene precios de proveedor</b><small>Es normal si ya lo tenías en tu licorería. Se llenará solo cuando lo compres a un proveedor, o agrega una cotización con el +</small></div>
           ) : (
             <div className="cp-lista">
               {filas.map(f => {

@@ -5,7 +5,7 @@ import { useRefrescar } from "../../utils/useRefrescar";
 import { checksumOk } from "../../utils/codigos";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { db } from "../../../firebase";
-import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, Timestamp, increment } from "firebase/firestore";
+import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, Timestamp, increment, deleteField } from "firebase/firestore";
 import toast from "react-hot-toast";
 import { FiCamera, FiPlus, FiEdit2, FiTrash2, FiSearch, FiImage, FiUploadCloud, FiCheck, FiChevronLeft, FiChevronRight, FiX, FiTag, FiPackage, FiCopy, FiHelpCircle, FiMoreVertical, FiMaximize2, FiSave } from "react-icons/fi";
 import { MdQrCodeScanner } from "react-icons/md";
@@ -397,7 +397,9 @@ const Inventario = ({ modoCompra = null }) => {
       };
 
       if (editandoId) {
-        await updateDoc(doc(db, "inventario", editandoId), datosProducto);
+        const previo = productos.find(x => x.id === editandoId);
+        const precioCambio = JSON.stringify(presentacionesDe(previo || {}).map(x => Number(x.precio) || 0)) !== JSON.stringify(presentacionesDe(datosProducto).map(x => Number(x.precio) || 0));
+        await updateDoc(doc(db, "inventario", editandoId), previo?.costoSubio && precioCambio ? { ...datosProducto, costoSubio: deleteField() } : datosProducto);
         toast.success("Producto actualizado 📦");
       } else {
         const ref = await addDoc(collection(db, "inventario"), { ...datosProducto, creado: Timestamp.now() });
@@ -473,9 +475,10 @@ const Inventario = ({ modoCompra = null }) => {
   };
   const sinPrecio = (p) => !presentacionesDe(p).some(x => Number(x.precio) > 0);
   const cuentaPendiente = productos.filter(sinPrecio).length;
+  const cuentaSube = productos.filter(p => p.costoSubio).length;
   const cuentaBajo = productos.filter(p => estadoStock(p) === "bajo").length;
   const cuentaAgotado = productos.filter(p => estadoStock(p) === "agotado").length;
-  const productosFiltrados = productos.filter(p => coincideBusqueda(p, busqueda) && (filtroStock === "todos" || (filtroStock === "pendiente" ? sinPrecio(p) : estadoStock(p) === filtroStock)));
+  const productosFiltrados = productos.filter(p => coincideBusqueda(p, busqueda) && (filtroStock === "todos" || (filtroStock === "pendiente" ? sinPrecio(p) : filtroStock === "sube" ? Boolean(p.costoSubio) : estadoStock(p) === filtroStock)));
   const grupos = agruparProductos(productosFiltrados);
   const cfg = TIPOS[form.tipo] || TIPOS.otro;
   // Otros tamaños ya registrados con el mismo nombre (para avisar y no duplicar)
@@ -502,6 +505,7 @@ const Inventario = ({ modoCompra = null }) => {
               onClick={(e) => { e.stopPropagation(); setFotoGrande({ foto: p.fotoUrl, nombre: [p.marca, p.nombre].filter(Boolean).join(" "), detalle: [p.tamano, p.presentacion].filter(Boolean).join(" · ") }); }}><FiMaximize2 /></button>
           )}
         </div>
+        {p.costoSubio && <span className="pc-sube">▲ Costo subió · revisar precio</span>}
         <span className="pc-precio">{principal ? `${principal.nombre !== "Unidad" ? `${principal.nombre} ` : ""}Bs ${Number(principal.precio).toFixed(2)}` : "Falta precio"}</span>
       </div>
     );
@@ -555,6 +559,7 @@ const Inventario = ({ modoCompra = null }) => {
           {[
             ["todos", "Todos", productos.length],
             ...(cuentaPendiente > 0 ? [["pendiente", "Por completar", cuentaPendiente]] : []),
+            ...(cuentaSube > 0 ? [["sube", "Revisar precio", cuentaSube]] : []),
             ["bajo", "Stock bajo", cuentaBajo],
             ["agotado", "Agotados", cuentaAgotado]
           ].map(([id, nombre, n]) => (
@@ -583,6 +588,7 @@ const Inventario = ({ modoCompra = null }) => {
       <div className="cat-chips filtros-stock inv-chips-pc">
         <button type="button" className={`chip ${filtroStock === "todos" ? "chip--activo" : ""}`} onClick={() => setFiltroStock("todos")}>Todos ({productos.length})</button>
         {cuentaPendiente > 0 && <button type="button" className={`chip chip-aviso ${filtroStock === "pendiente" ? "chip--activo" : ""}`} onClick={() => setFiltroStock("pendiente")}>Por completar ({cuentaPendiente})</button>}
+        {cuentaSube > 0 && <button type="button" className={`chip chip-aviso ${filtroStock === "sube" ? "chip--activo" : ""}`} onClick={() => setFiltroStock("sube")}>Revisar precio ({cuentaSube})</button>}
         <button type="button" className={`chip chip-aviso ${filtroStock === "bajo" ? "chip--activo" : ""}`} onClick={() => setFiltroStock("bajo")}>Stock bajo ({cuentaBajo})</button>
         <button type="button" className={`chip chip-peligro ${filtroStock === "agotado" ? "chip--activo" : ""}`} onClick={() => setFiltroStock("agotado")}>Agotados ({cuentaAgotado})</button>
         <button type="button" className="chip chip-icono solo-movil" onClick={() => setVerCategorias(true)} aria-label="Categorías"><FiTag /></button>
@@ -590,7 +596,7 @@ const Inventario = ({ modoCompra = null }) => {
 
       {!cargando && (
         <h4 className="inv-seccion">
-          {{ todos: "Mis productos", pendiente: "Por completar", bajo: "Stock bajo", agotado: "Agotados" }[filtroStock]} ({productosFiltrados.length})
+          {{ todos: "Mis productos", pendiente: "Por completar", sube: "Revisar precio", bajo: "Stock bajo", agotado: "Agotados" }[filtroStock]} ({productosFiltrados.length})
         </h4>
       )}
 
@@ -641,6 +647,16 @@ const Inventario = ({ modoCompra = null }) => {
                 <small>{llevaStock(menuProd) ? `Stock: ${menuProd.stockUnidades} unidades` : "Sin control de stock"}{menuProd.codigoBarras ? ` · ${menuProd.codigoBarras}` : ""}</small>
               </div>
             </div>
+            {menuProd.costoSubio && (
+              <div className="acc-sube">
+                <b>▲ El costo subió de Bs {Number(menuProd.costoSubio.antes).toFixed(2)} a Bs {Number(menuProd.costoSubio.ahora).toFixed(2)}</b>
+                <small>por {String(menuProd.costoSubio.presentacion || "unidad").toLowerCase()}. Revisa si debes actualizar el precio de venta.</small>
+                <div>
+                  <button type="button" onClick={() => { const p = menuProd; setMenuProd(null); abrirEditar(p); setPaso(5); }}>Actualizar precio de venta</button>
+                  <button type="button" className="sec" onClick={async () => { const id = menuProd.id; setMenuProd(null); try { await updateDoc(doc(db, "inventario", id), { costoSubio: deleteField() }); setProductos(ps => ps.map(x => (x.id === id ? { ...x, costoSubio: null } : x))); } catch { toast.error("No se pudo guardar."); } }}>Ya lo revisé</button>
+                </div>
+              </div>
+            )}
             <div className="acc-precios">
               {presentacionesDe(menuProd).filter(x => Number(x.precio) > 0).map(x => <span key={x.nombre}>{x.nombre} <b>Bs {Number(x.precio).toFixed(2)}</b></span>)}
             </div>
