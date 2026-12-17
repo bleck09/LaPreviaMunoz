@@ -3,7 +3,7 @@ import PropTypes from "prop-types";
 import { collection, getDocs, addDoc, doc, updateDoc, deleteDoc, increment, Timestamp } from "firebase/firestore";
 import { getAuth } from "firebase/auth";
 import toast from "react-hot-toast";
-import { FiShoppingBag, FiChevronLeft, FiPlus, FiX, FiCheck, FiTrash2, FiEdit2, FiPhone, FiMapPin, FiSearch, FiTruck } from "react-icons/fi";
+import { FiShoppingBag, FiChevronLeft, FiPlus, FiX, FiCheck, FiTrash2, FiEdit2, FiPhone, FiMapPin, FiSearch, FiTruck, FiNavigation } from "react-icons/fi";
 import { MdQrCodeScanner } from "react-icons/md";
 import { db } from "../../../firebase";
 import PantallaCarga from "../../utils/PantallaCarga";
@@ -11,10 +11,13 @@ import { confirmar } from "../../utils/Confirmar";
 import { useRefrescar } from "../../utils/useRefrescar";
 import EscanerCodigo from "../../utils/EscanerCodigo";
 import SelectorFecha from "../../utils/SelectorFecha";
+import MapaUbicacion from "../../utils/MapaUbicacion";
+import { leerCoordenadas, urlIr } from "../../utils/ubicacion";
 import { hoyStr, fechaCorta } from "../../utils/fechas";
 import { presentacionesDe, coincideBusqueda, llevaStock } from "../../utils/productos";
 import "./Gastos.css";
 
+const NINGUNO = "__ninguno";
 const num = (n) => Number(n) || 0;
 const bs = (n) => `Bs ${num(n).toFixed(2)}`;
 const bsCorto = (n) => `Bs ${Number(num(n).toFixed(2))}`;
@@ -42,7 +45,7 @@ const preciosDe = (productoId, compras, cotizaciones) => {
   }));
   cotizaciones.forEach(q => { if (q.productoId === productoId) todas.push({ clave: `q${q.id}`, cotId: q.id, provId: q.proveedorId, proveedor: q.proveedorNombre, precio: num(q.precio), factor: num(q.factor) || 1, presentacion: q.presentacion, fecha: q.fecha, origen: "Cotización", nota: q.nota }); });
   const ult = {};
-  todas.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha))).forEach(f => { ult[`${f.provId}|${f.presentacion}`] = f; });
+  todas.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha))).forEach(f => { ult[`${f.provId || f.proveedor}|${f.presentacion}`] = f; });
   return Object.values(ult).map(f => ({ ...f, unidad: f.precio / f.factor })).sort((a, b) => a.unidad - b.unidad);
 };
 
@@ -172,7 +175,7 @@ const Compras = ({ onVolver }) => {
       }
     }
     await addDoc(collection(db, "compras_proveedor"), {
-      proveedorId: proveedor.id, proveedorNombre: proveedor.nombre, fecha: iso, items: lineas, pagos,
+      proveedorId: proveedor.id || null, proveedorNombre: proveedor.nombre, fecha: iso, items: lineas, pagos,
       sumoStock: Boolean(sumarStock), creado: new Date().toISOString(), registradoPor: quien()
     });
     setNueva(false);
@@ -229,10 +232,10 @@ const Compras = ({ onVolver }) => {
 
       {pestana === "compras" && (
         compras.length === 0 ? (
-          <button type="button" className="gs-vacio-grande" onClick={() => (proveedores.length ? setNueva(true) : setProvForm({}))}>
+          <button type="button" className="gs-vacio-grande" onClick={() => setNueva(true)}>
             <span className="gs-vacio-icono"><FiPlus size={72} /></span>
-            <b>{proveedores.length ? "Toca para registrar una compra" : "Primero agrega un proveedor"}</b>
-            <small>{proveedores.length ? "Lo que le compras a tus distribuidores" : "Toca aquí para crear el primero"}</small>
+            <b>Toca para registrar una compra</b>
+            <small>Lo que compras a tus proveedores o a quien te venda</small>
           </button>
         ) : (
           <div className="cp-lista">
@@ -274,9 +277,9 @@ const Compras = ({ onVolver }) => {
         <Comparar proveedores={proveedores} compras={compras} cotizaciones={cotizaciones} inventario={inventario} procesando={procesando} onGuardarCotizacion={guardarCotizacion} onQuitarCotizacion={quitarCotizacion} />
       )}
 
-      {pestana !== "comparar" && (compras.length > 0 || proveedores.length > 0) && (
+      {((pestana === "compras" && compras.length > 0) || (pestana === "proveedores" && proveedores.length > 0)) && (
         <button type="button" className="gs-fab" aria-label={pestana === "compras" ? "Nueva compra" : "Nuevo proveedor"}
-          onClick={() => (pestana === "compras" ? (proveedores.length ? setNueva(true) : setProvForm({})) : setProvForm({}))}><FiPlus size={28} /></button>
+          onClick={() => (pestana === "compras" ? setNueva(true) : setProvForm({}))}><FiPlus size={28} /></button>
       )}
 
       {nueva && <FormCompra proveedores={proveedores} inventario={inventario} compras={compras} cotizaciones={cotizaciones} procesando={procesando} onNuevoProveedor={() => setProvForm({})} onGuardar={guardarCompra} onCerrar={() => setNueva(false)} />}
@@ -297,10 +300,18 @@ const FormProveedor = ({ inicial, onGuardar, onCerrar }) => {
   const [telefono, setTelefono] = useState(inicial?.telefono || "");
   const [ubicacion, setUbicacion] = useState(inicial?.ubicacion || "");
   const [notas, setNotas] = useState(inicial?.notas || "");
+  const [punto, setPunto] = useState(Number.isFinite(inicial?.lat) && Number.isFinite(inicial?.lng) ? { lat: inicial.lat, lng: inicial.lng } : null);
+  const [mapaUrl, setMapaUrl] = useState(inicial?.mapaUrl || "");
+  const [verMapa, setVerMapa] = useState(false);
+  const alPegarLink = (v) => {
+    setMapaUrl(v);
+    const c = leerCoordenadas(v);
+    if (c) setPunto(c);
+  };
   const enviar = (e) => {
     e.preventDefault();
     if (!nombre.trim()) { toast.error("Escribe el nombre del proveedor."); return; }
-    onGuardar({ nombre: nombre.trim(), telefono: telefono.trim(), ubicacion: ubicacion.trim(), notas: notas.trim() });
+    onGuardar({ nombre: nombre.trim(), telefono: telefono.trim(), ubicacion: ubicacion.trim(), notas: notas.trim(), lat: punto ? punto.lat : null, lng: punto ? punto.lng : null, mapaUrl: mapaUrl.trim() });
     onCerrar();
   };
   return (
@@ -312,10 +323,17 @@ const FormProveedor = ({ inicial, onGuardar, onCerrar }) => {
         </div>
         <div className="gs-campo"><span className="gs-et">Nombre</span><input className="input" type="text" placeholder="Ej: Distribuidora Andina" value={nombre} maxLength={50} onChange={(e) => setNombre(e.target.value)} autoFocus /></div>
         <div className="gs-campo"><span className="gs-et">Teléfono (opcional)</span><input className="input" type="tel" inputMode="tel" placeholder="7xxxxxxx" value={telefono} maxLength={20} onChange={(e) => setTelefono(e.target.value)} /></div>
-        <div className="gs-campo"><span className="gs-et">Ubicación (opcional)</span><input className="input" type="text" placeholder="Zona, calle o ciudad" value={ubicacion} maxLength={80} onChange={(e) => setUbicacion(e.target.value)} /></div>
+        <div className="gs-campo">
+          <span className="gs-et">Ubicación (opcional)</span>
+          <input className="input" type="text" placeholder="Zona, calle o referencia" value={ubicacion} maxLength={80} onChange={(e) => setUbicacion(e.target.value)} />
+          <button type="button" className="gs-detalles" onClick={() => setVerMapa(true)}><FiMapPin /> {punto ? "Cambiar lugar en el mapa" : "Marcar en el mapa"}</button>
+          {punto && <div className="cp-marcado"><FiMapPin /> Lugar marcado en el mapa <button type="button" onClick={() => { setPunto(null); setMapaUrl(""); }}>Quitar</button></div>}
+          <input className="input" type="url" placeholder="O pega un link de Google Maps" value={mapaUrl} onChange={(e) => alPegarLink(e.target.value)} />
+        </div>
         <div className="gs-campo"><span className="gs-et">Notas (opcional)</span><input className="input" type="text" placeholder="Días de entrega, contacto..." value={notas} maxLength={120} onChange={(e) => setNotas(e.target.value)} /></div>
         <div className="gs-pie"><button type="submit" className="btn btn--primario btn--bloque gs-guardar"><FiCheck /> Guardar</button></div>
       </form>
+      {verMapa && <MapaUbicacion inicial={punto} onConfirmar={(c) => { setPunto(c); setVerMapa(false); }} onCerrar={() => setVerMapa(false)} />}
     </div>
   );
 };
@@ -331,8 +349,9 @@ const HojaProveedor = ({ p, deuda, compras, catalogo, onEditar, onEliminar, onCe
       <div className="cp-datos">
         {p.telefono && <a href={`tel:${p.telefono}`} className="cp-dato"><FiPhone /> {p.telefono}</a>}
         {p.ubicacion && <span className="cp-dato"><FiMapPin /> {p.ubicacion}</span>}
+        {urlIr(p) && <a href={urlIr(p)} target="_blank" rel="noopener noreferrer" className="cp-dato cp-ir"><FiNavigation /> Cómo llegar (Google Maps)</a>}
         {p.notas && <span className="cp-dato cp-dato--nota">{p.notas}</span>}
-        {!p.telefono && !p.ubicacion && !p.notas && <span className="cp-dato">Sin datos de contacto</span>}
+        {!p.telefono && !p.ubicacion && !p.notas && !urlIr(p) && <span className="cp-dato">Sin datos de contacto</span>}
       </div>
       {catalogo.length > 0 && (
         <>
@@ -395,7 +414,8 @@ BuscadorProducto.propTypes = { inventario: PropTypes.array.isRequired, onElegir:
 
 // ---------- Compra nueva ----------
 const FormCompra = ({ proveedores, inventario, compras, cotizaciones, procesando, onNuevoProveedor, onGuardar, onCerrar }) => {
-  const [provId, setProvId] = useState(proveedores[0]?.id || "");
+  const [provId, setProvId] = useState(proveedores[0]?.id || NINGUNO);
+  const [otroNombre, setOtroNombre] = useState("Ambulante");
   const [fecha, setFecha] = useState(hoyStr());
   const [lineas, setLineas] = useState([]);
   const [linea, setLinea] = useState(null); // null | {} (nueva) | línea (editar)
@@ -404,8 +424,8 @@ const FormCompra = ({ proveedores, inventario, compras, cotizaciones, procesando
   const total = lineas.reduce((a, l) => a + l.cantidad * l.precio, 0);
   const hayRegistrados = lineas.some(l => l.productoId);
   const guardar = () => {
-    const proveedor = proveedores.find(p => p.id === provId);
-    if (!proveedor) { toast.error("Elige el proveedor."); return; }
+    const proveedor = provId === NINGUNO ? { id: null, nombre: otroNombre.trim() || "Ambulante" } : proveedores.find(p => p.id === provId);
+    if (!proveedor) { toast.error("Elige a quién le compraste."); return; }
     if (!lineas.length) { toast.error("Agrega al menos un producto."); return; }
     onGuardar({ proveedor, fecha, lineas, pagarYa, sumarStock: sumarStock && hayRegistrados });
   };
@@ -417,13 +437,15 @@ const FormCompra = ({ proveedores, inventario, compras, cotizaciones, procesando
           <button type="button" onClick={onCerrar} aria-label="Cerrar"><FiX /></button>
         </div>
         <div className="gs-campo">
-          <span className="gs-et">Proveedor</span>
+          <span className="gs-et">¿A quién le compraste?</span>
           <div className="cp-prov-fila">
             <select className="input" value={provId} onChange={(e) => setProvId(e.target.value)} aria-label="Proveedor">
               {proveedores.map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+              <option value={NINGUNO}>Sin proveedor (ambulante, otro lugar)</option>
             </select>
             <button type="button" className="cp-escaner" onClick={onNuevoProveedor} aria-label="Nuevo proveedor"><FiPlus size={22} /></button>
           </div>
+          {provId === NINGUNO && <input className="input" type="text" placeholder="Nombre o lugar (ej: Ambulante, Mercado Rodríguez)" value={otroNombre} maxLength={40} onChange={(e) => setOtroNombre(e.target.value)} />}
         </div>
         <div className="gs-campo"><span className="gs-et">Fecha</span><SelectorFecha valor={fecha} onCambio={setFecha} /></div>
 
@@ -638,6 +660,7 @@ const Comparar = ({ proveedores, compras, cotizaciones, inventario, procesando, 
                       <small>por {f.presentacion.toLowerCase()}{f.factor > 1 ? ` · ${bsCorto(f.unidad)} c/u` : ""}</small>
                       {f.clave === masBarato && <em>Más barato</em>}
                     </span>
+                    {urlIr(proveedores.find(x => x.id === f.provId)) && <a className="gs-item-x cp-ir-btn" href={urlIr(proveedores.find(x => x.id === f.provId))} target="_blank" rel="noopener noreferrer" aria-label={`Ir a ${f.proveedor}`}><FiNavigation /></a>}
                     {f.cotId && <button type="button" className="gs-item-x gs-item-x--borrar" onClick={() => onQuitarCotizacion({ id: f.cotId, proveedorNombre: f.proveedor, precio: f.precio })} aria-label="Eliminar cotización"><FiTrash2 /></button>}
                   </div>
                 );
