@@ -11,16 +11,14 @@ import { onAuthStateChanged, signOut } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 
 import { FiPieChart, FiLogOut, FiChevronDown, FiChevronRight, FiShoppingCart, FiUsers, FiSettings, FiLock, FiMoreHorizontal, FiUser, FiX, FiArrowLeft } from "react-icons/fi";
-import { MdOutlineInventory, MdAttachMoney } from "react-icons/md";
+import { MdOutlineInventory } from "react-icons/md";
 import { TbReceiptTax } from "react-icons/tb";
 import { BsBoxSeam } from "react-icons/bs";
 
 const Dashboard = lazy(() => import('./Dashboard'));
 const Inventario = lazy(() => import('./Inventario'));
 const PuntoVenta = lazy(() => import('./PuntoVenta'));
-const Caja = lazy(() => import('./Caja'));
 const Cuentas = lazy(() => import('./Cuentas'));
-const ListaCompras = lazy(() => import('./ListaCompras'));
 const GastosYResultados = lazy(() => import('./GastosYResultados'));
 const GestionUsuarios = lazy(() => import('./GestionUsuarios'));
 const Configuracion = lazy(() => import('./Configuracion'));
@@ -40,12 +38,10 @@ const TODOS = ['ti', 'administrador', 'vendedor'];
 // Menú de La Previa Muñoz. Roles: ti (soporte), administrador (dueña), vendedor (atiende y cobra)
 const MENU = [
   { id: 'venta', label: 'Vender', icon: <FiShoppingCart />, category: 'Operaciones', component: <PuntoVenta />, roles: TODOS },
-  { id: 'caja', label: 'Caja', icon: <MdAttachMoney />, category: 'Operaciones', component: <Caja />, roles: ['ti', 'administrador'] },
-  { id: 'cuentas', label: 'Cierre de Turno', icon: <TbReceiptTax />, category: 'Operaciones', component: <Cuentas />, roles: ['ti', 'administrador'] },
+  { id: 'cuentas', label: 'Cierre del día', icon: <TbReceiptTax />, category: 'Operaciones', component: <Cuentas />, roles: ['ti', 'administrador'] },
 
   { id: 'dashboard', label: 'Resumen', icon: <FiPieChart />, category: 'Negocio', component: <Dashboard />, roles: ['ti', 'administrador'] },
   { id: 'inventario', label: 'Productos', icon: <MdOutlineInventory />, category: 'Negocio', component: <Inventario />, roles: ['ti', 'administrador'] },
-  { id: 'listacompras', label: 'Pedidos', icon: <FiShoppingCart />, category: 'Negocio', component: <ListaCompras />, roles: ['ti', 'administrador'] },
   { id: 'gastos', label: 'Gastos', icon: <BsBoxSeam />, category: 'Negocio', component: <GastosYResultados />, roles: ['ti', 'administrador'] },
   { id: 'usuarios', label: 'Usuarios', icon: <FiUsers />, category: 'Negocio', component: <GestionUsuarios />, roles: ['ti'] },
 

@@ -8,38 +8,38 @@ export const TIPOS = {
     etiqueta: "Licor / Vino", Icono: LuWine, ejemplo: "whisky, ron, singani, vino",
     medida: "volumen", unidad: "ml", envases: ["Botella", "Botellín", "Garrafa", "Tetra Pak", "Lata", "Otro"], envase: "Botella",
     niveles: ["Unidad", "Pack", "Caja"], nivelesDefecto: ["Unidad", "Caja"], comunes: [6, 12], categoria: "",
-    tamanos: false, ejemploNombre: "Ej. Etiqueta Roja", ejemploMarca: "Ej. Johnnie Walker", claseEtiqueta: "Tipo", nombreEtiqueta: "Nombre"
+    tamanos: false, ayudaMarca: ["El fabricante: el nombre grande de la etiqueta.","Ej. Los Parrales, Johnnie Walker, Del Valle"], ayudaNombre: ["Cuál de sus productos es: la línea o variante, lo que está debajo de la marca.","Ej. Clásico, Etiqueta Roja, Sidra Etiqueta Blanca"], ejemploNombre: "Ej. Etiqueta Roja", ejemploMarca: "Ej. Johnnie Walker", claseEtiqueta: "Tipo", nombreEtiqueta: "Nombre"
   },
   cerveza: {
     etiqueta: "Cerveza", Icono: LuBeer, ejemplo: "Paceña, Huari, Corona",
     medida: "volumen", unidad: "ml", envases: ["Botella", "Lata", "Botellín", "Barril", "Otro"], envase: "Botella",
     niveles: ["Unidad", "Pack", "Bandeja", "Cartón", "Caja", "Cajón"], nivelesDefecto: ["Unidad", "Caja"], comunes: [12, 6, 24], categoria: "",
-    tamanos: true, ejemploNombre: "Ej. Paceña"
+    tamanos: true, ayudaMarca: ["La cervecería que la hace.","Ej. Paceña, Huari, Corona"], ayudaNombre: ["La variante o tipo de cerveza.","Ej. Pilsener, Dorada, Extra"], ejemploNombre: "Ej. Paceña"
   },
   sinalcohol: {
     etiqueta: "Sin alcohol", Icono: LuCupSoda, ejemplo: "Coca, Fanta, agua, jugo",
     medida: "volumen", unidad: "ml", envases: ["Botella", "Lata", "Botellín", "Garrafón", "Tetra Pak", "Bolsa", "Otro"], envase: "Botella",
     niveles: ["Unidad", "Pack", "Bandeja", "Caja"], nivelesDefecto: ["Unidad", "Pack"], comunes: [6, 12, 24], categoria: "",
-    tamanos: true, ejemploNombre: "Ej. Fanta"
+    tamanos: true, ayudaMarca: ["Quien fabrica la bebida (si lo dice la etiqueta). Si no sabes, déjalo vacío.","Ej. Coca-Cola, Pil, Guaraná"], ayudaNombre: ["El sabor o nombre de la bebida.","Ej. Fanta Naranja, Agua sin gas, Jugo de durazno"], ejemploNombre: "Ej. Fanta"
   },
   cigarro: {
     etiqueta: "Cigarros", Icono: LuCigarette, ejemplo: "cajetillas y cartones",
     medida: "ninguna", unidad: "", envases: [], envase: "",
     niveles: ["Unidad", "Cajetilla", "Cartón", "Caja"], nivelesDefecto: ["Cajetilla", "Cartón"], comunes: [20, 10], categoria: "",
-    tamanos: false, categoriaAuto: "Cigarros", ejemploNombre: "Ej. Marlboro",
+    tamanos: false, categoriaAuto: "Cigarros", ayudaMarca: ["La marca de la cajetilla.","Ej. Marlboro, Lucky, Camel"], ayudaNombre: ["La variante: color o tipo.","Ej. Rojo, Box, Suave"], ejemploNombre: "Ej. Marlboro",
     ayudaNiveles: "«Unidad» es el cigarro suelto. Marca solo lo que vendas o compres."
   },
   snack: {
     etiqueta: "Snacks / Dulces", Icono: LuCandy, ejemplo: "papas, chicles, galletas",
     medida: "opcional", unidad: "g", envases: ["Bolsa", "Paquete", "Caja", "Lata", "Otro"], envase: "",
     niveles: ["Unidad", "Paquete", "Caja"], nivelesDefecto: ["Unidad", "Caja"], comunes: [6, 12, 24], categoria: "",
-    tamanos: false, ejemploNombre: "Ej. Papas Lays"
+    tamanos: false, ayudaMarca: ["Si el empaque no dice marca, déjalo vacío.","Ej. Lays, Ricolino"], ayudaNombre: ["Lo que es, tal como lo llamas. Un dulce suelto sin marca va aquí.","Ej. Bom bom, Chocolate, Chicle de menta"], ejemploNombre: "Ej. Papas Lays"
   },
   otro: {
     etiqueta: "Otro / Propio", Icono: LuSparkles, ejemplo: "trago preparado, combo, hielo",
     medida: "ninguna", unidad: "", envases: [], envase: "",
     niveles: ["Unidad", "Pack", "Caja"], nivelesDefecto: ["Unidad"], comunes: [6, 12], categoria: "Otros",
-    tamanos: false, ejemploNombre: "Ej. Trago de la casa", sinStockPorDefecto: true
+    tamanos: false, ayudaMarca: ["Normalmente vacío: es algo tuyo, sin marca.","Ej. (déjalo vacío)"], ayudaNombre: ["Cómo lo llamas tú, claro para quien lo busque.","Ej. Trago de la casa, Combo 2 ron + coca, Bolsa de hielo"], ejemploNombre: "Ej. Trago de la casa", sinStockPorDefecto: true
   }
 };
 

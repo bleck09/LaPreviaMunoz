@@ -854,3 +854,8 @@ button.tipo-actual { cursor: pointer; }
 .acc-sube div { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
 .acc-sube button { flex: 1; padding: 10px; font-family: inherit; font-weight: 700; color: #fff; background: var(--rosa, #ff4fa3); border: 0; border-radius: 10px; cursor: pointer; }
 .acc-sube button.sec { background: rgba(255,255,255,0.08); }
+
+.campo-et { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.campo-ayuda { width: 20px; height: 20px; display: inline-grid; place-items: center; padding: 0; font-family: inherit; font-size: .75rem; font-weight: 800; color: var(--primary); background: rgba(255,255,255,0.06); border: 1px solid var(--primary); border-radius: 50%; cursor: pointer; }
+.campo-ayuda-txt { flex-basis: 100%; display: block; padding: 8px 10px; font-size: .78rem; font-weight: 400; line-height: 1.35; color: #cfd6e6; background: rgba(255,255,255,0.05); border-left: 3px solid var(--primary); border-radius: 8px; }
+.campo-ayuda-txt em { display: block; margin-top: 3px; font-style: normal; color: var(--text-dim); }

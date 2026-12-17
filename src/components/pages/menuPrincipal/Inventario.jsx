@@ -53,6 +53,19 @@ const parsearContenido = (texto = "") => {
 };
 
 // modoCompra: se usa desde Compras solo para registrar un producto nuevo con el mismo formulario de siempre.
+// Botón «?» que abre una explicación corta debajo del campo
+const AyudaCampo = ({ texto }) => {
+  const [abierta, setAbierta] = useState(false);
+  if (!texto) return null;
+  return (
+    <>
+      <button type="button" className="campo-ayuda" onClick={() => setAbierta(!abierta)} aria-label="Ayuda" aria-expanded={abierta}>?</button>
+      {abierta && <span className="campo-ayuda-txt">{texto[0]}<em>{texto[1]}</em></span>}
+    </>
+  );
+};
+AyudaCampo.propTypes = { texto: PropTypes.arrayOf(PropTypes.string) };
+
 const Inventario = ({ modoCompra = null }) => {
   const { categorias, sinPermiso, crear: crearCategoria, renombrar, eliminar } = useCategorias();
   const [verCategorias, setVerCategorias] = useState(false);
@@ -828,11 +841,11 @@ const Inventario = ({ modoCompra = null }) => {
                                               </div>
                     )}
                     <div className="campo">
-                      <label>Marca</label>
+                      <label className="campo-et">Marca <AyudaCampo texto={cfg.ayudaMarca} /></label>
                       <input className="input" type="text" name="marca" placeholder={cfg.ejemploMarca || "Ej. Coca-Cola"} value={form.marca} onChange={handleChange} />
                     </div>
                     <div className="campo">
-                      <label>{cfg.nombreEtiqueta || "Nombre"}</label>
+                      <label className="campo-et">{cfg.nombreEtiqueta || "Nombre"} <AyudaCampo texto={cfg.ayudaNombre} /></label>
                       <input className="input" type="text" name="nombre" placeholder={cfg.ejemploNombre} value={form.nombre} onChange={handleChange} required />
                     </div>
                     {hermanos.length > 0 && (

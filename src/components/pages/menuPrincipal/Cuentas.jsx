@@ -1,7 +1,7 @@
 import PantallaCarga from "../../utils/PantallaCarga";
 import React, { useState, useEffect } from 'react';
 import { db } from '../../../firebase';
-import { collection, query, where, getDocs, addDoc, orderBy } from 'firebase/firestore';
+import { collection, query, where, getDocs, addDoc, orderBy, Timestamp } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth'; 
 import { FiLock, FiFileText, FiClock, FiArchive, FiUser, FiDollarSign, FiCreditCard, FiAlertTriangle } from 'react-icons/fi';
 import toast from 'react-hot-toast';
@@ -45,33 +45,27 @@ const Cuentas = () => {
         setSaldoInicial(0);
       }
 
-      const hoy = new Date().toISOString().split('T')[0];
-      const qOrdenes = query(collection(db, "ordenes"), where("estadoPago", "==", "Pagado"));
-      const snapOrdenes = await getDocs(qOrdenes);
-      
+      // Ventas hechas en "Vender" desde el último cierre (o desde hoy a las 00:00 si nunca se cerró)
+      const desde = ultimoCierreDate || new Date(new Date().setHours(0, 0, 0, 0));
+      const snapVentas = await getDocs(query(collection(db, "ventas"), where("fecha", ">", Timestamp.fromDate(desde))));
+
       let e = 0, q_val = 0;
       let listaOrdenes = [];
 
-      snapOrdenes.forEach(doc => {
-        const data = doc.data();
-        if (data.fechaPago) {
-          const fechaPagoOrden = new Date(data.fechaPago);
-          
-          let esDelTurnoActual = false;
-          if (ultimoCierreDate) {
-              if (fechaPagoOrden > ultimoCierreDate) {
-                  esDelTurnoActual = true;
-              }
-          } else {
-              if (data.fechaPago.startsWith(hoy)) esDelTurnoActual = true;
-          }
-
-          if (esDelTurnoActual) {
-            listaOrdenes.push({ id: doc.id, ...data });
-            e += (data.pagoEfectivo || 0);
-            q_val += (data.pagoQR || 0);
-          }
-        }
+      snapVentas.forEach(doc => {
+        const v = doc.data();
+        const fecha = v.fecha && v.fecha.toDate ? v.fecha.toDate() : new Date(v.fecha);
+        if (isNaN(fecha)) return;
+        const qr = Number(v.montoQR) || 0;
+        // Efectivo que realmente quedó en el cajón = lo recibido menos el cambio devuelto
+        const efectivo = Math.max(0, (Number(v.montoEfectivo) || 0) - (Number(v.cambioEntregado) || 0));
+        listaOrdenes.push({
+          id: doc.id, fechaPago: fecha.toISOString(), cliente: v.vendedor || "Venta", tipoPedido: "Venta",
+          pagoEfectivo: efectivo, pagoQR: qr, total: Number(v.total) || 0,
+          efectivoEntregadoPorCliente: Number(v.montoEfectivo) || 0, vueltoEntregado: Number(v.cambioEntregado) || 0
+        });
+        e += efectivo;
+        q_val += qr;
       });
       
       listaOrdenes.sort((a, b) => new Date(b.fechaPago) - new Date(a.fechaPago));
@@ -104,7 +98,7 @@ const Cuentas = () => {
         .divider { border-top: 1px dashed #000; margin: 8px 0; } 
         .row { display: flex; justify-content: space-between; margin: 4px 0; }
       </style></head><body>
-        <h3 class="text-center" style="margin: 0;">FUEGO SAGRADO</h3>
+        <h3 class="text-center" style="margin: 0;">LA PREVIA MUÑOZ</h3>
         <h4 class="text-center" style="margin: 5px 0 0 0;">REPORTE DE CIERRE DE TURNO</h4>
         <div class="divider"></div>
         <div class="row"><span>Fecha:</span><span>${new Date(datosCierre.fecha).toLocaleDateString()}</span></div>
@@ -192,7 +186,7 @@ const Cuentas = () => {
       
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
         <h2 style={{ color: '#ff6b00', margin: 0, display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <FiArchive /> Gestión y Cierre de Caja
+          <FiArchive /> Cierre del día
         </h2>
         
         <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
@@ -292,7 +286,7 @@ const Cuentas = () => {
                   ordenesTurno.map(o => (
                     <tr key={o.id} style={{ borderBottom: '1px solid #2a2a2a' }}>
                       <td style={{ padding: '10px 8px', color: '#888' }}><FiClock style={{marginRight:3}}/>{new Date(o.fechaPago).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</td>
-                      <td style={{ padding: '10px 8px', fontWeight: 'bold' }}>{o.tipoPedido === "Mesa" ? `🍽️ ${o.numeroMesa}` : `🥡 ${o.cliente}`}</td>
+                      <td style={{ padding: '10px 8px', fontWeight: 'bold' }}>{o.cliente}</td>
                       <td style={{ padding: '10px 8px' }}>
                         <div style={{ color: '#aaa', fontSize: '0.75rem' }}>Rec: {(o.efectivoEntregadoPorCliente || o.pagoEfectivo).toFixed(2)}</div>
                         <div style={{ color: '#ff4444', fontSize: '0.75rem' }}>Vuel: {(o.vueltoEntregado || 0).toFixed(2)}</div>
