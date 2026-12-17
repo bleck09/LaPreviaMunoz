@@ -775,3 +775,70 @@ button.tipo-actual { cursor: pointer; }
 .foto-grande-pie b { font-size: 1.35rem; }
 .foto-grande-pie small { font-size: 0.9rem; }
 .foto-grande-fondo img { max-height: 68vh; }
+
+/* ---- Productos (celular): resumen compacto con buscador y pestañas ---- */
+.inv-hero, .inv-tabs { display: none; }
+.inv-seccion { margin: 6px 2px 10px; font-size: .78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
+@media (max-width: 900px) {
+  .inv-chips-pc, .inv-buscador-pc { display: none !important; }
+  .inv-hero { position: relative; display: flex; flex-direction: column; gap: 12px; margin: 2px 0 10px; padding: 14px; overflow: hidden; border-radius: 20px; border: 1px solid rgba(255,255,255,0.1); background: linear-gradient(135deg, rgba(0,229,255,0.36) 0%, rgba(124,77,255,0.4) 60%, rgba(255,79,163,0.3) 100%), #0b0e17; }
+  .inv-hero-txt { position: relative; display: flex; align-items: baseline; gap: 10px; z-index: 1; }
+  .inv-hero-txt b { font-size: 2.4rem; line-height: 1; color: #fff; }
+  .inv-hero-txt span { font-size: 1.2rem; font-weight: 700; color: #fff; }
+  .inv-hero-ico { position: absolute; right: 10px; top: 50%; transform: translateY(-50%) rotate(-8deg); width: 120px; height: 120px; color: rgba(255,255,255,0.2); z-index: 0; pointer-events: none; }
+  .inv-buscador-hero { position: relative; margin: 0 !important; z-index: 1; }
+  .inv-buscador-hero input { background: rgba(0,0,0,0.35); }
+  .inv-tabs { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; border-bottom: 1px solid var(--border-glass); }
+  .inv-tabs-lista { flex: 1; min-width: 0; display: flex; overflow-x: auto; scrollbar-width: none; }
+  .inv-tabs-lista::-webkit-scrollbar { display: none; }
+  .inv-tab { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 10px; white-space: nowrap; font-family: inherit; font-size: .85rem; font-weight: 700; color: var(--text-dim); background: transparent; border: 0; border-bottom: 2px solid transparent; cursor: pointer; }
+  .inv-tab i { min-width: 20px; padding: 1px 6px; font-style: normal; font-size: .72rem; font-weight: 800; text-align: center; color: var(--text-dim); background: rgba(255,255,255,0.08); border-radius: 999px; }
+  .inv-tab.activa { color: var(--primary); border-bottom-color: var(--primary); } .inv-tab.activa i { color: #04141a; background: var(--primary); }
+  .inv-tab--bajo.activa { color: #FFC857; border-bottom-color: #FFC857; } .inv-tab--bajo.activa i { background: #FFC857; }
+  .inv-tab--agotado.activa { color: #FF8A9A; border-bottom-color: #FF8A9A; } .inv-tab--agotado.activa i { background: #FF6B81; }
+  .inv-tab--pendiente.activa { color: #C9B3FF; border-bottom-color: #C9B3FF; } .inv-tab--pendiente.activa i { background: #B08CFF; }
+  .inv-tab-cat { flex-shrink: 0; width: 38px; height: 38px; display: grid; place-items: center; margin-bottom: 2px; color: var(--rosa); background: rgba(255,79,163,0.1); border: 1px solid rgba(255,79,163,0.35); border-radius: 12px; cursor: pointer; }
+  .inv-seccion { display: none; }
+  .pc-cab { align-items: flex-start; }
+  .pc-cab .pc-nombre { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; line-height: 1.2; }
+  .pc-card { border-radius: 16px; background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02)); }
+}
+
+/* ---- Elegir tipo: las opciones se reparten todo el alto de la pantalla ---- */
+.tipos { display: flex; flex-direction: column; gap: 12px; }
+.tipos .tipos-pregunta { margin: 0; font-size: .85rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--text-dim); }
+.tipos .tipos-grid { flex: 1 1 auto; margin: 0; gap: 12px; grid-auto-rows: minmax(120px, 1fr); }
+.tipos .tipo-op { align-items: center; justify-content: center; gap: 6px; padding: 12px 8px; text-align: center; border-radius: 18px; }
+.tipos .tipo-icono { width: 58px; height: 58px; font-size: 1.9rem; border-radius: 18px; margin-bottom: 6px; }
+.tipos .tipo-op b { font-size: 1.02rem; }
+.tipos .tipo-op small { font-size: .74rem; }
+.tipos .tipo-sincodigo { flex: 0 0 auto; margin-bottom: calc(4px + env(safe-area-inset-bottom)); }
+
+/* ---- Encabezado con color según el tipo de producto ---- */
+.prod-hero { flex: 0 0 auto; display: flex; flex-direction: column; gap: 14px; margin-bottom: 12px; padding: 12px 14px 14px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.1); background: linear-gradient(135deg, rgba(0,229,255,0.36) 0%, rgba(124,77,255,0.4) 60%, rgba(255,79,163,0.3) 100%), #0b0e17; }
+.prod-hero-fila { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.prod-hero-volver { display: inline-flex; align-items: center; gap: 4px; padding: 7px 14px 7px 8px; font-family: inherit; font-size: .85rem; font-weight: 700; color: #fff; background: rgba(255,255,255,0.14); border: 0; border-radius: 999px; cursor: pointer; }
+.prod-hero-x { width: 38px; height: 38px; display: grid; place-items: center; color: #fff; background: rgba(255,255,255,0.14); border: 0; border-radius: 12px; cursor: pointer; }
+.prod-hero-tit { display: flex; align-items: center; gap: 12px; }
+.prod-hero-ico { display: inline-flex; width: 52px; height: 52px; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1.7rem; color: #fff; background: rgba(255,255,255,0.16); border-radius: 16px; }
+.prod-hero-tit h3 { margin: 0 !important; padding: 0 !important; border: 0 !important; font-size: 1.4rem; line-height: 1.1; color: #fff; }
+.prod-hero-tit p { margin: 2px 0 0; font-size: .88rem; color: rgba(255,255,255,0.8); }
+.prod-hero-tit h3::after { display: none !important; }
+
+/* ---- Tarjetas alineadas: nombre de 2 líneas fijas, foto cuadrada y precio siempre abajo ---- */
+.prod-grid, .prod-grupo-lista { align-items: stretch; }
+.pc-card { height: 100%; gap: 6px; }
+@media (max-width: 900px) { .pc-cab { min-height: 2.45em; } .pc-cab .pc-nombre { min-height: 2.4em; } }
+.pc-foto { flex: 0 0 auto; }
+.pc-precio { margin-top: auto; padding-top: 2px; }
+
+/* ---- Aire dentro de las tarjetas y precio centrado ---- */
+.pc-card { padding: 10px; gap: 8px; }
+.pc-precio { align-self: stretch; text-align: center; padding: 6px 8px; font-size: .9rem; color: var(--primary); background: rgba(0,229,255,0.08); border-radius: 10px; }
+
+/* ---- Foto más grande: formato vertical 3:4 (como se toman las fotos) ocupando todo el recuadro ---- */
+.pc-foto { aspect-ratio: 3 / 4; border-radius: 12px; }
+.pc-foto img { inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pc-card { padding: 8px; gap: 6px; }
+.pc-stock { left: 6px; top: 6px; }
+.pc-lupa { right: 6px; bottom: 6px; }

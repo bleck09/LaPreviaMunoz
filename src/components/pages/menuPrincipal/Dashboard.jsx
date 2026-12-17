@@ -1,3 +1,4 @@
+import { pagosDe } from "../../utils/gastosModelo";
 import PantallaCarga from "../../utils/PantallaCarga";
 import React, { useState, useEffect, useMemo } from "react";
 import { useRefrescar } from "../../utils/useRefrescar";
@@ -69,8 +70,10 @@ const Dashboard = () => {
     const gananciaBruta = vendido - costo;
 
     const gastosPagados = gastos
-      .filter(g => g.estado === "Pagado" && !g.personal && g.fechaPago && new Date(g.fechaPago) >= desde)
-      .reduce((a, g) => a + (Number(g.monto) || 0), 0);
+      .filter(g => !g.personal)
+      .flatMap(pagosDe)
+      .filter(p => p.fecha && new Date(p.fecha) >= desde)
+      .reduce((a, p) => a + p.monto, 0);
     const gananciaNeta = gananciaBruta - gastosPagados;
 
     const efectivo = ventas.reduce((a, v) => a + Math.max(0, (v.montoEfectivo || 0) - (v.cambioEntregado || 0)), 0);

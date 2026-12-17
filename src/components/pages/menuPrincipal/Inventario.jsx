@@ -8,7 +8,7 @@ import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, Timestamp, incr
 import toast from "react-hot-toast";
 import { FiCamera, FiPlus, FiEdit2, FiTrash2, FiSearch, FiImage, FiUploadCloud, FiCheck, FiChevronLeft, FiChevronRight, FiX, FiTag, FiPackage, FiCopy, FiHelpCircle, FiMoreVertical, FiMaximize2, FiSave } from "react-icons/fi";
 import { MdQrCodeScanner } from "react-icons/md";
-import { LuScanBarcode } from "react-icons/lu";
+import { LuScanBarcode, LuWine } from "react-icons/lu";
 import EscanerCodigo from "../../utils/EscanerCodigo";
 import { comprimirImagen } from "../../utils/imagenes";
 import EditorFoto from "../../utils/EditorFoto";
@@ -522,7 +522,44 @@ const Inventario = () => {
         </div>
       </div>
 
-      <div className="buscador buscador--accion mb-4">
+      <div className="inv-hero">
+        <LuWine className="inv-hero-ico" aria-hidden="true" />
+        <div className="inv-hero-txt">
+          <b>{productos.length}</b>
+          <span>{productos.length === 1 ? "Producto" : "Productos"}</span>
+        </div>
+              <div className="buscador buscador--accion inv-buscador-hero">
+          <FiSearch className="search-icon" />
+          <input
+            type="text"
+            placeholder="Buscar producto o código"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            onKeyDown={teclaBusqueda}
+          />
+          <button type="button" className="btn btn--activo btn--icono btn--chico buscador-accion solo-movil" onClick={() => setEscaner("buscar")} aria-label="Escanear para buscar">
+            <MdQrCodeScanner size={20} />
+          </button>
+        </div>
+      </div>
+
+      <div className="inv-tabs" role="tablist">
+        <div className="inv-tabs-lista">
+          {[
+            ["todos", "Todos", productos.length],
+            ...(cuentaPendiente > 0 ? [["pendiente", "Por completar", cuentaPendiente]] : []),
+            ["bajo", "Stock bajo", cuentaBajo],
+            ["agotado", "Agotados", cuentaAgotado]
+          ].map(([id, nombre, n]) => (
+            <button type="button" key={id} role="tab" aria-selected={filtroStock === id} className={`inv-tab ${filtroStock === id ? "activa" : ""} inv-tab--${id}`} onClick={() => setFiltroStock(id)}>
+              {nombre} <i>{n}</i>
+            </button>
+          ))}
+        </div>
+        <button type="button" className="inv-tab-cat" onClick={() => setVerCategorias(true)} aria-label="Categorías"><FiTag /></button>
+      </div>
+
+      <div className="buscador buscador--accion mb-4 inv-buscador-pc">
         <FiSearch className="search-icon" />
         <input
           type="text"
@@ -536,13 +573,19 @@ const Inventario = () => {
         </button>
       </div>
 
-      <div className="cat-chips filtros-stock">
+      <div className="cat-chips filtros-stock inv-chips-pc">
         <button type="button" className={`chip ${filtroStock === "todos" ? "chip--activo" : ""}`} onClick={() => setFiltroStock("todos")}>Todos ({productos.length})</button>
         {cuentaPendiente > 0 && <button type="button" className={`chip chip-aviso ${filtroStock === "pendiente" ? "chip--activo" : ""}`} onClick={() => setFiltroStock("pendiente")}>Por completar ({cuentaPendiente})</button>}
         <button type="button" className={`chip chip-aviso ${filtroStock === "bajo" ? "chip--activo" : ""}`} onClick={() => setFiltroStock("bajo")}>Stock bajo ({cuentaBajo})</button>
         <button type="button" className={`chip chip-peligro ${filtroStock === "agotado" ? "chip--activo" : ""}`} onClick={() => setFiltroStock("agotado")}>Agotados ({cuentaAgotado})</button>
         <button type="button" className="chip chip-icono solo-movil" onClick={() => setVerCategorias(true)} aria-label="Categorías"><FiTag /></button>
       </div>
+
+      {!cargando && (
+        <h4 className="inv-seccion">
+          {{ todos: "Mis productos", pendiente: "Por completar", bajo: "Stock bajo", agotado: "Agotados" }[filtroStock]} ({productosFiltrados.length})
+        </h4>
+      )}
 
       <div className="prod-grid">
         {cargando ? (
@@ -657,10 +700,28 @@ const Inventario = () => {
       {modalAbierto && (
         <div className="modal-overlay">
           <div className="modal-content glass-card large-modal">
-            <div className="modal-titulo">
-              <h3>{editandoId ? "Editar producto" : "Nuevo producto"}</h3>
-              <button type="button" className="btn btn--fantasma btn--icono btn--chico" onClick={cerrarModal} aria-label="Cerrar"><FiX /></button>
-            </div>
+            {form.tipo ? (
+              <div className={`prod-hero prod-hero--${form.tipo}`}>
+                <div className="prod-hero-fila">
+                  {editandoId
+                    ? <span />
+                    : <button type="button" className="prod-hero-volver" onClick={() => setForm(prev => ({ ...prev, tipo: "" }))}><FiChevronLeft /> Cambiar tipo</button>}
+                  <button type="button" className="prod-hero-x" onClick={cerrarModal} aria-label="Cerrar"><FiX /></button>
+                </div>
+                <div className="prod-hero-tit">
+                  <span className="prod-hero-ico"><cfg.Icono /></span>
+                  <div>
+                    <h3>{editandoId ? "Editar producto" : "Nuevo producto"}</h3>
+                    <p>{cfg.etiqueta}{form.sinCodigo ? " · Sin código de barras" : ""}</p>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="modal-titulo">
+                <h3>{editandoId ? "Editar producto" : "Nuevo producto"}</h3>
+                <button type="button" className="btn btn--fantasma btn--icono btn--chico" onClick={cerrarModal} aria-label="Cerrar"><FiX /></button>
+              </div>
+            )}
 
             {!form.tipo ? (
               <div className="tipos">
@@ -680,18 +741,9 @@ const Inventario = () => {
                   <span><b>Producto sin código de barras</b><small>Coca, producto propio, suelto…</small></span>
                   <i className="switch" />
                 </button>
-                <div className="modal-actions"><button type="button" className="btn btn--fantasma" onClick={cerrarModal}>Cancelar</button></div>
               </div>
             ) : (
             <form onSubmit={handleSubmit} className="modal-form" onKeyDown={teclaFormulario} autoComplete="off">
-              {editandoId ? (
-                <span className="tipo-actual"><cfg.Icono /> {cfg.etiqueta}</span>
-              ) : (
-                <button type="button" className="tipo-actual" onClick={() => setForm(prev => ({ ...prev, tipo: "" }))} title="Cambiar el tipo">
-                  <cfg.Icono /> {cfg.etiqueta} <small>cambiar</small>
-                </button>
-              )}
-              {form.sinCodigo && <span className="tipo-actual tipo-actual--codigo"><LuScanBarcode /> Sin código</span>}
               <div className="pasos">
                 {PASOS.map((nombre, i) => (
                   <button type="button" key={nombre} className={`paso ${paso === i + 1 ? "activo" : ""} ${paso > i + 1 ? "hecho" : ""}`} onClick={() => irAPaso(i + 1)}>

@@ -1,0 +1,1 @@
+const m=r=>{const t=String(r||"").trim();if(!/^\d+$/.test(t)||![8,12,13].includes(t.length))return!0;const e=t.split("").map(Number),s=e.pop();return(10-e.reverse().reduce((c,n,o)=>c+n*(o%2===0?3:1),0)%10)%10===s};export{m as c};
