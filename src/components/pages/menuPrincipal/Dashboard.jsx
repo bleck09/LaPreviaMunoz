@@ -69,7 +69,7 @@ const Dashboard = () => {
     const gananciaBruta = vendido - costo;
 
     const gastosPagados = gastos
-      .filter(g => g.estado === "Pagado" && g.fechaPago && new Date(g.fechaPago) >= desde)
+      .filter(g => g.estado === "Pagado" && !g.personal && g.fechaPago && new Date(g.fechaPago) >= desde)
       .reduce((a, g) => a + (Number(g.monto) || 0), 0);
     const gananciaNeta = gananciaBruta - gastosPagados;
 
