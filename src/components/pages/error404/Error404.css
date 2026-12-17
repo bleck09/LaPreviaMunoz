@@ -1,119 +1,14 @@
-/* --- Fondo general futurista --- */
-.error-page {
-  position: relative;
-  min-height: 100vh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background: radial-gradient(circle at top, #001a33 0%, #000814 100%);
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  overflow: hidden;
-  color: #00FFFF;
-}
-
-/* --- Efecto de resplandor animado --- */
-.error-glow {
-  position: absolute;
-  width: 300px;
-  height: 300px;
-  background: radial-gradient(circle, rgba(0,255,255,0.4) 0%, transparent 70%);
-  animation: pulse 4s ease-in-out infinite;
-  border-radius: 50%;
-  filter: blur(100px);
-  z-index: 1;
-}
-
-@keyframes pulse {
-  0%, 100% { transform: scale(1); opacity: 0.6; }
-  50% { transform: scale(1.3); opacity: 1; }
-}
-
-/* --- Tarjeta principal --- */
-.error-card {
-  position: relative;
-  z-index: 2;
-  background: rgba(10, 15, 30, 0.9);
-  border: 2px solid rgba(0, 255, 255, 0.3);
-  border-radius: 20px;
-  box-shadow: 0 0 30px rgba(0,255,255,0.2);
-  backdrop-filter: blur(12px);
-  padding: 60px 40px;
-  text-align: center;
-  width: 90%;
-  max-width: 420px;
-  transition: all 0.4s ease;
-}
-
-.error-card:hover {
-  box-shadow: 0 0 45px rgba(0,255,255,0.4);
-  transform: translateY(-5px);
-}
-
-/* --- Código 404 grande --- */
-.error-code {
-  font-size: 100px;
-  margin: 0;
-  color: #00FFFF;
-  text-shadow: 0 0 15px #00FFFF, 0 0 30px #00FFFF;
-  font-weight: bold;
-  letter-spacing: 4px;
-  animation: glow-flicker 3s infinite ease-in-out;
-}
-
-@keyframes glow-flicker {
-  0%, 100% { opacity: 1; text-shadow: 0 0 20px #00FFFF, 0 0 40px #00FFFF; }
-  50% { opacity: 0.7; text-shadow: 0 0 10px #00FFFF; }
-}
-
-/* --- Título y texto --- */
-.error-title {
-  font-size: 24px;
-  margin-top: 10px;
-  color: #00FFFF;
-  text-shadow: 0 0 10px rgba(0,255,255,0.5);
-}
-
-.error-message {
-  font-size: 15px;
-  color: rgba(200,255,255,0.8);
-  margin: 15px 0 30px 0;
-}
-
-/* --- Botón futurista --- */
-.back-home-btn {
-  display: inline-block;
-  padding: 12px 30px;
-  background: transparent;
-  border: 2px solid #00FFFF;
-  border-radius: 12px;
-  color: #00FFFF;
-  text-decoration: none;
-  font-weight: bold;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  position: relative;
-  overflow: hidden;
-  transition: all 0.3s ease;
-  z-index: 2;
-}
-
-.back-home-btn::before {
-  content: '';
-  position: absolute;
-  top: 0; left: -100%;
-  width: 100%; height: 100%;
-  background: linear-gradient(90deg, transparent, #00FFFF, transparent);
-  transition: 0.5s;
-  z-index: -1;
-}
-
-.back-home-btn:hover::before {
-  left: 100%;
-}
-
-.back-home-btn:hover {
-  background: rgba(0, 255, 255, 0.15);
-  color: #fff;
-  box-shadow: 0 0 20px #00FFFF;
-  transform: translateY(-3px);
-}
+.error-page { position: relative; min-height: 100dvh; display: flex; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; background: radial-gradient(circle at 50% 30%, #141a2c 0%, var(--bg-dark, #0A0E17) 70%); font-family: var(--fuente, 'Montserrat Variable', system-ui, sans-serif); overflow: hidden; }
+.error-glow { position: absolute; width: 320px; height: 320px; border-radius: 50%; background: radial-gradient(circle, rgba(255,79,163,0.35) 0%, rgba(255,210,63,0.12) 45%, transparent 70%); filter: blur(80px); animation: error-pulso 4s ease-in-out infinite; }
+@keyframes error-pulso { 0%, 100% { transform: scale(1); opacity: 0.6; } 50% { transform: scale(1.25); opacity: 1; } }
+.error-card { position: relative; z-index: 2; width: 100%; max-width: 400px; padding: 36px 26px 32px; text-align: center; background: rgba(14, 20, 32, 0.92); border: 1px solid rgba(255,255,255,0.1); border-radius: 22px; box-shadow: 0 20px 60px rgba(0,0,0,0.55); }
+.error-logo { width: 64px; height: 64px; filter: drop-shadow(0 0 14px rgba(255,79,163,0.45)); }
+.error-marca { margin: 8px 0 18px; font-weight: 800; letter-spacing: 3px; font-size: 0.95rem; }
+.error-marca span { color: var(--rosa, #ff4fa3); } .error-marca b { color: var(--amarillo, #ffd23f); }
+.error-code { margin: 0; font-size: 84px; line-height: 1; font-weight: 800; background: linear-gradient(135deg, var(--rosa, #ff4fa3), var(--amarillo, #ffd23f)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.error-title { margin: 12px 0 6px; font-size: 1.35rem; color: #fff; }
+.error-message { margin: 0 0 24px; font-size: 0.95rem; color: var(--text-dim, #AEBFD1); line-height: 1.45; }
+.error-botones { display: flex; flex-direction: column; gap: 10px; }
+.back-home-btn { display: inline-flex; align-items: center; justify-content: center; height: 50px; padding: 0 26px; font-family: inherit; font-size: 1rem; font-weight: 800; color: #04141a; text-decoration: none; background: linear-gradient(135deg, var(--primary, #00E5FF), #b08cff); border: 0; border-radius: 14px; cursor: pointer; }
+.back-home-btn--sec { color: #fff; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.15); }
+@media (prefers-reduced-motion: reduce) { .error-glow { animation: none; } }

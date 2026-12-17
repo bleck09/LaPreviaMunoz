@@ -24,3 +24,13 @@ window.addEventListener('beforeinstallprompt', (e) => {
   window.dispatchEvent(new Event('pwa-lista'));
 });
 window.addEventListener('appinstalled', () => { window.__instalarPwa = null; window.dispatchEvent(new Event('pwa-lista')); });
+
+// Si se publicó una versión nueva y esta pantalla pide un archivo que ya no existe, se recarga sola (una vez)
+window.addEventListener('vite:preloadError', (e) => {
+  e.preventDefault();
+  const ultima = Number(sessionStorage.getItem('lpm_recarga') || 0);
+  if (Date.now() - ultima > 15000) {
+    sessionStorage.setItem('lpm_recarga', String(Date.now()));
+    window.location.reload();
+  }
+});
