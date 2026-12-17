@@ -794,3 +794,10 @@
 .cant-directa { width: 46px; text-align: center; font-family: inherit; font-size: 1rem; font-weight: 800; color: #fff; background: transparent; border: 0; padding: 4px 0; -moz-appearance: textfield; }
 .cant-directa::-webkit-outer-spin-button, .cant-directa::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .cant-directa:focus { outline: 1px solid var(--primary); border-radius: 6px; }
+
+/* Foto ampliada: primero el nombre y debajo la imagen */
+.foto-grande-fondo { justify-content: flex-start; padding-top: 64px; gap: 18px; }
+.foto-grande-pie { order: -1; text-align: center; max-width: 80%; }
+.foto-grande-pie b { font-size: 1.35rem; }
+.foto-grande-pie small { font-size: 0.9rem; }
+.foto-grande-fondo img { max-height: 68vh; }
