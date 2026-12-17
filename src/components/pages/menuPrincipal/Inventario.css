@@ -842,3 +842,8 @@ button.tipo-actual { cursor: pointer; }
 .pc-card { padding: 8px; gap: 6px; }
 .pc-stock { left: 6px; top: 6px; }
 .pc-lupa { right: 6px; bottom: 6px; }
+
+/* Registrar un producto nuevo desde Compras: por encima de las hojas de Compras */
+.inv-solomodal .modal-overlay { z-index: 2300; }
+.inv-solomodal .gf { z-index: 2350; }
+.inv-solomodal .escaner-overlay { z-index: 2400; }

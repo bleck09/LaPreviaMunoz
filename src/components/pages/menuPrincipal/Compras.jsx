@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, lazy, Suspense } from "react";
 import PropTypes from "prop-types";
 import { collection, getDocs, addDoc, doc, updateDoc, deleteDoc, increment, Timestamp } from "firebase/firestore";
 import { getAuth } from "firebase/auth";
@@ -16,6 +16,9 @@ import { leerCoordenadas, urlIr } from "../../utils/ubicacion";
 import { hoyStr, fechaCorta } from "../../utils/fechas";
 import { presentacionesDe, coincideBusqueda, llevaStock } from "../../utils/productos";
 import "./Gastos.css";
+
+// El formulario de producto nuevo es el mismo de Productos (se carga solo cuando hace falta)
+const Inventario = lazy(() => import("./Inventario"));
 
 const NINGUNO = "__ninguno";
 const num = (n) => Number(n) || 0;
@@ -160,7 +163,7 @@ const Compras = ({ onVolver }) => {
     if (sumarStock) {
       for (const l of lineas) {
         const p = inventario.find(x => x.id === l.productoId);
-        if (!p || !llevaStock(p)) continue;
+        if (!p || !llevaStock(p) || l.yaEnStock) continue;
         const unidades = Math.round(l.cantidad * l.factor);
         if (!(unidades > 0)) continue;
         const costoUnidad = l.precio / l.factor;
@@ -282,7 +285,7 @@ const Compras = ({ onVolver }) => {
           onClick={() => (pestana === "compras" ? setNueva(true) : setProvForm({}))}><FiPlus size={28} /></button>
       )}
 
-      {nueva && <FormCompra proveedores={proveedores} inventario={inventario} compras={compras} cotizaciones={cotizaciones} procesando={procesando} onNuevoProveedor={() => setProvForm({})} onGuardar={guardarCompra} onCerrar={() => setNueva(false)} />}
+      {nueva && <FormCompra onProductoNuevo={(p) => setInventario(prev => [...prev, p])} proveedores={proveedores} inventario={inventario} compras={compras} cotizaciones={cotizaciones} procesando={procesando} onNuevoProveedor={() => setProvForm({})} onGuardar={guardarCompra} onCerrar={() => setNueva(false)} />}
       {compraAbierta && <HojaCompra c={compraAbierta} procesando={procesando} onPagar={agregarPago} onQuitarPago={quitarPago} onEliminar={eliminarCompra} onCerrar={() => setAbierta(null)} />}
       {provForm && <FormProveedor inicial={provForm.id ? provForm : null} onGuardar={(d) => guardarProveedor(d, provForm.id)} onCerrar={() => setProvForm(null)} />}
       {provSel && (
@@ -386,14 +389,16 @@ const HojaProveedor = ({ p, deuda, compras, catalogo, onEditar, onEliminar, onCe
 HojaProveedor.propTypes = { p: PropTypes.object.isRequired, deuda: PropTypes.number, compras: PropTypes.array.isRequired, catalogo: PropTypes.array.isRequired, onEditar: PropTypes.func.isRequired, onEliminar: PropTypes.func.isRequired, onCerrar: PropTypes.func.isRequired };
 
 // ---------- Buscador de producto del inventario (con escáner) ----------
-const BuscadorProducto = ({ inventario, onElegir, autoFocus }) => {
+const BuscadorProducto = ({ inventario, onElegir, onNoEncontrado, autoFocus }) => {
   const [texto, setTexto] = useState("");
   const [escaner, setEscaner] = useState(false);
   const resultados = texto.trim().length >= 1 ? inventario.filter(p => coincideBusqueda(p, texto)).slice(0, 5) : [];
   const alEscanear = (codigo) => {
     setEscaner(false);
     const r = buscarPorCodigo(inventario, String(codigo).trim());
-    if (r) onElegir(r.p, r.pres); else toast.error("Ese código no está en tus productos.");
+    if (r) onElegir(r.p, r.pres);
+    else if (onNoEncontrado) onNoEncontrado(String(codigo).trim());
+    else toast.error("Ese código no está en tus productos.");
   };
   return (
     <div className="cp-busca">
@@ -410,23 +415,34 @@ const BuscadorProducto = ({ inventario, onElegir, autoFocus }) => {
     </div>
   );
 };
-BuscadorProducto.propTypes = { inventario: PropTypes.array.isRequired, onElegir: PropTypes.func.isRequired, autoFocus: PropTypes.bool };
+BuscadorProducto.propTypes = { inventario: PropTypes.array.isRequired, onElegir: PropTypes.func.isRequired, onNoEncontrado: PropTypes.func, autoFocus: PropTypes.bool };
 
 // ---------- Compra nueva ----------
-const FormCompra = ({ proveedores, inventario, compras, cotizaciones, procesando, onNuevoProveedor, onGuardar, onCerrar }) => {
+const FormCompra = ({ onProductoNuevo, proveedores, inventario, compras, cotizaciones, procesando, onNuevoProveedor, onGuardar, onCerrar }) => {
   const [provId, setProvId] = useState(proveedores[0]?.id || NINGUNO);
   const [otroNombre, setOtroNombre] = useState("Ambulante");
   const [fecha, setFecha] = useState(hoyStr());
   const [lineas, setLineas] = useState([]);
   const [linea, setLinea] = useState(null); // null | {} (nueva) | línea (editar)
+  const [creando, setCreando] = useState(null); // null | { codigo } mientras se registra un producto nuevo
   const [pagarYa, setPagarYa] = useState(false);
   const [sumarStock, setSumarStock] = useState(true);
   const total = lineas.reduce((a, l) => a + l.cantidad * l.precio, 0);
+  // Producto creado con el formulario completo: lo que puso en "Compra" pasa a ser las líneas de esta compra
+  const alCrear = (prod, niveles) => {
+    onProductoNuevo(prod);
+    const nuevas = niveles.filter(n => n.cant > 0).map(n => ({ id: uid(), productoId: prod.id, nombre: nombreProd(prod), presentacion: n.nombre, factor: n.factor || 1, cantidad: n.cant, precio: n.costo, yaEnStock: true }));
+    if (nuevas.length) { setLineas(ls => [...ls, ...nuevas]); toast.success("Producto agregado a la compra"); }
+    else toast("Producto creado. Búscalo y agrégalo con su cantidad y precio.", { icon: "ℹ️" });
+    setLinea(null);
+  };
   const hayRegistrados = lineas.some(l => l.productoId);
   const guardar = () => {
     const proveedor = provId === NINGUNO ? { id: null, nombre: otroNombre.trim() || "Ambulante" } : proveedores.find(p => p.id === provId);
     if (!proveedor) { toast.error("Elige a quién le compraste."); return; }
     if (!lineas.length) { toast.error("Agrega al menos un producto."); return; }
+    const sinPrecio = lineas.find(l => !(l.precio > 0));
+    if (sinPrecio) { toast.error(`Falta el precio de compra de ${sinPrecio.nombre}.`); return; }
     onGuardar({ proveedor, fecha, lineas, pagarYa, sumarStock: sumarStock && hayRegistrados });
   };
   return (
@@ -485,76 +501,95 @@ const FormCompra = ({ proveedores, inventario, compras, cotizaciones, procesando
           <button type="button" className="btn btn--primario btn--bloque gs-guardar" disabled={procesando} onClick={guardar}>{procesando ? "Guardando..." : <><FiCheck /> Guardar compra</>}</button>
         </div>
       </div>
-      {linea && <HojaLinea inicial={linea.id ? linea : null} inventario={inventario} compras={compras} cotizaciones={cotizaciones} onGuardar={(l) => setLineas(ls => (linea.id ? ls.map(x => (x.id === linea.id ? l : x)) : [...ls, l]))} onCerrar={() => setLinea(null)} />}
+      {creando && (
+        <Suspense fallback={null}>
+          <Inventario modoCompra={{ codigoInicial: creando.codigo, onCreado: alCrear, onCerrar: () => setCreando(null) }} />
+        </Suspense>
+      )}
+      {linea && <HojaLinea onCrear={(codigo) => setCreando({ codigo })} inicial={linea.id ? linea : null} inventario={inventario} compras={compras} cotizaciones={cotizaciones} onGuardar={(l) => setLineas(ls => (linea.id ? ls.map(x => (x.id === linea.id ? l : x)) : [...ls, l]))} onCerrar={() => setLinea(null)} />}
     </div>
   );
 };
-FormCompra.propTypes = { proveedores: PropTypes.array.isRequired, inventario: PropTypes.array.isRequired, compras: PropTypes.array.isRequired, cotizaciones: PropTypes.array.isRequired, procesando: PropTypes.bool, onNuevoProveedor: PropTypes.func.isRequired, onGuardar: PropTypes.func.isRequired, onCerrar: PropTypes.func.isRequired };
+FormCompra.propTypes = { onProductoNuevo: PropTypes.func.isRequired, proveedores: PropTypes.array.isRequired, inventario: PropTypes.array.isRequired, compras: PropTypes.array.isRequired, cotizaciones: PropTypes.array.isRequired, procesando: PropTypes.bool, onNuevoProveedor: PropTypes.func.isRequired, onGuardar: PropTypes.func.isRequired, onCerrar: PropTypes.func.isRequired };
 
-// Un producto de la compra: del inventario (para sumar stock y comparar) o escrito a mano.
-const HojaLinea = ({ inicial, inventario, compras, cotizaciones, onGuardar, onCerrar }) => {
+// Un producto de la compra: siempre de tu inventario (así se puede sumar al stock y comparar precios).
+// Si no existe, se registra con el mismo formulario completo de Productos.
+const HojaLinea = ({ inicial, inventario, compras, cotizaciones, onCrear, onGuardar, onCerrar }) => {
   const [prod, setProd] = useState(inicial?.productoId ? inventario.find(p => p.id === inicial.productoId) || null : null);
-  const [nombre, setNombre] = useState(inicial?.nombre || "");
   const [presNombre, setPresNombre] = useState(inicial?.presentacion || "Unidad");
   const [cantidad, setCantidad] = useState(inicial ? String(inicial.cantidad) : "1");
   const [precio, setPrecio] = useState(inicial ? String(inicial.precio) : "");
-  const pres = prod ? presentacionesDe(prod) : [{ nombre: "Unidad", factor: 1 }];
+  const pres = prod ? presentacionesDe(prod) : [];
   const presSel = pres.find(x => x.nombre === presNombre) || pres[0];
   const anteriores = prod ? preciosDe(prod.id, compras, cotizaciones) : [];
   const elegir = (p, pr) => {
-    setProd(p); setNombre(nombreProd(p)); setPresNombre(pr.nombre);
+    setProd(p); setPresNombre(pr.nombre);
     if (num(pr.costo) > 0) setPrecio(String(pr.costo));
   };
   const enviar = (e) => {
     e.preventDefault();
     const c = parseFloat(cantidad), pr = parseFloat(precio);
-    if (!nombre.trim()) { toast.error("Elige o escribe el producto."); return; }
+    if (!prod) { toast.error("Elige el producto o créalo."); return; }
     if (!(c > 0)) { toast.error("Escribe la cantidad."); return; }
     if (!(pr > 0)) { toast.error("Escribe el precio de compra."); return; }
-    onGuardar({ id: inicial?.id || uid(), productoId: prod?.id || null, nombre: nombre.trim(), presentacion: presSel.nombre, factor: num(presSel.factor) || 1, cantidad: c, precio: pr });
+    onGuardar({ id: inicial?.id || uid(), productoId: prod.id, nombre: nombreProd(prod), presentacion: presSel.nombre, factor: num(presSel.factor) || 1, cantidad: c, precio: pr, yaEnStock: Boolean(inicial?.yaEnStock) });
     onCerrar();
   };
   return (
     <div className="gs-fondo" onClick={(e) => { e.stopPropagation(); onCerrar(); }}>
       <form className="gs-hoja gs-hoja--grande" onClick={(e) => e.stopPropagation()} onSubmit={enviar} role="dialog" aria-label="Producto de la compra" autoComplete="off">
         <div className="gs-hoja-cab">
-          <div className="gs-hoja-tit"><b>{inicial ? "Editar producto" : "Agregar producto"}</b></div>
+          <div className="gs-hoja-tit"><b>{inicial ? "Editar producto" : "Agregar producto"}</b><small>De tu inventario</small></div>
           <button type="button" onClick={onCerrar} aria-label="Cerrar"><FiX /></button>
         </div>
-        {!inicial && <BuscadorProducto inventario={inventario} onElegir={elegir} autoFocus />}
-        <div className="gs-campo">
-          <span className="gs-et">Producto {prod ? "· de tu inventario" : "(o escríbelo)"}</span>
-          <input className="input" type="text" placeholder="Nombre del producto" value={nombre} maxLength={60} onChange={(e) => { setNombre(e.target.value); setProd(null); }} />
-        </div>
-        {anteriores.length > 0 && (
-          <div className="gs-campo">
-            <span className="gs-et">Lo que te cobran otros proveedores</span>
-            <div className="cp-mini">
-              {anteriores.map((f, i) => (
-                <div key={f.clave} className={i === 0 && anteriores.length > 1 ? "mejor" : ""}>
-                  <span>{f.proveedor}<small>{f.origen} · {fechaCorta(f.fecha)}</small></span>
-                  <b>{bsCorto(f.precio)}<small>por {f.presentacion.toLowerCase()}{f.factor > 1 ? ` · ${bsCorto(f.unidad)} c/u` : ""}</small></b>
-                </div>
-              ))}
+
+        {!prod ? (
+          <>
+            <div className="gs-campo">
+              <span className="gs-et">Busca o escanea el producto</span>
+              <BuscadorProducto inventario={inventario} onElegir={elegir} onNoEncontrado={(codigo) => onCrear(codigo)} autoFocus />
             </div>
-          </div>
+            <div className="cp-o">¿No está en tu inventario?</div>
+            <button type="button" className="gs-detalles" onClick={() => onCrear("")}><FiPlus /> Registrar producto nuevo</button>
+            <small className="gs-nota">Se abre el mismo formulario de Productos: tipo, marca, presentación, código y precios. Lo que pongas en el paso &quot;Compra&quot; queda en esta compra y en el stock.</small>
+          </>
+        ) : (
+          <>
+            <div className="cp-prod">
+              <b>{nombreProd(prod)}</b>
+              {!inicial && <button type="button" className="cp-cambiar" onClick={() => setProd(null)}>Cambiar producto</button>}
+            </div>
+            {anteriores.length > 0 && (
+              <div className="gs-campo">
+                <span className="gs-et">Lo que te cobran otros proveedores</span>
+                <div className="cp-mini">
+                  {anteriores.map((f, i) => (
+                    <div key={f.clave} className={i === 0 && anteriores.length > 1 ? "mejor" : ""}>
+                      <span>{f.proveedor}<small>{f.origen} · {fechaCorta(f.fecha)}</small></span>
+                      <b>{bsCorto(f.precio)}<small>por {f.presentacion.toLowerCase()}{f.factor > 1 ? ` · ${bsCorto(f.unidad)} c/u` : ""}</small></b>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {pres.length > 1 && (
+              <div className="gs-campo">
+                <span className="gs-et">¿Cómo lo compraste?</span>
+                <select className="input" value={presSel.nombre} onChange={(e) => { setPresNombre(e.target.value); const x = pres.find(y => y.nombre === e.target.value); if (x && num(x.costo) > 0) setPrecio(String(x.costo)); }}>
+                  {pres.map(x => <option key={x.nombre} value={x.nombre}>{x.nombre}{num(x.factor) > 1 ? ` (${x.factor} unidades)` : ""}</option>)}
+                </select>
+              </div>
+            )}
+            <div className="gs-campo"><span className="gs-et">Cantidad de {presSel.nombre.toLowerCase()}s</span><input className="input" type="number" inputMode="decimal" min="0" step="1" value={cantidad} onChange={(e) => setCantidad(e.target.value)} /></div>
+            <div className="gs-campo"><span className="gs-et">Precio por {presSel.nombre.toLowerCase()}</span><CampoMonto valor={precio} onCambio={setPrecio} /></div>
+            <div className="gs-pie"><button type="submit" className="btn btn--primario btn--bloque gs-guardar"><FiCheck /> {inicial ? "Guardar cambios" : "Agregar a la compra"}</button></div>
+          </>
         )}
-        {prod && pres.length > 1 && (
-          <div className="gs-campo">
-            <span className="gs-et">Compraste por</span>
-            <select className="input" value={presSel.nombre} onChange={(e) => setPresNombre(e.target.value)}>
-              {pres.map(x => <option key={x.nombre} value={x.nombre}>{x.nombre}{num(x.factor) > 1 ? ` (${x.factor} unidades)` : ""}</option>)}
-            </select>
-          </div>
-        )}
-        <div className="gs-campo"><span className="gs-et">Cantidad</span><input className="input" type="number" inputMode="decimal" min="0" step="1" value={cantidad} onChange={(e) => setCantidad(e.target.value)} /></div>
-        <div className="gs-campo"><span className="gs-et">Precio por {presSel.nombre.toLowerCase()}</span><CampoMonto valor={precio} onCambio={setPrecio} /></div>
-        <div className="gs-pie"><button type="submit" className="btn btn--primario btn--bloque gs-guardar"><FiCheck /> {inicial ? "Guardar cambios" : "Agregar"}</button></div>
       </form>
     </div>
   );
 };
-HojaLinea.propTypes = { inicial: PropTypes.object, inventario: PropTypes.array.isRequired, compras: PropTypes.array.isRequired, cotizaciones: PropTypes.array.isRequired, onGuardar: PropTypes.func.isRequired, onCerrar: PropTypes.func.isRequired };
+HojaLinea.propTypes = { inicial: PropTypes.object, inventario: PropTypes.array.isRequired, compras: PropTypes.array.isRequired, cotizaciones: PropTypes.array.isRequired, onCrear: PropTypes.func.isRequired, onGuardar: PropTypes.func.isRequired, onCerrar: PropTypes.func.isRequired };
 
 // ---------- Detalle de una compra: pagos ----------
 const HojaCompra = ({ c, procesando, onPagar, onQuitarPago, onEliminar, onCerrar }) => {

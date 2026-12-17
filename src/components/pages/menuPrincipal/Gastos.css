@@ -234,3 +234,7 @@
 .cp-marcado button { margin-left: auto; font-family: inherit; font-weight: 700; color: #FF8A9A; background: transparent; border: 0; cursor: pointer; }
 .cp-ir { color: var(--primary) !important; border-color: rgba(0,229,255,0.4) !important; background: rgba(0,229,255,0.07) !important; font-weight: 700; } .cp-ir svg { color: var(--primary) !important; }
 .cp-ir-btn { color: var(--primary); text-decoration: none; }
+
+.gs .escaner-overlay { z-index: 2400; }
+.cp-o { text-align: center; font-size: .85rem; color: var(--text-dim); }
+.cp-cambiar { align-self: flex-start; padding: 0; font-family: inherit; font-size: .85rem; font-weight: 700; color: var(--primary); background: none; border: 0; cursor: pointer; }

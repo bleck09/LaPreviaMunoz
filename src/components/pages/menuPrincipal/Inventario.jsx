@@ -1,4 +1,5 @@
 import PantallaCarga from "../../utils/PantallaCarga";
+import PropTypes from "prop-types";
 import { confirmar } from "../../utils/Confirmar";
 import { useRefrescar } from "../../utils/useRefrescar";
 import { checksumOk } from "../../utils/codigos";
@@ -51,7 +52,8 @@ const parsearContenido = (texto = "") => {
   return { contenido: m[1].replace(",", "."), unidadMedida: u === "l" ? "L" : u };
 };
 
-const Inventario = () => {
+// modoCompra: se usa desde Compras solo para registrar un producto nuevo con el mismo formulario de siempre.
+const Inventario = ({ modoCompra = null }) => {
   const { categorias, sinPermiso, crear: crearCategoria, renombrar, eliminar } = useCategorias();
   const [verCategorias, setVerCategorias] = useState(false);
   const [reponiendo, setReponiendo] = useState(null); // producto al que se le suma stock
@@ -100,6 +102,7 @@ const Inventario = () => {
 
   useEffect(() => {
     obtenerInventario();
+    if (modoCompra) abrirNuevo(modoCompra.codigoInicial || "");
   }, []);
   useRefrescar(obtenerInventario);
 
@@ -397,8 +400,9 @@ const Inventario = () => {
         await updateDoc(doc(db, "inventario", editandoId), datosProducto);
         toast.success("Producto actualizado 📦");
       } else {
-        await addDoc(collection(db, "inventario"), { ...datosProducto, creado: Timestamp.now() });
+        const ref = await addDoc(collection(db, "inventario"), { ...datosProducto, creado: Timestamp.now() });
         toast.success("Producto registrado 🚀");
+        if (modoCompra) modoCompra.onCreado({ id: ref.id, ...datosProducto }, form.niveles.map((n, i) => ({ nombre: n.nombre, cant: parseFloat(n.cant) || 0, costo: parseFloat(n.costo) || 0, factor: fs[i] })));
       }
 
       cerrarModal();
@@ -458,6 +462,7 @@ const Inventario = () => {
     setFotoArchivo(null);
     setFotoPreview(null);
     setForm(FORM_VACIO);
+    if (modoCompra) modoCompra.onCerrar();
   };
 
   const estadoStock = (p) => {
@@ -503,7 +508,9 @@ const Inventario = () => {
   };
 
   return (
-    <div className="inventario-container">
+    <div className={`inventario-container ${modoCompra ? "inv-solomodal" : ""}`}>
+      {!modoCompra && (
+      <>
       <div className="inventario-header">
         <div>
           <h2>Productos y <span>Stock</span></h2>
@@ -606,6 +613,8 @@ const Inventario = () => {
       </div>
 
       <button type="button" className="fab solo-movil" onClick={() => abrirNuevo()} aria-label="Nuevo producto"><FiPlus size={28} /></button>
+      </>
+      )}
 
       {escaner && <EscanerCodigo
           onDetect={alEscanear}
@@ -886,5 +895,7 @@ const Inventario = () => {
     </div>
   );
 };
+
+Inventario.propTypes = { modoCompra: PropTypes.shape({ codigoInicial: PropTypes.string, onCreado: PropTypes.func.isRequired, onCerrar: PropTypes.func.isRequired }) };
 
 export default Inventario;
