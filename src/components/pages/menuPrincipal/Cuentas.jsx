@@ -1,9 +1,11 @@
 import PantallaCarga from "../../utils/PantallaCarga";
 import React, { useState, useEffect } from 'react';
+import './Gastos.css';
+import './Cierre.css';
 import { db } from '../../../firebase';
 import { collection, query, where, getDocs, addDoc, orderBy, Timestamp } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth'; 
-import { FiLock, FiFileText, FiClock, FiArchive, FiUser, FiDollarSign, FiCreditCard, FiAlertTriangle } from 'react-icons/fi';
+import { FiLock, FiArchive, FiX, FiAlertTriangle } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 
 const Cuentas = () => {
@@ -18,6 +20,7 @@ const Cuentas = () => {
   const [procesando, setProcesando] = useState(false);
 
   // NUEVO ESTADO PARA EL MODAL DE CONFIRMACIÓN
+  const [pestana, setPestana] = useState('ventas');
   const [mostrarModalConfirmacion, setMostrarModalConfirmacion] = useState(false);
 
   const auth = getAuth();
@@ -177,218 +180,120 @@ const Cuentas = () => {
 
   const ventasHoy = totalEfectivo + totalQR;
   const efectivoFisicoTotal = totalEfectivo + saldoInicial;
-  const totalGeneralCaja = saldoInicial + ventasHoy;
   const retiroEfectivoFisico = efectivoFisicoTotal - fondoCambio;
   const retiroTotal = retiroEfectivoFisico + totalQR;
+  const bs = (n) => `Bs ${(Number(n) || 0).toFixed(2)}`;
+  const hora = (iso) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const fechaLarga = (iso) => new Date(iso).toLocaleDateString('es-BO', { day: 'numeric', month: 'short' });
+  const faltaFondo = fondoCambio > efectivoFisicoTotal;
 
   return (
-    <div style={{ padding: '2rem', color: '#fff', maxWidth: '1250px', margin: 'auto' }}>
-      
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-        <h2 style={{ color: '#ff6b00', margin: 0, display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <FiArchive /> Cierre del día
-        </h2>
-        
-        <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-          <span style={{ color: '#888', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.9rem' }}>
-            <FiUser color="#4caf50" /> Turno actual: <strong style={{ color: '#fff' }}>{usuarioActivo}</strong>
-          </span>
-          <button 
-            onClick={solicitarCierre} 
-            style={{ padding: '12px 25px', background: '#ff6b00', border: 'none', borderRadius: '8px', color: '#fff', fontWeight: 'bold', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', boxShadow: '0 4px 10px rgba(255, 107, 0, 0.3)' }}>
-            <FiLock size={18} /> Confirmar Cierre (Cierre Z)
-          </button>
+    <div className="gs gs--meses cd">
+      <div className="gs-hero">
+        <div className="gs-hero-tit">
+          <span className="gs-hero-ico"><FiArchive /></span>
+          <div><h3>Cierre del día</h3><p>{usuarioActivo}</p></div>
         </div>
-      </div>
-      
-      {/* TARJETAS SUPERIORES */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '15px', marginBottom: '30px' }}>
-        <div style={{ background: 'rgba(255, 107, 0, 0.05)', padding: '20px', borderRadius: '12px', border: '1px solid rgba(255, 107, 0, 0.3)' }}>
-          <div style={{ color: '#ff6b00', fontSize: '0.85rem', fontWeight: 'bold', marginBottom: '5px' }}>1. CAJA CHICA (Del Cierre Anterior)</div>
-          <strong style={{ fontSize: '1.6rem' }}>{saldoInicial.toFixed(2)} Bs</strong>
-        </div>
-        <div style={{ background: '#1a1a1a', padding: '20px', borderRadius: '12px', border: '1px solid #333' }}>
-          <div style={{ color: '#888', fontSize: '0.85rem', marginBottom: '5px' }}>2. Pago en Efectivo (Turno Actual)</div>
-          <strong style={{ fontSize: '1.6rem' }}>{totalEfectivo.toFixed(2)} Bs</strong>
-        </div>
-        <div style={{ background: '#1a1a1a', padding: '20px', borderRadius: '12px', border: '1px solid #333' }}>
-          <div style={{ color: '#888', fontSize: '0.85rem', marginBottom: '5px' }}>3. Pago en QR (Turno Actual)</div>
-          <strong style={{ fontSize: '1.6rem' }}>{totalQR.toFixed(2)} Bs</strong>
-        </div>
-
-        <div style={{ background: '#222', padding: '20px', borderRadius: '12px', border: '1px dashed #666' }}>
-          <div style={{ color: '#ccc', fontSize: '0.85rem', marginBottom: '5px' }}>4. Total Ventas del Turno (2 + 3)</div>
-          <strong style={{ fontSize: '1.6rem', color: '#fff' }}>{ventasHoy.toFixed(2)} Bs</strong>
-        </div>
-        <div style={{ background: 'rgba(76, 175, 80, 0.05)', padding: '20px', borderRadius: '12px', border: '1px solid #4caf50' }}>
-          <div style={{ color: '#4caf50', fontSize: '0.85rem', marginBottom: '5px' }}>5. TOTAL EFECTIVO FÍSICO (1 + 2)</div>
-          <strong style={{ fontSize: '1.6rem', color: '#4caf50' }}>{efectivoFisicoTotal.toFixed(2)} Bs</strong>
-        </div>
-        <div style={{ background: 'rgba(33, 150, 243, 0.05)', padding: '20px', borderRadius: '12px', border: '1px solid #2196f3' }}>
-          <div style={{ color: '#2196f3', fontSize: '0.85rem', marginBottom: '5px' }}>6. Total General a Cuadrar (1 + 4)</div>
-          <strong style={{ fontSize: '1.6rem', color: '#2196f3' }}>{totalGeneralCaja.toFixed(2)} Bs</strong>
+        <div className="gs-hero-tiles">
+          <div><small>Efectivo</small><b>{bs(totalEfectivo)}</b></div>
+          <div><small>QR</small><b>{bs(totalQR)}</b></div>
+          <div><small>Vendido</small><b>{bs(ventasHoy)}</b></div>
         </div>
       </div>
 
-      {/* MÓDULO DE DECISIÓN */}
-      <div style={{ background: '#111', padding: '25px', borderRadius: '12px', marginBottom: '30px', border: '1px solid #4caf50', boxShadow: '0 10px 30px rgba(0,0,0,0.5)' }}>
-        <h4 style={{ margin: '0 0 15px 0', display: 'flex', alignItems: 'center', gap: '8px', color: '#fff' }}>
-          <FiLock style={{color: '#ff6b00'}}/> Arqueo Final: Dinero Físico vs QR Bancario
-        </h4>
-        <div style={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
-          <div style={{ flex: 1, background: '#222', padding: '15px', borderRadius: '8px', border: '1px solid #444' }}>
-            <label style={{ fontSize: '0.9rem', color: '#888', display: 'block', marginBottom: '8px' }}>Dejar en cajón para el sgte. turno:</label>
-            <input 
-              type="number" 
-              value={fondoCambio} 
-              onChange={(e) => setFondoCambio(Number(e.target.value))}
-              style={{ width: '100%', padding: '15px', borderRadius: '8px', background: '#000', color: '#ff6b00', border: '1px solid #ff6b00', fontSize: '1.5rem', fontWeight: 'bold', outline: 'none' }} 
-            />
-          </div>
-          <div style={{ flex: 2, display: 'flex', gap: '15px' }}>
-            <div style={{ flex: 1, background: 'rgba(76, 175, 80, 0.1)', padding: '15px', borderRadius: '8px', border: '1px dashed #4caf50', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-              <div style={{ fontSize: '0.85rem', color: '#4caf50', display: 'flex', alignItems: 'center', gap:'5px' }}><FiDollarSign/> Efectivo a casa:</div>
-              <strong style={{ fontSize: '2rem', color: '#4caf50', display: 'block', marginTop: '5px' }}>{retiroEfectivoFisico.toFixed(2)}</strong>
-            </div>
-            <div style={{ flex: 1, background: 'rgba(156, 39, 176, 0.1)', padding: '15px', borderRadius: '8px', border: '1px dashed #9c27b0', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-              <div style={{ fontSize: '0.85rem', color: '#c2185b', display: 'flex', alignItems: 'center', gap:'5px' }}><FiCreditCard/> QR/Banco:</div>
-              <strong style={{ fontSize: '2rem', color: '#c2185b', display: 'block', marginTop: '5px' }}>{totalQR.toFixed(2)}</strong>
-            </div>
-            <div style={{ flex: 1, background: 'rgba(255, 255, 255, 0.1)', padding: '15px', borderRadius: '8px', border: '1px solid #888', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-              <div style={{ fontSize: '0.85rem', color: '#ccc' }}>Ganancia Llevada:</div>
-              <strong style={{ fontSize: '2rem', color: '#fff', display: 'block', marginTop: '5px' }}>{retiroTotal.toFixed(2)}</strong>
-            </div>
-          </div>
+      <section className="cd-card">
+        <h4>Efectivo en el cajón</h4>
+        <div className="cd-suma">
+          <span>Caja chica del cierre anterior</span><b>{bs(saldoInicial)}</b>
+          <span>Ventas en efectivo de hoy</span><b>+ {bs(totalEfectivo)}</b>
+          <span className="cd-total">Debes tener en el cajón</span><b className="cd-total">{bs(efectivoFisicoTotal)}</b>
         </div>
+      </section>
+
+      <section className="cd-card">
+        <h4>¿Cuánto dejas para mañana?</h4>
+        <div className="cd-campo">
+          <span>Bs</span>
+          <input type="number" inputMode="decimal" min="0" value={fondoCambio} onChange={(e) => setFondoCambio(Number(e.target.value))} aria-label="Dinero que se deja en el cajón" />
+        </div>
+        {faltaFondo && <small className="cd-aviso">Es más de lo que hay en el cajón.</small>}
+        <div className="cd-reparto">
+          <div className="cd-verde"><small>Te llevas en efectivo</small><b>{bs(retiroEfectivoFisico)}</b></div>
+          <div className="cd-rosa"><small>QR al banco</small><b>{bs(totalQR)}</b></div>
+          <div className="cd-total-caja"><small>Total que te llevas</small><b>{bs(retiroTotal)}</b></div>
+        </div>
+        <button type="button" className="btn btn--primario btn--bloque gs-guardar" onClick={solicitarCierre} disabled={faltaFondo}><FiLock /> Cerrar el día</button>
+      </section>
+
+      <div className="gs-pestanas" role="tablist">
+        {[['ventas', `Ventas (${ordenesTurno.length})`], ['cierres', 'Cierres anteriores']].map(([id, nombre]) => (
+          <button type="button" key={id} role="tab" aria-selected={pestana === id} className={pestana === id ? 'activa' : ''} onClick={() => setPestana(id)}>{nombre}</button>
+        ))}
       </div>
 
-      {/* TABLAS INFERIORES */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
-        <div>
-          <h3 style={{ marginBottom: '15px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1.1rem' }}>
-            <FiFileText color="#2196f3"/> Transacciones del Turno Actual
-          </h3>
-          <div style={{ background: '#1a1a1a', borderRadius: '12px', border: '1px solid #333', overflow: 'hidden', height: '400px', overflowY: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', color: '#fff', fontSize: '0.8rem' }}>
-              <thead style={{ position: 'sticky', top: 0, background: '#333', zIndex: 1 }}>
-                <tr style={{ textAlign: 'left' }}>
-                  <th style={{ padding: '10px 8px' }}>Hora</th>
-                  <th style={{ padding: '10px 8px' }}>Detalle</th>
-                  <th style={{ padding: '10px 8px' }}>Efectivo</th>
-                  <th style={{ padding: '10px 8px' }}>QR</th>
-                  <th style={{ padding: '10px 8px', textAlign: 'right' }}>Neto</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ordenesTurno.length === 0 ? (
-                  <tr><td colSpan="5" style={{ padding: '2rem', textAlign: 'center', color: '#666' }}>No hay ventas en este turno.</td></tr>
-                ) : (
-                  ordenesTurno.map(o => (
-                    <tr key={o.id} style={{ borderBottom: '1px solid #2a2a2a' }}>
-                      <td style={{ padding: '10px 8px', color: '#888' }}><FiClock style={{marginRight:3}}/>{new Date(o.fechaPago).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</td>
-                      <td style={{ padding: '10px 8px', fontWeight: 'bold' }}>{o.cliente}</td>
-                      <td style={{ padding: '10px 8px' }}>
-                        <div style={{ color: '#aaa', fontSize: '0.75rem' }}>Rec: {(o.efectivoEntregadoPorCliente || o.pagoEfectivo).toFixed(2)}</div>
-                        <div style={{ color: '#ff4444', fontSize: '0.75rem' }}>Vuel: {(o.vueltoEntregado || 0).toFixed(2)}</div>
-                        <strong style={{ color: '#4caf50' }}>{o.pagoEfectivo.toFixed(2)}</strong>
-                      </td>
-                      <td style={{ padding: '10px 8px', color: '#c2185b', fontWeight: 'bold' }}>{o.pagoQR.toFixed(2)}</td>
-                      <td style={{ padding: '10px 8px', textAlign: 'right', fontWeight: 'bold', color: '#ff6b00', fontSize: '0.9rem' }}>{o.total.toFixed(2)} Bs</td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div>
-          <h3 style={{ marginBottom: '15px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1.1rem' }}>
-            <FiArchive color="#4caf50"/> Registro Histórico de Cierres
-          </h3>
-          <div style={{ background: '#1a1a1a', borderRadius: '12px', border: '1px solid #333', overflow: 'hidden', height: '400px', overflowY: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', color: '#fff', fontSize: '0.8rem' }}>
-              <thead style={{ position: 'sticky', top: 0, background: '#333', zIndex: 1 }}>
-                <tr style={{ textAlign: 'left' }}>
-                  <th style={{ padding: '10px 8px' }}>Fecha y Turno</th>
-                  <th style={{ padding: '10px 8px' }}>Fondo de Caja Chica</th>
-                  <th style={{ padding: '10px 8px' }}>Ventas del Turno</th>
-                  <th style={{ padding: '10px 8px' }}>Desglose Retirado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {historialCierres.length === 0 ? (
-                  <tr><td colSpan="4" style={{ padding: '2rem', textAlign: 'center', color: '#666' }}>No hay cierres previos.</td></tr>
-                ) : (
-                  historialCierres.map(cierre => (
-                    <tr key={cierre.id} style={{ borderBottom: '1px solid #2a2a2a' }}>
-                      <td style={{ padding: '10px 8px' }}>
-                        <div style={{ fontWeight: 'bold', fontSize: '0.85rem' }}>{new Date(cierre.fecha).toLocaleDateString()}</div>
-                        <div style={{ color: '#888', fontSize: '0.75rem', marginTop: '3px', display:'flex', alignItems:'center', gap:'3px' }}><FiUser/> {cierre.usuario}</div>
-                      </td>
-                      <td style={{ padding: '10px 8px' }}>
-                        <div style={{ color: '#888', fontSize: '0.75rem' }}>Empezó con: {cierre.fondoApertura?.toFixed(2)}</div>
-                        <div style={{ color: '#4caf50', fontWeight: 'bold', marginTop: '2px' }}>Dejó: {cierre.fondoCierre?.toFixed(2)}</div>
-                      </td>
-                      <td style={{ padding: '10px 8px' }}>
-                        <div style={{ color: '#aaa', fontSize: '0.75rem' }}>Efe: {cierre.ventasEfectivo?.toFixed(2)}</div>
-                        <div style={{ color: '#aaa', fontSize: '0.75rem' }}>QR: {cierre.ventasQR?.toFixed(2)}</div>
-                        <strong style={{ color: '#ffb300', display: 'block', marginTop: '2px' }}>Total: {cierre.totalVendido?.toFixed(2)} Bs</strong>
-                      </td>
-                      <td style={{ padding: '10px 8px' }}>
-                        <div style={{ color: '#aaa', fontSize: '0.75rem' }}>Físico: {cierre.retiroEfectivoFisico?.toFixed(2)}</div>
-                        <div style={{ color: '#c2185b', fontSize: '0.75rem' }}>QR: {cierre.retiroQRDineroBanco?.toFixed(2)}</div>
-                        <strong style={{ color: '#2196f3', display: 'block', marginTop: '2px' }}>Total: {cierre.retiroGananciaTotal?.toFixed(2)} Bs</strong>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      {/* MODAL DE CONFIRMACIÓN DE CIERRE */}
-      {mostrarModalConfirmacion && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.85)', zIndex: 1000, display: 'flex', justifyContent: 'center', alignItems: 'center', backdropFilter: 'blur(4px)' }}>
-          <div style={{ width: '450px', background: '#1a1a1a', borderRadius: '16px', border: '1px solid #444', overflow: 'hidden', boxShadow: '0 20px 50px rgba(0,0,0,0.7)' }}>
-            
-            <div style={{ background: '#ffb300', padding: '20px', textAlign: 'center' }}>
-              <FiAlertTriangle size={50} color="#000" />
-              <h2 style={{ color: '#000', margin: '10px 0 0 0' }}>¿Confirmar Cierre Z?</h2>
-            </div>
-            
-            <div style={{ padding: '25px', color: '#fff', textAlign: 'center' }}>
-              <p style={{ fontSize: '1.1rem', color: '#ccc', marginBottom: '20px' }}>
-                Estás a punto de finalizar el turno actual. 
-              </p>
-              <div style={{ background: '#222', padding: '15px', borderRadius: '8px', border: '1px solid #333', marginBottom: '25px' }}>
-                <span style={{ display: 'block', color: '#888', fontSize: '0.9rem' }}>Responsable del cierre:</span>
-                <strong style={{ fontSize: '1.2rem', color: '#ff6b00' }}>{usuarioActivo}</strong>
+      {pestana === 'ventas' && (
+        ordenesTurno.length === 0 ? (
+          <div className="gs-vacio"><b>Aún no hay ventas</b><small>Las ventas de Vender aparecen aquí desde el último cierre</small></div>
+        ) : (
+          <div className="cd-lista">
+            {ordenesTurno.map(o => (
+              <div key={o.id} className="cd-fila">
+                <span className="cd-hora">{hora(o.fechaPago)}</span>
+                <span className="cd-det">
+                  <b>{o.cliente}</b>
+                  <small>
+                    {o.pagoEfectivo > 0 && <>Efectivo {bs(o.pagoEfectivo)}{o.vueltoEntregado > 0 ? ` (recibió ${bs(o.efectivoEntregadoPorCliente)}, cambio ${bs(o.vueltoEntregado)})` : ''}</>}
+                    {o.pagoEfectivo > 0 && o.pagoQR > 0 && ' · '}
+                    {o.pagoQR > 0 && <>QR {bs(o.pagoQR)}</>}
+                  </small>
+                </span>
+                <b className="cd-monto">{bs(o.total)}</b>
               </div>
-              <p style={{ fontSize: '0.9rem', color: '#888' }}>
-                Esto imprimirá el reporte, guardará los totales y pondrá los contadores de ventas a 0.00 para el próximo turno.
-              </p>
-            </div>
+            ))}
+          </div>
+        )
+      )}
 
-            <div style={{ display: 'flex', borderTop: '1px solid #333' }}>
-              <button 
-                onClick={() => setMostrarModalConfirmacion(false)}
-                style={{ flex: 1, padding: '15px', background: 'transparent', border: 'none', color: '#888', fontWeight: 'bold', cursor: 'pointer', borderRight: '1px solid #333' }}>
-                Cancelar
-              </button>
-              <button 
-                onClick={ejecutarCierreReal}
-                disabled={procesando}
-                style={{ flex: 1, padding: '15px', background: '#ff6b00', border: 'none', color: '#fff', fontWeight: 'bold', cursor: procesando ? 'not-allowed' : 'pointer' }}>
-                {procesando ? 'Cerrando...' : 'Sí, Cerrar Caja'}
-              </button>
+      {pestana === 'cierres' && (
+        historialCierres.length === 0 ? (
+          <div className="gs-vacio"><b>Aún no hay cierres</b><small>Cuando cierres el día, quedará guardado aquí</small></div>
+        ) : (
+          <div className="cd-lista">
+            {historialCierres.map(c => (
+              <div key={c.id} className="cd-cierre">
+                <div className="cd-cierre-cab"><b>{fechaLarga(c.fecha)} · {hora(c.fecha)}</b><b className="cd-monto">{bs(c.totalVendido)}</b></div>
+                <small>{c.usuario}</small>
+                <div className="cd-cierre-datos">
+                  <span>Efectivo <b>{bs(c.ventasEfectivo)}</b></span>
+                  <span>QR <b>{bs(c.ventasQR)}</b></span>
+                  <span>Dejó en caja <b>{bs(c.fondoCierre)}</b></span>
+                  <span>Se llevó <b>{bs(c.retiroGananciaTotal)}</b></span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      )}
+
+      {mostrarModalConfirmacion && (
+        <div className="gs-fondo" onClick={() => !procesando && setMostrarModalConfirmacion(false)}>
+          <div className="gs-hoja" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Confirmar cierre">
+            <div className="gs-hoja-cab">
+              <div className="gs-hoja-tit"><b>¿Cerrar el día?</b><small>Se guarda el cierre y los contadores vuelven a 0</small></div>
+              <button type="button" onClick={() => setMostrarModalConfirmacion(false)} aria-label="Cerrar"><FiX /></button>
+            </div>
+            <div className="cd-suma">
+              <span>Vendido hoy</span><b>{bs(ventasHoy)}</b>
+              <span>Dejas en el cajón</span><b>{bs(fondoCambio)}</b>
+              <span className="cd-total">Te llevas en total</span><b className="cd-total">{bs(retiroTotal)}</b>
+            </div>
+            <p className="cd-nota"><FiAlertTriangle /> También se imprime el reporte del cierre.</p>
+            <div className="gs-pie">
+              <button type="button" className="btn btn--primario btn--bloque gs-guardar" onClick={ejecutarCierreReal} disabled={procesando}><FiLock /> {procesando ? 'Cerrando…' : 'Sí, cerrar el día'}</button>
             </div>
           </div>
         </div>
       )}
-
     </div>
   );
 };

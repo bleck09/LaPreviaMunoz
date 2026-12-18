@@ -5,21 +5,36 @@ import { useRefrescar } from "../../utils/useRefrescar";
 import { db } from "../../../firebase";
 import { collection, getDocs, query, where, Timestamp } from "firebase/firestore";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
-import { FiTrendingUp, FiTrendingDown, FiAlertTriangle, FiRefreshCw } from "react-icons/fi";
+import { FiTrendingUp, FiTrendingDown, FiAlertTriangle, FiRefreshCw, FiShoppingBag, FiTag, FiFileText, FiDollarSign, FiCalendar } from "react-icons/fi";
+import { MdQrCodeScanner } from "react-icons/md";
+import { LuCrown } from "react-icons/lu";
+import SelectorFecha from "../../utils/SelectorFecha";
+import { hoyStr, restarDias, fechaCorta } from "../../utils/fechas";
 import toast from "react-hot-toast";
+import "./Gastos.css";
 import "./Resumen.css";
 
 const PERIODOS = [
   { id: "hoy", etiqueta: "Hoy" },
   { id: "7d", etiqueta: "7 días" },
-  { id: "mes", etiqueta: "Este mes" }
+  { id: "mes", etiqueta: "Mes" },
+  { id: "rango", etiqueta: "Fechas" }
 ];
 
-const inicioPeriodo = (periodo) => {
+const aFecha = (str) => { const [a, m, d] = str.split("-").map(Number); return new Date(a, m - 1, d, 0, 0, 0, 0); };
+const inicioPeriodo = (periodo, desdeStr) => {
+  if (periodo === "rango") return aFecha(desdeStr);
   const d = new Date();
   d.setHours(0, 0, 0, 0);
   if (periodo === "7d") d.setDate(d.getDate() - 6);
   if (periodo === "mes") d.setDate(1);
+  return d;
+};
+// Final (exclusivo): el día siguiente al último día; sin límite si no es un rango
+const finPeriodo = (periodo, hastaStr) => {
+  if (periodo !== "rango") return null;
+  const d = aFecha(hastaStr);
+  d.setDate(d.getDate() + 1);
   return d;
 };
 
@@ -30,6 +45,8 @@ const bs = (n) => `Bs ${(Number(n) || 0).toFixed(2)}`;
 
 const Dashboard = () => {
   const [periodo, setPeriodo] = useState("hoy");
+  const [desdeStr, setDesdeStr] = useState(restarDias(6));
+  const [hastaStr, setHastaStr] = useState(hoyStr());
   const [ventas, setVentas] = useState([]);
   const [gastos, setGastos] = useState([]);
   const [productos, setProductos] = useState([]);
@@ -38,9 +55,11 @@ const Dashboard = () => {
   const cargar = async (p = periodo) => {
     setCargando(true);
     try {
-      const desde = Timestamp.fromDate(inicioPeriodo(p));
+      const desde = Timestamp.fromDate(inicioPeriodo(p, desdeStr));
+      const fin = finPeriodo(p, hastaStr);
+      const filtros = [where("fecha", ">=", desde), ...(fin ? [where("fecha", "<", Timestamp.fromDate(fin))] : [])];
       const [ventasSnap, gastosSnap, invSnap] = await Promise.all([
-        getDocs(query(collection(db, "ventas"), where("fecha", ">=", desde))),
+        getDocs(query(collection(db, "ventas"), ...filtros)),
         getDocs(collection(db, "gastos_operativos")),
         getDocs(collection(db, "inventario"))
       ]);
@@ -60,11 +79,12 @@ const Dashboard = () => {
 
   useEffect(() => {
     cargar(periodo);
-  }, [periodo]);
+  }, [periodo, desdeStr, hastaStr]);
   useRefrescar(() => cargar(periodo));
 
   const r = useMemo(() => {
-    const desde = inicioPeriodo(periodo);
+    const desde = inicioPeriodo(periodo, desdeStr);
+    const fin = finPeriodo(periodo, hastaStr);
     const vendido = ventas.reduce((a, v) => a + (v.total || 0), 0);
     const costo = ventas.reduce((a, v) => a + (v.costoTotal || 0), 0);
     const gananciaBruta = vendido - costo;
@@ -72,7 +92,7 @@ const Dashboard = () => {
     const gastosPagados = gastos
       .filter(g => !g.personal)
       .flatMap(pagosDe)
-      .filter(p => p.fecha && new Date(p.fecha) >= desde)
+      .filter(p => p.fecha && new Date(p.fecha) >= desde && (!fin || new Date(p.fecha) < fin))
       .reduce((a, p) => a + p.monto, 0);
     const gananciaNeta = gananciaBruta - gastosPagados;
 
@@ -83,17 +103,17 @@ const Dashboard = () => {
     const porProducto = {};
     ventas.forEach(v => (v.articulos || []).forEach(a => {
       const u = (a.cantidad || 0) * (a.unidadesPorVenta || 1);
-      const fila = porProducto[a.id] || { nombre: a.nombre, unidades: 0, monto: 0 };
+      const fila = porProducto[a.id] || { id: a.id, nombre: a.nombre, unidades: 0, monto: 0 };
       fila.unidades += u;
       fila.monto += a.subtotal || 0;
       porProducto[a.id] = fila;
     }));
-    const top = Object.values(porProducto).sort((a, b) => b.unidades - a.unidades).slice(0, 5);
+    const top = Object.values(porProducto).sort((a, b) => b.unidades - a.unidades).slice(0, 10).map(t => ({ ...t, foto: productos.find(p => p.id === t.id)?.fotoUrl || "" }));
 
     // Ventas por día para el gráfico
     const dias = {};
     const cursor = new Date(desde);
-    const hoy = new Date();
+    const hoy = fin ? new Date(fin.getTime() - 1) : new Date();
     while (cursor <= hoy) {
       dias[claveDia(cursor)] = { dia: String(cursor.getDate()).padStart(2, "0"), total: 0 };
       cursor.setDate(cursor.getDate() + 1);
@@ -116,62 +136,74 @@ const Dashboard = () => {
       cantidadVentas: ventas.length,
       ticket: ventas.length ? vendido / ventas.length : 0
     };
-  }, [ventas, gastos, productos, periodo]);
+  }, [ventas, gastos, productos, periodo, desdeStr, hastaStr]);
 
   const ganando = r.gananciaNeta >= 0;
   const ultimas = [...ventas].sort((a, b) => b.fecha - a.fecha).slice(0, 8);
 
   return (
     <div className="resumen">
-      <div className="resumen-cabecera">
-        <h2 className="solo-pc">Resumen</h2>
-        <button className="resumen-refrescar solo-pc" onClick={() => cargar()} aria-label="Actualizar"><FiRefreshCw /></button>
-      </div>
-
-      <div className="resumen-periodos">
-        {PERIODOS.map(p => (
-          <button key={p.id} className={periodo === p.id ? "activo" : ""} onClick={() => setPeriodo(p.id)}>{p.etiqueta}</button>
-        ))}
+      <div className={`resumen-hero ${cargando ? "" : ganando ? "gana" : "pierde"}`}>
+        <div className="resumen-hero-cab">
+          <div className="resumen-hero-tit">
+            <span className="resumen-hero-ico">{ganando ? <FiTrendingUp /> : <FiTrendingDown />}</span>
+            <div><h3>Resumen</h3><p>{periodo === "rango" ? `${fechaCorta(aFecha(desdeStr))} – ${fechaCorta(aFecha(hastaStr))}` : { hoy: "Cómo va hoy", "7d": "Últimos 7 días", mes: "Este mes" }[periodo]}</p></div>
+          </div>
+          <button type="button" className="resumen-refrescar" onClick={() => cargar()} aria-label="Actualizar"><FiRefreshCw /></button>
+        </div>
+        {!cargando && (
+          <div className="resumen-hero-gana">
+            <small>{ganando ? "Ganando" : "Perdiendo"}</small>
+            <b>{bs(r.gananciaNeta)}</b>
+          </div>
+        )}
+        <div className="resumen-periodos">
+          {PERIODOS.map(p => (
+            <button key={p.id} className={periodo === p.id ? "activo" : ""} onClick={() => setPeriodo(p.id)}>{p.id === "rango" && <FiCalendar />}{p.etiqueta}</button>
+          ))}
+        </div>
+        {periodo === "rango" && (
+          <div className="resumen-rango">
+            <label><small>Desde</small><SelectorFecha libre valor={desdeStr} onCambio={(v) => { setDesdeStr(v); if (v > hastaStr) setHastaStr(v); }} /></label>
+            <label><small>Hasta</small><SelectorFecha libre valor={hastaStr} onCambio={(v) => { setHastaStr(v > hoyStr() ? hoyStr() : v); if (v < desdeStr) setDesdeStr(v); }} /></label>
+          </div>
+        )}
       </div>
 
       {cargando ? (
         <PantallaCarga enLinea />
       ) : (
         <>
-          <div className={`resumen-estado ${ganando ? "gana" : "pierde"}`}>
-            {ganando ? <FiTrendingUp size={30} /> : <FiTrendingDown size={30} />}
-            <div>
-              <span>{ganando ? "Ganando" : "Perdiendo"}</span>
-              <strong>{bs(r.gananciaNeta)}</strong>
-            </div>
-          </div>
-
           <div className="resumen-tarjetas">
-            <div className="resumen-tarjeta">
+            <div className="resumen-tarjeta resumen-t--grande">
+              <i className="resumen-ico"><FiShoppingBag /></i>
               <span>Vendido</span>
               <strong>{bs(r.vendido)}</strong>
               <small>{r.cantidadVentas} {r.cantidadVentas === 1 ? "venta" : "ventas"}</small>
             </div>
-            <div className="resumen-tarjeta">
-              <span>Costo de lo vendido</span>
+            <div className="resumen-tarjeta resumen-t--c2">
+              <i className="resumen-ico"><FiTag /></i>
+              <span>Costo</span>
               <strong>{bs(r.costo)}</strong>
             </div>
-            <div className="resumen-tarjeta">
-              <span>Ganancia de ventas</span>
+            <div className="resumen-tarjeta resumen-t--c2">
+              <i className="resumen-ico verde"><FiTrendingUp /></i>
+              <span>Ganancia</span>
               <strong>{bs(r.gananciaBruta)}</strong>
-              <small>Vendido − costo</small>
             </div>
-            <div className="resumen-tarjeta">
-              <span>Gastos pagados</span>
+            <div className="resumen-tarjeta resumen-t--c2">
+              <i className="resumen-ico rojo"><FiFileText /></i>
+              <span>Gastos</span>
               <strong>{bs(r.gastosPagados)}</strong>
-              <small>Luz, alquiler, etc.</small>
             </div>
-            <div className="resumen-tarjeta">
-              <span>En efectivo</span>
+            <div className="resumen-tarjeta resumen-t--c3">
+              <i className="resumen-ico verde"><FiDollarSign /></i>
+              <span>Efectivo</span>
               <strong>{bs(r.efectivo)}</strong>
             </div>
-            <div className="resumen-tarjeta">
-              <span>Por QR</span>
+            <div className="resumen-tarjeta resumen-t--c3">
+              <i className="resumen-ico rosa"><MdQrCodeScanner /></i>
+              <span>QR</span>
               <strong>{bs(r.qr)}</strong>
             </div>
           </div>
@@ -194,18 +226,34 @@ const Dashboard = () => {
           )}
 
           <section className="resumen-bloque">
-            <h3>Lo más vendido</h3>
+            <h3>Lo más vendido · Top 10</h3>
             {r.top.length === 0 ? (
               <p className="resumen-vacio">Aún no hay ventas en este período.</p>
             ) : (
-              r.top.map((t, i) => (
-                <div key={t.nombre + i} className="resumen-fila">
-                  <span className="resumen-pos">{i + 1}</span>
-                  <span className="resumen-nombre">{t.nombre}</span>
-                  <span>{t.unidades} u.</span>
-                  <strong>{bs(t.monto)}</strong>
+              <>
+                <div className="resumen-podio">
+                  {[1, 0, 2].filter(i => r.top[i]).map(i => {
+                    const t = r.top[i];
+                    return (
+                      <div key={t.id || i} className={`resumen-podio-item puesto-${i + 1}`}>
+                        {i === 0 && <LuCrown className="resumen-corona" />}
+                        <span className="resumen-podio-foto">{t.foto ? <img src={t.foto} alt="" /> : <FiShoppingBag />}<i>{i + 1}</i></span>
+                        <b className="resumen-podio-nombre">{t.nombre}</b>
+                        <small>{t.unidades} u.</small>
+                        <strong>{bs(t.monto)}</strong>
+                      </div>
+                    );
+                  })}
                 </div>
-              ))
+                {r.top.slice(3).map((t, i) => (
+                  <div key={(t.id || "") + i} className="resumen-fila">
+                    <span className="resumen-pos resumen-pos--gris">{i + 4}</span>
+                    <span className="resumen-nombre">{t.nombre}</span>
+                    <span>{t.unidades} u.</span>
+                    <strong>{bs(t.monto)}</strong>
+                  </div>
+                ))}
+              </>
             )}
           </section>
 

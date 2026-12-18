@@ -4,10 +4,10 @@ import { FiChevronLeft, FiChevronRight, FiCalendar } from "react-icons/fi";
 import { MESES, hoyStr, restarDias, DIAS_LIBRES, DIAS_MAXIMO } from "./fechas";
 
 // Calendario propio (el del navegador se sale de la pantalla en el celular). No permite fechas futuras.
-const SelectorFecha = ({ valor, onCambio }) => {
+const SelectorFecha = ({ valor, onCambio, libre }) => {
   const [abierto, setAbierto] = useState(false);
   const [ampliado, setAmpliado] = useState(false);
-  const minimo = restarDias(ampliado ? DIAS_MAXIMO : DIAS_LIBRES);
+  const minimo = libre ? "0000-01-01" : restarDias(ampliado ? DIAS_MAXIMO : DIAS_LIBRES);
   const [a, m, d] = valor.split("-").map(Number);
   const [vista, setVista] = useState({ a, m: m - 1 });
   const hoy = hoyStr();
@@ -18,7 +18,7 @@ const SelectorFecha = ({ valor, onCambio }) => {
   const futuroMes = new Date(vista.a, vista.m + 1, 1) > new Date();
   const ultimoAnterior = `${new Date(vista.a, vista.m, 0).getFullYear()}-${String(new Date(vista.a, vista.m, 0).getMonth() + 1).padStart(2, "0")}-${String(new Date(vista.a, vista.m, 0).getDate()).padStart(2, "0")}`;
   const hora = new Date().toLocaleTimeString("es-BO", { hour: "2-digit", minute: "2-digit" });
-  const texto = valor === hoy ? `Hoy · ${hora}` : `${d} de ${MESES[m - 1].toLowerCase()} de ${a}`;
+  const texto = valor === hoy ? (libre ? "Hoy" : `Hoy · ${hora}`) : `${d} de ${MESES[m - 1].toLowerCase()} de ${a}`;
   return (
     <div className="gs-fecha">
       <button type="button" className="gs-fecha-btn" onClick={() => setAbierto(!abierto)} aria-expanded={abierto}>
@@ -39,7 +39,7 @@ const SelectorFecha = ({ valor, onCambio }) => {
               return <button type="button" key={f} disabled={f > hoy || f < minimo} className={`${f === valor ? "sel" : ""} ${f === hoy ? "hoy" : ""}`} onClick={() => { onCambio(f); setAbierto(false); }}>{i + 1}</button>;
             })}
           </div>
-          {!ampliado
+          {libre ? null : !ampliado
             ? <button type="button" className="gs-cal-mas" onClick={() => setAmpliado(true)}>¿Más de {DIAS_LIBRES} días atrás? Habilitar fechas anteriores</button>
             : <p className="gs-cal-aviso">Fechas habilitadas hasta {DIAS_MAXIMO} días atrás. Bajo tu responsabilidad: cambia los cálculos de esos días.</p>}
         </div>
@@ -47,6 +47,6 @@ const SelectorFecha = ({ valor, onCambio }) => {
     </div>
   );
 };
-SelectorFecha.propTypes = { valor: PropTypes.string.isRequired, onCambio: PropTypes.func.isRequired };
+SelectorFecha.propTypes = { valor: PropTypes.string.isRequired, onCambio: PropTypes.func.isRequired, libre: PropTypes.bool };
 
 export default SelectorFecha;
